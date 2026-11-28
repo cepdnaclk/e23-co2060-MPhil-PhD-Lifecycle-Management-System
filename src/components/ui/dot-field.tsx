@@ -135,7 +135,11 @@ const DotField = memo(function DotField({
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const parent = canvas.parentElement;
+    if (!parent) {
+      return;
+    }
+
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
     const buildDots = (width: number, height: number) => {
@@ -161,19 +165,13 @@ const DotField = memo(function DotField({
     };
 
     const doResize = () => {
-      const parent = canvas.parentElement;
-      if (!parent) {
-        return;
-      }
-
       const rect = parent.getBoundingClientRect();
       const width = rect.width;
       const height = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       sizeRef.current = {
@@ -339,6 +337,8 @@ const DotField = memo(function DotField({
     };
 
     doResize();
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(parent);
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("mouseleave", onWindowLeave);
@@ -359,6 +359,7 @@ const DotField = memo(function DotField({
       if (resizeTimer) {
         clearTimeout(resizeTimer);
       }
+      resizeObserver.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseleave", onWindowLeave);

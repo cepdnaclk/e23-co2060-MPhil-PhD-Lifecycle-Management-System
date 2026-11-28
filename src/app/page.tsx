@@ -53,58 +53,52 @@ export default function HomePage() {
 
       <HomeNavigation />
 
-      <main id="main-content" className={styles.homeMain}>
-        <section className="relative flex h-screen flex-col items-center justify-center overflow-hidden bg-white px-5 py-20 text-black sm:px-6 sm:py-24">
-          <div className="absolute inset-0">
-            <div className="absolute inset-0 opacity-90">
-              <DotField
-                dotRadius={3}
-                dotSpacing={14}
-                bulgeStrength={72}
-                glowRadius={180}
-                cursorRadius={340}
-                sparkle={false}
-                waveAmplitude={0}
-                gradientFrom="rgba(120, 120, 120, 0.24)"
-                gradientTo="rgba(190, 190, 190, 0.14)"
-                activeGradientStops={[
-                  "rgba(239, 68, 68, 0.96)",
-                  "rgba(244, 114, 182, 0.95)",
-                  "rgba(96, 165, 250, 0.95)",
-                  "rgba(168, 85, 247, 0.94)",
-                ]}
-                activeDotScale={2.45}
-                idleEngagement={0.52}
-                glowColor="transparent"
-              />
-            </div>
+      <main id="main-content" className={styles.homeMain} tabIndex={-1}>
+        <section className={styles.hero}>
+          <div className={styles.heroBackground} aria-hidden="true">
+            <DotField
+              dotRadius={3}
+              dotSpacing={14}
+              bulgeStrength={72}
+              glowRadius={180}
+              cursorRadius={340}
+              sparkle={false}
+              waveAmplitude={0}
+              gradientFrom="rgba(120, 120, 120, 0.24)"
+              gradientTo="rgba(190, 190, 190, 0.14)"
+              activeGradientStops={[
+                "rgba(239, 68, 68, 0.96)",
+                "rgba(244, 114, 182, 0.95)",
+                "rgba(96, 165, 250, 0.95)",
+                "rgba(168, 85, 247, 0.94)",
+              ]}
+              activeDotScale={2.45}
+              idleEngagement={0.52}
+              glowColor="transparent"
+            />
           </div>
 
-          <div className="relative z-10 flex h-full w-full max-w-5xl flex-col items-center justify-center space-y-8 pt-12 text-center sm:space-y-10 sm:pt-16 lg:pt-10">
-            <div className="flex justify-center">
-              <Image
-                src={logoImage}
-                alt="Logo"
-                width={132}
-                height={132}
-                className="h-24 w-24 object-contain drop-shadow-xl sm:h-32 sm:w-32 lg:h-36 lg:w-36"
-                priority
-              />
-            </div>
-            <h1 className={`${montserrat.className} relative -top-4 mx-auto max-w-5xl text-balance text-center text-[2.1rem] font-normal leading-[1.1] tracking-[-0.06em] text-[#111318] sm:-top-5 sm:text-[3.7rem] lg:-top-6 lg:text-[4.8rem]`}>
+          <div className={styles.heroContent}>
+            <Image
+              src={logoImage}
+              alt="University of Peradeniya"
+              width={144}
+              height={144}
+              sizes="clamp(4.75rem, min(14vw, 18svh), 9rem)"
+              className={styles.heroSeal}
+              preload
+            />
+            <h1 className={styles.heroTitle}>
               Postgraduate Student Management System
             </h1>
 
-            <Link
-              href="/apply"
-              className={`inline-flex items-center justify-center border-2 border-black rounded-full bg-black px-8 py-3 text-center text-white transition-all duration-200 hover:bg-white hover:text-black ${montserrat.className}`}
-            >
-              <span className="font-semibold tracking-wide text-lg">Apply Now</span>
+            <Link href="/apply" className={styles.heroAction}>
+              Apply Now
             </Link>
           </div>
         </section>
 
-        <section id="programmes" className={styles.programmeSection}>
+        <section id="programmes" className={styles.programmeSection} tabIndex={-1}>
           <div className={styles.sectionIntro}>
             <p className={styles.sectionKicker}>Postgraduate research</p>
             <h2>Built for the full research journey.</h2>
@@ -161,7 +155,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="research" className={styles.researchSection}>
+        <section id="research" className={styles.researchSection} tabIndex={-1}>
           <div className={styles.researchCanvas}>
             <div className={`${styles.researchCopy} ${styles.slideFromLeft}`}>
               <p className={styles.sectionKicker}>Fields of inquiry</p>
@@ -188,7 +182,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="student-journey" className={styles.studentJourneySection}>
+        <section id="student-journey" className={styles.studentJourneySection} tabIndex={-1}>
           <div className={styles.studentJourneyGrid}>
             <figure className={`${styles.productFrame} ${styles.dashboardFrame} ${styles.slideFromLeft}`}>
               <div className={styles.browserBar} aria-hidden="true">

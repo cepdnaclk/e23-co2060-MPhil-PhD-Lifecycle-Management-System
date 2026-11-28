@@ -1,6 +1,32 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+test("landing content and navigation reflow in a 320 by 180 CSS pixel viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto("/");
+
+  const menu = page.getByRole("button", { name: "Open navigation menu" });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+
+  const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+  for (const name of ["Programmes", "Research", "Student journey", "Apply now", "Sign in"]) {
+    await page.keyboard.press("Tab");
+    const link = navigation.getByRole("link", { name, exact: true });
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 1 });
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+
+  const applyNow = page.getByRole("main").getByRole("link", { name: "Apply Now", exact: true });
+  await applyNow.scrollIntoViewIfNeeded();
+  await expect(applyNow).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test("public application page has no serious or critical accessibility violations", async ({
   page,
 }) => {
