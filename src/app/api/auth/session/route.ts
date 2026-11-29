@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { createSessionRequestSchema } from "@/lib/auth/schemas";
+import { clearAccountAppearance, refreshAccountAppearance, startAccountAppearance } from "@/lib/account/appearance-response";
+import { DEFAULT_ACCOUNT_PREFERENCES } from "@/lib/account/model";
+import { getAccountPreferences } from "@/lib/account/service";
 import {
   SESSION_COOKIE_MAX_AGE_SECONDS,
   SESSION_COOKIE_NAME,
@@ -75,18 +78,18 @@ async function findAuthoritativeUser(decodedToken: VerifiedFirebaseToken) {
   return { user };
 }
 
-function setSessionCookies(response: NextResponse, sessionCookie: string) {
-  response.cookies.set(
-    SESSION_COOKIE_NAME,
-    sessionCookie,
-    buildSessionCookieOptions(),
-  );
+function setSessionActivityCookie(response: NextResponse) {
   response.cookies.set(SESSION_ACTIVITY_COOKIE_NAME, buildSessionActivityValue(), {
     ...buildSessionCookieOptions({
       maxAge: SESSION_INACTIVITY_TIMEOUT_SECONDS,
     }),
     httpOnly: true,
   });
+}
+
+function setSessionCookies(response: NextResponse, sessionCookie: string) {
+  response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, buildSessionCookieOptions());
+  setSessionActivityCookie(response);
   response.cookies.set(
     CSRF_COOKIE_NAME,
     createCsrfToken(),
@@ -97,6 +100,7 @@ function setSessionCookies(response: NextResponse, sessionCookie: string) {
 }
 
 function clearSessionCookies(response: NextResponse) {
+  clearAccountAppearance(response);
   response.cookies.set(
     SESSION_COOKIE_NAME,
     "",
@@ -171,12 +175,16 @@ export async function POST(request: Request) {
     }
 
     const sessionCookie = await createSessionCookieFromIdToken(body.idToken);
+    const prefs = await getAccountPreferences(authoritativeUser.user.id, authoritativeUser.user.role)
+      .catch(() => DEFAULT_ACCOUNT_PREFERENCES);
     const response = NextResponse.json({
       ok: true,
       role: authoritativeUser.user.role,
+      ...(prefs.landingPage ? { landingPage: prefs.landingPage } : {}),
     });
 
     setSessionCookies(response, sessionCookie);
+    startAccountAppearance(response, prefs);
 
     return response;
   } catch (error) {
@@ -240,7 +248,11 @@ export async function PATCH(request: Request) {
       expiresInSeconds: SESSION_COOKIE_MAX_AGE_SECONDS,
       inactivityWindowSeconds: SESSION_INACTIVITY_TIMEOUT_SECONDS,
     });
-    setSessionCookies(response, sessionCookie);
+    // Refresh activity without reissuing a cookie that may have been cleared by sign-out.
+    setSessionActivityCookie(response);
+    const prefs = await getAccountPreferences(authoritativeUser.user.id, authoritativeUser.user.role)
+      .catch(() => null);
+    if (prefs) refreshAccountAppearance(request, response, prefs);
     return response;
   } catch {
     const response = NextResponse.json(

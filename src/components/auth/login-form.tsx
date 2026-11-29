@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Loader } from "@/components/ui/loader";
+import { notifyAccountSessionChanged } from "@/lib/account/client";
+import { isAccountReturnPath, resolveLandingPage } from "@/lib/account/model";
 import { loginCredentialsSchema } from "@/lib/auth/schemas";
 import {
   getUserIdTokenResult,
@@ -16,14 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-
-const roleRedirectMap: Record<AppUserRole, string> = {
-  STUDENT: "/dashboard/student",
-  SUPERVISOR: "/dashboard/supervisor",
-  EXAMINER: "/dashboard/examiner",
-  ADMINISTRATOR: "/dashboard/admin",
-  HOD: "/dashboard/hod",
-};
+import { PasswordRecovery } from "@/components/auth/password-recovery";
 
 function mapFirebaseErrorMessage(error: unknown): string {
   if (
@@ -52,10 +47,10 @@ function mapFirebaseErrorMessage(error: unknown): string {
 }
 
 export function resolveDashboardPathFromRole(role: AppUserRole): string {
-  return roleRedirectMap[role];
+  return resolveLandingPage(role, null);
 }
 
-export function LoginForm() {
+export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecoveryEnabled?: boolean } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
@@ -120,6 +115,7 @@ export function LoginForm() {
       const sessionPayload = (await sessionResponse.json()) as {
         error?: string;
         role?: unknown;
+        landingPage?: unknown;
       };
 
       if (!sessionResponse.ok) {
@@ -139,7 +135,9 @@ export function LoginForm() {
         return;
       }
 
-      router.push(resolveDashboardPathFromRole(sessionPayload.role));
+      notifyAccountSessionChanged();
+      const next = searchParams?.get("next");
+      router.push(isAccountReturnPath(next) ? next : resolveLandingPage(sessionPayload.role, sessionPayload.landingPage));
       router.refresh();
     } catch (error) {
       setErrorMessage(mapFirebaseErrorMessage(error));
@@ -260,6 +258,10 @@ export function LoginForm() {
             </Button>
           </div>
         </form>
+        {searchParams?.get("reason") === "password-changed" && (
+          <p className="mt-3 text-sm text-muted-foreground" role="status">Password changed. Sign in with your new password.</p>
+        )}
+        {passwordRecoveryEnabled && <div className="mt-2"><PasswordRecovery initialEmail={email} /></div>}
       </CardContent>
     </Card>
   );

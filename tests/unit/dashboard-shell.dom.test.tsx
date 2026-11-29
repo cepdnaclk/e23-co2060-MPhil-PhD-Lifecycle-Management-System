@@ -22,8 +22,9 @@ vi.mock("@/components/dashboard/dashboard-notifications-menu", () => ({
 
 vi.mock("@/lib/security/client-request", () => ({
   secureFetch: async () => Response.json({
-    displayName: "Test Student",
+    officialName: "Test Student",
     email: "student@example.com",
+    role: "STUDENT",
   }),
 }));
 
@@ -45,9 +46,17 @@ vi.mock("@/components/ui/sidebar", () => {
   };
   const Provider = ({
     defaultOpen,
+    open: _open,
+    onOpenChange: _onOpenChange,
+    persistState: _persistState,
     children,
     ...props
-  }: React.HTMLAttributes<HTMLDivElement> & { defaultOpen?: boolean }) => (
+  }: React.HTMLAttributes<HTMLDivElement> & {
+    defaultOpen?: boolean;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    persistState?: boolean;
+  }) => (
     <div data-default-open={String(defaultOpen)} {...props}>{children}</div>
   );
 
@@ -119,6 +128,7 @@ describe("DashboardRoleLayout", () => {
     fireEvent.click(await header.findByRole("button", { name: "Open profile panel for Test Student" }));
     const profile = await screen.findByRole("dialog", { name: "Test Student" });
     expect(profile).toHaveAccessibleDescription("student@example.com");
+    expect(within(profile).getByRole("link", { name: "My Account" })).toHaveAttribute("href", "/dashboard/account");
     expect(within(profile).queryByText("Dark mode")).not.toBeInTheDocument();
     expect(document.querySelector("[data-dashboard-sidebar-scrim]")).toBeInTheDocument();
     const sidebarScrim = screen.getByRole("button", {

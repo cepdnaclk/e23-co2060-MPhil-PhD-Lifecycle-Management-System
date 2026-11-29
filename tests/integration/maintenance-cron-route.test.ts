@@ -22,6 +22,10 @@ vi.mock("@/lib/progress-reports/maintenance", () => ({
   markOverdueProgressMilestones: vi.fn(),
 }));
 
+vi.mock("@/lib/account/avatar-storage", () => ({
+  cleanupAccountAvatars: vi.fn(),
+}));
+
 vi.mock("@/lib/uploads/sessions", () => ({
   cleanupExpiredUploadSessions: vi.fn().mockResolvedValue({
     expiredSessionCount: 0,
@@ -40,6 +44,7 @@ vi.mock("@/lib/outbox/service", () => ({
 }));
 
 import * as cronRoute from "@/app/api/cron/maintenance/route";
+import { cleanupAccountAvatars } from "@/lib/account/avatar-storage";
 import { prisma } from "@/lib/prisma/client";
 import { markOverdueProgressMilestones } from "@/lib/progress-reports/maintenance";
 
@@ -91,6 +96,7 @@ describe("/api/cron/maintenance", () => {
     } as never);
     vi.mocked(prisma.maintenanceRun.update).mockResolvedValue({} as never);
     vi.mocked(markOverdueProgressMilestones).mockResolvedValue(4);
+    vi.mocked(cleanupAccountAvatars).mockResolvedValue(null);
   });
 
   it("fails the signed POST closed without a securely configured server secret", async () => {
@@ -137,6 +143,7 @@ describe("/api/cron/maintenance", () => {
       select: { id: true },
     });
     expect(markOverdueProgressMilestones).toHaveBeenCalledTimes(1);
+    expect(cleanupAccountAvatars).toHaveBeenCalledTimes(1);
     expect(prisma.maintenanceRun.update).toHaveBeenCalledWith({
       where: { id: "maintenance-run-1" },
       data: expect.objectContaining({
@@ -165,6 +172,19 @@ describe("/api/cron/maintenance", () => {
         expiredSessionCount: 0,
         deletedObjectCount: 0,
       },
+    });
+  });
+
+  it("records avatar cleanup alongside the other maintenance work", async () => {
+    vi.mocked(cleanupAccountAvatars).mockResolvedValueOnce({ removed: 2, pending: 0 });
+
+    const response = await cronRoute.POST(makeSignedRequest());
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      ok: true,
+      avatarCleanup: { removed: 2, pending: 0 },
+      overdueProgressMilestones: 4,
     });
   });
 

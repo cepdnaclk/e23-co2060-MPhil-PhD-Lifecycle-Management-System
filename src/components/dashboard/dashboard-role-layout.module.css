@@ -1,5 +1,6 @@
 .shell {
   --dashboard-gutter: clamp(0.75rem, 2vw, 2rem);
+  --dashboard-rail-width: calc(var(--sidebar-width-icon) + 1.5rem);
 }
 
 body:has(.shell) {
@@ -37,6 +38,31 @@ html:has(.shell) {
 
 .iconControl {
   --control-width: 2.5rem;
+}
+
+.content {
+  width: min(100%, 94rem);
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(1rem, 4svh, 2rem) var(--dashboard-gutter);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 48rem) {
+  .content {
+    padding-inline-start: calc(var(--dashboard-gutter) + var(--dashboard-rail-width));
+  }
+
+  .shell[data-sidebar-pinned] .content {
+    padding-inline-start: calc(var(--dashboard-gutter) + var(--sidebar-width) + 0.75rem);
+  }
+
+  .shell .rail {
+    --dashboard-rail-height: min(72dvh, 42rem, 100dvh - var(--dashboard-header-height) - 1rem);
+    top: max(calc(var(--dashboard-header-height) + 0.5rem), calc((100dvh - var(--dashboard-rail-height)) / 2));
+    bottom: auto;
+    height: var(--dashboard-rail-height);
+  }
 }
 
 @media (max-height: 24rem), (max-width: 32rem) {

@@ -22,6 +22,11 @@ function readCookie(cookieName: string) {
   return null;
 }
 
+export function getCsrfRequestHeaders(): Record<string, string> {
+  const token = readCookie(CSRF_COOKIE_NAME);
+  return token ? { [CSRF_HEADER_NAME]: token } : {};
+}
+
 function isSameOriginInput(input: RequestInfo | URL) {
   if (typeof window === "undefined") {
     return false;
@@ -48,13 +53,12 @@ export function secureFetch(
     return fetch(input, init);
   }
 
-  const csrfToken = readCookie(CSRF_COOKIE_NAME);
   const headers = new Headers(
     init.headers ?? (input instanceof Request ? input.headers : undefined),
   );
 
-  if (csrfToken) {
-    headers.set(CSRF_HEADER_NAME, csrfToken);
+  for (const [name, value] of Object.entries(getCsrfRequestHeaders())) {
+    headers.set(name, value);
   }
 
   return fetch(input, {

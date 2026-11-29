@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -33,6 +33,9 @@ import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/sc
 import { SimpleSiteFooter } from "@/components/layout/simple-site-footer";
 import { MotionToggle } from "@/components/motion/motion-toggle";
 import { ProfileDropdown } from "@/components/profile-dropdown";
+import type { AccountIdentity } from "@/lib/account/model";
+import { ACCOUNT_PREFERENCES_EVENT, ACCOUNT_PREFERENCES_STORAGE } from "@/lib/account/appearance";
+import { currentAccountAppearance } from "@/lib/account/client";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { buildDashboardPageMeta } from "@/lib/dashboard/page-meta";
 import type { DashboardRole } from "@/types/dashboard";
@@ -56,15 +59,40 @@ import styles from "./dashboard-role-layout.module.css";
 type DashboardRoleLayoutProps = {
   role: DashboardRole;
   children: ReactNode;
+  accountIdentity?: AccountIdentity;
+  sidebarExpanded?: boolean | null;
 };
 
 export function DashboardRoleLayout({
   role,
   children,
+  accountIdentity,
+  sidebarExpanded,
 }: DashboardRoleLayoutProps) {
   const pathname = usePathname();
   const meta = buildDashboardPageMeta(role);
   const heading = meta.eyebrow;
+  const [sidebarOpen, setSidebarOpen] = useState(sidebarExpanded ?? false);
+  const [sidebarPinned, setSidebarPinned] = useState(sidebarExpanded ?? false);
+
+  useEffect(() => {
+    const sync = () => {
+      const appearance = currentAccountAppearance();
+      const expanded = (appearance ? appearance.sidebarExpanded : sidebarExpanded) ?? false;
+      setSidebarOpen(expanded);
+      setSidebarPinned(expanded);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === ACCOUNT_PREFERENCES_STORAGE) sync();
+    };
+    sync();
+    window.addEventListener(ACCOUNT_PREFERENCES_EVENT, sync);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(ACCOUNT_PREFERENCES_EVENT, sync);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [sidebarExpanded]);
 
   function isActive(href: string) {
     return pathname === href || (href !== `/dashboard/${role}` && pathname.startsWith(`${href}/`));
@@ -77,6 +105,10 @@ export function DashboardRoleLayout({
     <SidebarProvider
       data-dashboard-shell
       defaultOpen={false}
+      open={sidebarOpen}
+      onOpenChange={setSidebarOpen}
+      persistState={false}
+      data-sidebar-pinned={sidebarOpen && sidebarPinned || undefined}
       className={cn("relative flex-col bg-background", styles.shell)}
       style={
         {
@@ -150,7 +182,7 @@ export function DashboardRoleLayout({
                 </Link>
               </Button>
             </FloatingHeaderControl>
-            <ProfileDropdown role={role} />
+            <ProfileDropdown role={role} initialIdentity={accountIdentity} />
           </div>
         </nav>
         <BrandRibbons placement="header" />
@@ -159,7 +191,7 @@ export function DashboardRoleLayout({
       <Sidebar
         variant="floating"
         collapsible="icon"
-        className="!inset-y-auto !top-1/2 !h-[min(72svh,42rem)] -translate-y-1/2 !p-0 !pl-3 !pr-2 [&>[data-sidebar=sidebar]]:rounded-2xl [&>[data-sidebar=sidebar]]:border-primary/15 [&>[data-sidebar=sidebar]]:shadow-[0_20px_55px_rgba(58,32,28,0.16)]"
+        className={cn("py-0 pl-3 pr-2 [&>[data-sidebar=sidebar]]:rounded-2xl [&>[data-sidebar=sidebar]]:border-primary/15 [&>[data-sidebar=sidebar]]:shadow-[0_20px_55px_rgba(58,32,28,0.16)]", styles.rail)}
       >
         <SidebarContent className="dashboard-sidebar-scroll py-2 group-data-[collapsible=icon]:overflow-y-auto">
           <SidebarTrigger
@@ -222,14 +254,14 @@ export function DashboardRoleLayout({
           }
         />
       </Sidebar>
-      <DashboardSidebarScrim />
+      <DashboardSidebarScrim pinned={sidebarPinned} />
       <SidebarInset
         id="dashboard-content"
         tabIndex={-1}
-        className="w-full overflow-visible bg-background outline-none"
+        className="min-w-0 bg-background outline-none"
       >
         <div
-          className="mx-auto w-full max-w-[94rem] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+          className={cn("flex-1", styles.content)}
         >
           {children}
         </div>
@@ -239,9 +271,9 @@ export function DashboardRoleLayout({
   );
 }
 
-function DashboardSidebarScrim() {
+function DashboardSidebarScrim({ pinned }: { pinned: boolean }) {
   const { isMobile, state, toggleSidebar } = useSidebar();
-  const isExpanded = !isMobile && state === "expanded";
+  const isExpanded = !isMobile && state === "expanded" && !pinned;
 
   return (
     <button

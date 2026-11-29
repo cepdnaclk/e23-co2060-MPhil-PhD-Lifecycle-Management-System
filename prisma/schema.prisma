@@ -313,6 +313,8 @@ model User {
   examiner                        Examiner?
   administrator                   Administrator?
   hod                             Hod?
+  accountSettings                 AccountSettings?
+  accountAvatars                  AccountAvatar[]
   proposedApplications            Application[]                  @relation("ProposedSupervisorUser")
   hodDecidedApplications          Application[]                  @relation("ApplicationHodDecision")
   proposalReviewerAssignments     ProposalReviewerAssignment[]   @relation("ProposalReviewerUser")
@@ -340,6 +342,50 @@ model User {
   updatedAt                       DateTime                       @updatedAt
 
   @@map("users")
+}
+
+enum AccountTheme {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum AccountMotion {
+  ON
+  OFF
+  SYSTEM
+}
+
+enum AccountAvatarState {
+  STAGED
+  ACTIVE
+  RETIRED
+}
+
+model AccountSettings {
+  userId          String         @id
+  preferredName   String?
+  theme           AccountTheme?
+  motion          AccountMotion?
+  landingPage     String?
+  sidebarExpanded Boolean?
+  updatedAt       DateTime       @updatedAt
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("account_settings")
+}
+
+model AccountAvatar {
+  id         String             @id
+  userId     String
+  state      AccountAvatarState @default(STAGED)
+  byteSize   Int
+  createdAt  DateTime           @default(now())
+  user       User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, state])
+  @@index([state, createdAt])
+  @@map("account_avatars")
 }
 
 model Student {
