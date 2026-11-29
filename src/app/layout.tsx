@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import "@/app/globals.css";
 import { SessionActivityTracker } from "@/components/auth/session-activity-tracker";
+import { MotionScript } from "@/components/motion/motion-script";
+import { MotionSync } from "@/components/motion/motion-sync";
 import { ThemeScript } from "@/components/theme/theme-script";
 import { ThemeSync } from "@/components/theme/theme-sync";
 import { cn } from "@/lib/utils";
@@ -29,9 +31,11 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en" className={cn("font-sans antialiased", inter.variable)} suppressHydrationWarning>
       <head>
         <ThemeScript />
+        <MotionScript />
       </head>
       <body className="min-h-screen bg-background text-foreground">
         <ThemeSync />
+        <MotionSync />
         <SessionActivityTracker />
         <TooltipProvider>{children}</TooltipProvider>
       </body>

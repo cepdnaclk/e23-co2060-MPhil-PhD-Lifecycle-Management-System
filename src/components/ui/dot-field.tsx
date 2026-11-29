@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useId, useRef, type HTMLAttributes } from "react";
+import { useMotionEnabled } from "@/components/motion/use-motion-enabled";
 import { useDarkTheme } from "@/components/theme/use-dark-theme";
 
 import styles from "./dot-field.module.css";
@@ -84,9 +85,9 @@ const DotField = memo(function DotField({
   ...rest
 }: DotFieldProps) {
   const isDark = useDarkTheme();
+  const motionEnabled = useMotionEnabled();
   const glowId = `dot-field-glow-${useId().replace(/:/g, "")}`;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const themeColors = useRef<{ from: string; to: string; active: string[] } | null>(null);
   const glowRef = useRef<SVGCircleElement | null>(null);
   const dotsRef = useRef<Dot[]>([]);
   const mouseRef = useRef<MouseState>({
@@ -134,19 +135,6 @@ const DotField = memo(function DotField({
   };
 
   useEffect(() => {
-    themeColors.current = null;
-    if (!canvasRef.current) return;
-    const styles = window.getComputedStyle(canvasRef.current);
-    const color = (name: string) => styles.getPropertyValue(name).trim();
-    const from = color("--hero-dot-from");
-    const to = color("--hero-dot-to");
-    const active = THEME_STOPS.map(color);
-    if (from && to && active.every(Boolean)) {
-      themeColors.current = { from, to, active };
-    }
-  }, [isDark]);
-
-  useEffect(() => {
     const canvas = canvasRef.current;
     const glowElement = glowRef.current;
     if (!canvas) {
@@ -163,7 +151,34 @@ const DotField = memo(function DotField({
       return;
     }
 
+    const canvasStyles = window.getComputedStyle(canvas);
+    const color = (name: string) => canvasStyles.getPropertyValue(name).trim();
+    const from = color("--hero-dot-from");
+    const to = color("--hero-dot-to");
+    const active = THEME_STOPS.map(color);
+    const themeColors = from && to && active.every(Boolean) ? { from, to, active } : null;
+    const mouse = mouseRef.current;
+
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const createBaseFill = (width: number, height: number) => {
+      const fill = context.createLinearGradient(0, 0, width, height);
+      fill.addColorStop(0, themeColors?.from ?? propsRef.current.gradientFrom);
+      fill.addColorStop(1, themeColors?.to ?? propsRef.current.gradientTo);
+      return fill;
+    };
+
+    const drawStatic = () => {
+      const { w, h } = sizeRef.current;
+      const radius = propsRef.current.dotRadius / 2;
+      context.clearRect(0, 0, w, h);
+      context.fillStyle = createBaseFill(w, h);
+      for (const dot of dotsRef.current) {
+        context.beginPath();
+        context.arc(dot.ax, dot.ay, radius, 0, TWO_PI);
+        context.fill();
+      }
+    };
 
     const buildDots = (width: number, height: number) => {
       const currentProps = propsRef.current;
@@ -205,6 +220,7 @@ const DotField = memo(function DotField({
       };
 
       buildDots(width, height);
+      if (!motionEnabled) drawStatic();
     };
 
     const resize = () => {
@@ -220,17 +236,16 @@ const DotField = memo(function DotField({
       const x = event.pageX - size.offsetX;
       const y = event.pageY - size.offsetY;
 
-      mouseRef.current.x = x;
-      mouseRef.current.y = y;
-      mouseRef.current.isInside = x >= 0 && x <= size.w && y >= 0 && y <= size.h;
+      mouse.x = x;
+      mouse.y = y;
+      mouse.isInside = x >= 0 && x <= size.w && y >= 0 && y <= size.h;
     };
 
     const onWindowLeave = () => {
-      mouseRef.current.isInside = false;
+      mouse.isInside = false;
     };
 
     const updateMouseSpeed = () => {
-      const mouse = mouseRef.current;
       const dx = mouse.prevX - mouse.x;
       const dy = mouse.prevY - mouse.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
@@ -242,14 +257,12 @@ const DotField = memo(function DotField({
       mouse.prevY = mouse.y;
     };
 
-    const speedInterval = window.setInterval(updateMouseSpeed, 20);
     let frameCount = 0;
 
     const tick = () => {
       frameCount += 1;
 
       const dots = dotsRef.current;
-      const mouse = mouseRef.current;
       const { w, h } = sizeRef.current;
       const currentProps = propsRef.current;
       const time = frameCount * 0.02;
@@ -277,6 +290,7 @@ const DotField = memo(function DotField({
       const cursorRadiusSquared = currentProps.cursorRadius * currentProps.cursorRadius;
       const radius = currentProps.dotRadius / 2;
       const bulgeMode = currentProps.bulgeOnly;
+      const baseFill = createBaseFill(w, h);
 
       for (let index = 0; index < dots.length; index += 1) {
         const dot = dots[index];
@@ -327,16 +341,13 @@ const DotField = memo(function DotField({
           ? (1 - Math.min(distance / currentProps.cursorRadius, 1)) * engagement
           : 0;
         const dotScale = 1 + intensity * (currentProps.activeDotScale - 1);
-        const baseFill = context.createLinearGradient(0, 0, w, h);
-        baseFill.addColorStop(0, themeColors.current?.from ?? currentProps.gradientFrom);
-        baseFill.addColorStop(1, themeColors.current?.to ?? currentProps.gradientTo);
         const activeFill = context.createLinearGradient(
           drawX - radius * dotScale,
           drawY - radius * dotScale,
           drawX + radius * dotScale,
           drawY + radius * dotScale,
         );
-        const stops = themeColors.current?.active ?? currentProps.activeGradientStops;
+        const stops = themeColors?.active ?? currentProps.activeGradientStops;
         const stopCount = Math.max(stops.length - 1, 1);
         stops.forEach((stop, stopIndex) => {
           activeFill.addColorStop(stopIndex / stopCount, stop);
@@ -363,22 +374,33 @@ const DotField = memo(function DotField({
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(parent);
     window.addEventListener("resize", resize);
-    window.addEventListener("mousemove", onMouseMove, { passive: true });
-    window.addEventListener("mouseleave", onWindowLeave);
-    rafRef.current = window.requestAnimationFrame(tick);
+    let speedInterval: number | undefined;
+    if (motionEnabled) {
+      window.addEventListener("mousemove", onMouseMove, { passive: true });
+      window.addEventListener("mouseleave", onWindowLeave);
+      speedInterval = window.setInterval(updateMouseSpeed, 20);
+      rafRef.current = window.requestAnimationFrame(tick);
+    }
 
     rebuildRef.current = () => {
       const { w, h } = sizeRef.current;
       if (w > 0 && h > 0) {
         buildDots(w, h);
+        if (!motionEnabled) drawStatic();
       }
     };
 
     return () => {
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
       window.clearInterval(speedInterval);
+      mouse.isInside = false;
+      mouse.speed = 0;
+      engagementRef.current = 0;
+      glowOpacityRef.current = 0;
+      if (glowElement) glowElement.style.opacity = "0";
       if (resizeTimer) {
         clearTimeout(resizeTimer);
       }
@@ -387,7 +409,7 @@ const DotField = memo(function DotField({
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseleave", onWindowLeave);
     };
-  }, []);
+  }, [isDark, motionEnabled]);
 
   useEffect(() => {
     rebuildRef.current?.();

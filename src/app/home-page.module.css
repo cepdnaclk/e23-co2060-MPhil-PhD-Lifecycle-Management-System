@@ -355,6 +355,24 @@ body:has(.page) {
   align-items: center;
 }
 
+.programmeIllustration {
+  width: 100%;
+  aspect-ratio: 1584 / 672;
+  background: url("/image-08-static.svg") center / contain no-repeat;
+}
+
+:global(html[data-motion="on"]) .programmeIllustration {
+  background-image: url("/image-08-animated.svg");
+}
+
+:global(.dark) .programmeIllustration {
+  background-image: url("/image-08-dark-static.svg?v=e84e7e8a");
+}
+
+:global(.dark[data-motion="on"]) .programmeIllustration {
+  background-image: url("/image-08-dark-animated.svg?v=ca715cfa#motion-on");
+}
+
 .durationPanel {
   overflow: hidden;
   border-top: 1px solid rgba(17, 19, 24, 0.6);
@@ -410,53 +428,6 @@ body:has(.page) {
   height: 0.9rem;
 }
 
-.productFrame {
-  position: relative;
-  overflow: hidden;
-  margin: 0;
-  border-radius: 0.85rem;
-  background: #ffffff;
-  box-shadow: 0 34px 90px rgba(24, 20, 21, 0.18);
-}
-
-.productFrame > img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.browserBar {
-  display: flex;
-  height: 2.2rem;
-  align-items: center;
-  gap: 0.38rem;
-  border-bottom: 1px solid #e7e5e2;
-  background: #f4f2ef;
-  padding-inline: 0.85rem;
-}
-
-.browserBar span {
-  width: 0.46rem;
-  height: 0.46rem;
-  border-radius: 50%;
-  background: #cbc7c1;
-}
-
-.browserBar p {
-  margin: 0 0 0 0.5rem;
-  color: #69645f;
-  font-size: 0.6rem;
-  letter-spacing: 0.06em;
-}
-
-.productFrame figcaption {
-  border-top: 1px solid #e7e5e2;
-  padding: 1rem 1.2rem;
-  color: #626066;
-  font-size: 0.76rem;
-  line-height: 1.5;
-}
-
 .researchSection {
   background: #151414;
   color: #ffffff;
@@ -500,11 +471,6 @@ body:has(.page) {
 .researchCopy a svg {
   width: 1rem;
   height: 1rem;
-  transition: transform 160ms ease;
-}
-
-.researchCopy a:hover svg {
-  transform: translateX(0.3rem);
 }
 
 .researchList {
@@ -541,8 +507,29 @@ body:has(.page) {
   grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 0.75fr);
 }
 
-.dashboardFrame {
-  box-shadow: 0 38px 100px rgba(55, 37, 39, 0.18);
+.studentJourneyIllustration {
+  grid-row: 1;
+  grid-column: 1;
+  width: min(100%, 37rem);
+  aspect-ratio: 688 / 726;
+  justify-self: center;
+  background: url("/Landing%20Page/Every%20milestone%20has%20a%20place/light-mode-landing-static.svg") center / contain no-repeat;
+}
+
+:global(html[data-motion="on"]) .studentJourneyIllustration {
+  background-image: url("/Landing%20Page/Every%20milestone%20has%20a%20place/light-mode-landing-animated.svg#motion-on");
+}
+
+:global(.dark) .studentJourneyIllustration {
+  background-image: url("/Landing%20Page/Every%20milestone%20has%20a%20place/dark-mode-landing-static.svg?v=7d7bddc3");
+}
+
+:global(.dark[data-motion="on"]) .studentJourneyIllustration {
+  background-image: url("/Landing%20Page/Every%20milestone%20has%20a%20place/dark-mode-landing-animated.svg?v=3ea79873#motion-on");
+}
+
+.studentJourneyCopy {
+  grid-column: 2;
 }
 
 .studentJourneyCopy h2 {
@@ -634,8 +621,11 @@ body:has(.page) {
 }
 
 .primaryAction:hover {
-  transform: translateY(-2px);
   box-shadow: 0 14px 36px rgba(24, 5, 7, 0.25);
+}
+
+:global(html[data-motion="on"]) .primaryAction:hover {
+  transform: translateY(-2px);
 }
 
 .primaryAction svg {
@@ -975,7 +965,11 @@ body:has(.page) {
   }
 
   .studentJourneyCopy {
-    grid-row: 1;
+    grid-column: auto;
+  }
+
+  .studentJourneyIllustration {
+    grid-area: auto;
   }
 
   .footerGrid {
@@ -1016,11 +1010,6 @@ body:has(.page) {
 
   .durationRow span {
     font-size: 0.78rem;
-  }
-
-  .productFrame {
-    border-radius: 0.65rem;
-    box-shadow: 0 22px 54px rgba(24, 20, 21, 0.16);
   }
 
   .researchList {
@@ -1073,23 +1062,5 @@ body:has(.page) {
   .footerTopControl {
     align-self: flex-end;
     margin-inline-end: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .slideFromLeft,
-  .slideFromRight {
-    animation: none;
-    transform: none;
-    opacity: 1;
-    filter: none;
-  }
-
-  .signInButton,
-  .heroAction,
-  .primaryAction,
-  .researchCopy a svg,
-  .desktopNavigation a::after {
-    transition-duration: 0.01ms;
   }
 }

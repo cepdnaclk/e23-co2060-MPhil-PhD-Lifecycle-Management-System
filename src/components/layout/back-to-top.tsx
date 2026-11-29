@@ -4,6 +4,7 @@ import { ChevronUp } from "lucide-react";
 import type { MouseEvent } from "react";
 
 import { usePageScrollRegion } from "@/hooks/use-page-scroll-region";
+import { isMotionEnabled } from "@/lib/motion";
 import { ScrollControl } from "./scroll-control";
 
 export function BackToTop({ className }: { className?: string }) {
@@ -12,9 +13,8 @@ export function BackToTop({ className }: { className?: string }) {
 
   const scrollToTop = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     document.getElementById("page-top")?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
+    window.scrollTo({ top: 0, behavior: isMotionEnabled() ? "smooth" : "instant" });
     window.history.replaceState(
       null,
       "",

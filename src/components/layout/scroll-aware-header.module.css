@@ -16,9 +16,3 @@
 .header[data-visible="false"]:not(:has(:focus-visible:not([data-placement="floating"] *))) {
   top: calc(-1 * var(--scroll-header-travel, var(--scroll-header-height, 5rem)));
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .header {
-    transition: none;
-  }
-}

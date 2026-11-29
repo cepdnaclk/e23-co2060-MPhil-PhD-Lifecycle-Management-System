@@ -73,13 +73,16 @@ textarea {
 }
 
 .theme-button:hover {
-  transform: translateY(-2px);
   box-shadow:
     0 18px 42px rgba(15, 23, 42, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
-.theme-button:active {
+:root[data-motion="on"] .theme-button:hover {
+  transform: translateY(-2px);
+}
+
+:root[data-motion="on"] .theme-button:active {
   transform: translateY(0);
 }
 
@@ -228,17 +231,40 @@ textarea {
   100% { transform: rotate(-360deg); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-loader-ring] {
-    animation: none !important;
-  }
+:root:not([data-motion="on"]),
+:root:not([data-motion="on"]) *,
+:root:not([data-motion="on"]) *::before,
+:root:not([data-motion="on"]) *::after {
+  animation: none !important;
+  scroll-behavior: auto !important;
+  transition: none !important;
+}
 
-  [data-dashboard-shell] *,
-  [data-dashboard-shell] *::before,
-  [data-dashboard-shell] *::after {
-    animation-duration: 0s !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0s !important;
+:root[data-motion="on"] :where(button, a, [role="button"], [role="menuitem"]):not(:disabled, [aria-disabled="true"], [data-disabled]):is(:hover, :focus-visible)
+  > svg.lucide:where(:not(.animate-spin)) {
+  animation: icon-nudge 260ms ease-out;
+}
+
+svg.lucide:where(.lucide-arrow-right, .lucide-chevron-right, .lucide-log-out, .lucide-external-link) {
+  --icon-nudge: 3px 0;
+}
+
+svg.lucide:where(.lucide-arrow-left, .lucide-chevron-left) {
+  --icon-nudge: -3px 0;
+}
+
+svg.lucide:where(.lucide-bell, .lucide-sun, .lucide-moon) {
+  --icon-nudge: 0 -1px;
+  --icon-tilt: 14deg;
+}
+
+@keyframes icon-nudge {
+  0%, 100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  40% {
+    translate: var(--icon-nudge, 0 -2px);
+    rotate: var(--icon-tilt, 0deg);
   }
 }

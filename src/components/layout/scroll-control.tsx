@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { useMotionEnabled } from "@/components/motion/use-motion-enabled";
 import styles from "./scroll-control.module.css";
 
 type ScrollControlProps = {
@@ -16,10 +17,20 @@ type ScrollControlProps = {
 export function ScrollControl({ children, placement, edge, order = 0, className }: ScrollControlProps) {
   const control = useRef<HTMLDivElement>(null);
   const animation = useRef<Animation | null>(null);
+  const motionEnabled = useMotionEnabled();
 
   useLayoutEffect(() => {
     const element = control.current;
-    if (!element || element.dataset.placement === placement) return;
+    if (!element) return;
+
+    if (!motionEnabled || !element.animate) {
+      animation.current?.cancel();
+      animation.current = null;
+      element.dataset.placement = placement;
+      return;
+    }
+
+    if (element.dataset.placement === placement) return;
 
     const previousPlacement = element.dataset.placement;
     const wasAnimating = animation.current?.playState === "running";
@@ -30,7 +41,6 @@ export function ScrollControl({ children, placement, edge, order = 0, className 
 
     // Measure both positions in the same frame while keeping the control and its focus in the DOM.
     element.dataset.placement = placement;
-    if (!element.animate || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
     const end = element.getBoundingClientRect();
     const startY = previousPlacement === "hidden" && !wasAnimating
@@ -62,7 +72,7 @@ export function ScrollControl({ children, placement, edge, order = 0, className 
       duration: previousPlacement === "hidden" || placement === "hidden" ? 360 : 560,
       easing: "cubic-bezier(0.45, 0, 0.2, 1)",
     });
-  }, [edge, placement]);
+  }, [edge, motionEnabled, placement]);
 
   useEffect(() => () => animation.current?.cancel(), []);
 

@@ -9,7 +9,9 @@ import { Menu, X } from "lucide-react";
 import styles from "@/app/home-page.module.css";
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
 import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
+import { MotionToggle } from "@/components/motion/motion-toggle";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { isMotionEnabled } from "@/lib/motion";
 import logoImage from "../../../images/logo.png";
 
 export function HomeNavigation() {
@@ -46,10 +48,9 @@ export function HomeNavigation() {
     event.preventDefault();
     const sectionId = event.currentTarget.hash.slice(1);
     const section = document.getElementById(sectionId);
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     setIsMenuOpen(false);
     section?.focus({ preventScroll: true });
-    section?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    section?.scrollIntoView({ behavior: isMotionEnabled() ? "smooth" : "instant" });
     window.history.replaceState(null, "", `#${sectionId}`);
   };
 
@@ -66,6 +67,9 @@ export function HomeNavigation() {
 
         <FloatingHeaderControl className={styles.themeControl}>
           <ThemeToggle />
+        </FloatingHeaderControl>
+        <FloatingHeaderControl order={1} className={styles.themeControl}>
+          <MotionToggle />
         </FloatingHeaderControl>
         <div className={styles.desktopNavigation}>
           <a href="#programmes" onClick={navigateToSection}>Programmes</a>

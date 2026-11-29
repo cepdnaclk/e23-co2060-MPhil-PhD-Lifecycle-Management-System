@@ -13,7 +13,7 @@ test("header and footer controls float while scrolling and return to their docks
 
   const theme = page.getByRole("button", { name: "Dark mode" });
   const header = page.locator("[data-scroll-aware-header]");
-  const themeControl = page.locator('[data-scroll-control="top"]');
+  const themeControl = page.locator('[data-scroll-control="top"]').filter({ has: theme });
   const backToTop = page.getByRole("link", { name: "Back to top" });
   const backToTopControl = page.locator('[data-scroll-control="bottom"]');
   await expect(themeControl).toHaveAttribute("data-placement", "docked");
@@ -67,6 +67,54 @@ test("header and footer controls float while scrolling and return to their docks
   await waitForMovement(themeControl);
   expect(await theme.boundingBox()).toEqual(dock);
   await expect(backToTop).toBeHidden();
+});
+
+test("the animation toggle controls icon motion and both themes of the programme illustration", async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const root = page.locator("html");
+  const motion = page.getByRole("button", { name: "Animations" });
+  const theme = page.getByRole("button", { name: "Dark mode" });
+  const icon = theme.locator("svg:visible");
+  const illustration = page.getByRole("img", { name: "Two researchers working together at a desk" });
+  const hero = page.locator("canvas");
+  const heroFrame = () => hero.evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+
+  await expect(root).toHaveAttribute("data-motion", "off");
+  await expect(motion).toHaveAttribute("aria-pressed", "false");
+  await expect(illustration).toHaveCSS("background-image", /image-08-static\.svg/);
+  await theme.hover();
+  await expect(icon).toHaveCSS("animation-name", "none");
+  await expect.poll(() => hero.evaluate((canvas) => (canvas as HTMLCanvasElement).width)).toBeGreaterThan(300);
+  const staticFrame = await heroFrame();
+  await page.mouse.move(300, 300);
+  expect((await heroFrame()) === staticFrame).toBe(true);
+
+  await motion.press("Space");
+  await expect(motion).toHaveAttribute("aria-pressed", "true");
+  await expect(illustration).toHaveCSS("background-image", /image-08-animated\.svg/);
+  await page.mouse.move(400, 300);
+  await expect.poll(async () => (await heroFrame()) !== staticFrame).toBe(true);
+  await theme.hover();
+  await expect(icon).toHaveCSS("animation-name", "icon-nudge");
+  await theme.click();
+  await expect(illustration).toHaveCSS("background-image", /image-08-dark-animated\.svg/);
+
+  const otherTab = await context.newPage();
+  await otherTab.goto("/");
+  const otherToggle = otherTab.getByRole("button", { name: "Animations" });
+  await expect(otherToggle).toHaveAttribute("aria-pressed", "true");
+  await otherToggle.click();
+  await expect(illustration).toHaveCSS("background-image", /image-08-dark-static\.svg/);
+
+  await page.reload();
+  await expect(motion).toHaveAttribute("aria-pressed", "false");
+  await expect(illustration).toHaveCSS("background-image", /image-08-dark-static\.svg/);
+  await page.evaluate(() => window.scrollTo({ top: 260, behavior: "instant" }));
+  const motionControl = page.locator('[data-scroll-control="top"]').filter({ has: motion });
+  await expect(motionControl).toHaveAttribute("data-placement", "floating");
+  expect(await motionControl.evaluate((element) => element.getAnimations())).toHaveLength(0);
 });
 
 test("floating controls fit a narrow public page and honor reduced motion", async ({ page }) => {
