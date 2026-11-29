@@ -133,7 +133,7 @@ function getStatusBadge(log: NotificationLogItem) {
   }
 
   return (
-    <Badge className="bg-green-100 text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400">
+    <Badge className="bg-green-100 text-green-700 hover:bg-green-100 dark:bg-success-highlight dark:text-success dark:hover:bg-success-highlight">
       Sent
     </Badge>
   );
@@ -229,7 +229,7 @@ export function NotificationLogPanel() {
       </div>
 
       {errorMessage && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
           {errorMessage}
         </div>
       )}
@@ -250,7 +250,7 @@ export function NotificationLogPanel() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Failed on this page</CardDescription>
-            <CardTitle className="text-3xl text-destructive">
+            <CardTitle className="text-3xl text-destructive dark:text-destructive-foreground">
               {currentPageStats.failed}
             </CardTitle>
           </CardHeader>
@@ -282,7 +282,7 @@ export function NotificationLogPanel() {
             </div>
 
             <div className="space-y-2">
-              <Label>Event</Label>
+              <Label htmlFor="notification-log-event">Event</Label>
               <Select
                 value={draftFilters.event || "ALL"}
                 onValueChange={(value) =>
@@ -292,7 +292,7 @@ export function NotificationLogPanel() {
                   }))
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="notification-log-event">
                   <SelectValue placeholder="Any event" />
                 </SelectTrigger>
                 <SelectContent>
@@ -307,7 +307,7 @@ export function NotificationLogPanel() {
             </div>
 
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label htmlFor="notification-log-status">Status</Label>
               <Select
                 value={draftFilters.status || "ALL"}
                 onValueChange={(value) =>
@@ -317,7 +317,7 @@ export function NotificationLogPanel() {
                   }))
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="notification-log-status">
                   <SelectValue placeholder="Any status" />
                 </SelectTrigger>
                 <SelectContent>

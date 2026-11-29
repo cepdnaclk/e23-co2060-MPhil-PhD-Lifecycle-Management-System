@@ -1,0 +1,18 @@
+.footerWithTheme {
+  position: relative;
+}
+
+.footerWithTheme .themeToggle {
+  display: none;
+}
+
+@media (max-width: 22rem) {
+  .footerWithTheme .themeToggle {
+    position: absolute;
+    top: 0;
+    right: 0.75rem;
+    display: inline-grid;
+    width: 1.75rem;
+    height: 1.5rem;
+  }
+}

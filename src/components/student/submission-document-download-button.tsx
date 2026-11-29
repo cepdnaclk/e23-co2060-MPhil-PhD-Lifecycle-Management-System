@@ -61,7 +61,7 @@ export function SubmissionDocumentDownloadButton({
         {isOpening ? "Opening..." : "Download"}
       </Button>
       {error && (
-        <p className="text-xs font-medium text-destructive" role="alert">
+        <p className="text-xs font-medium text-destructive dark:text-destructive-foreground" role="alert">
           {error}
         </p>
       )}

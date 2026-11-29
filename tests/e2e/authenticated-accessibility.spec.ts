@@ -93,6 +93,14 @@ test.describe(
         await page.goto(REPRESENTATIVE_ROLE_ROUTES[role]);
         await expect(page).toHaveURL(REPRESENTATIVE_ROLE_ROUTES[role]);
         await expectAccessibleDashboard(page);
+
+        const profile = page.getByRole("button", { name: /open profile menu/i });
+        await profile.press("Enter");
+        await page.getByRole("menuitemcheckbox", { name: "Dark mode" }).press("Enter");
+        await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+        await page.reload();
+        await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+        await expectAccessibleDashboard(page);
       });
     }
 

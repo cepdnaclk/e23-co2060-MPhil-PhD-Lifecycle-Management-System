@@ -391,7 +391,7 @@ export function VivaWorkspacePanel({ vivas }: { vivas: ExaminerViva[] }) {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="rounded-md border p-4 bg-muted/50 mb-6">
+                  <div className="rounded-md border p-4 bg-muted/50 mb-6 dark:bg-muted">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
                       Thesis Abstract
                     </p>

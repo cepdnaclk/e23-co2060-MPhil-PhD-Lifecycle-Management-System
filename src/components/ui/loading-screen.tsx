@@ -6,7 +6,7 @@ import { Loader } from "@/components/ui/loader";
 export function LoadingScreen({ message = "Loading PGSMS…" }: { message?: string }) {
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/95 px-6 backdrop-blur-sm"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/95 px-6 backdrop-blur-sm dark:bg-surface-header"
       role="status"
       aria-live="polite"
       aria-label={message}

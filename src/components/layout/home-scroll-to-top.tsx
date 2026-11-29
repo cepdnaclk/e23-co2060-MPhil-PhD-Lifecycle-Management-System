@@ -1,6 +1,9 @@
 "use client";
 
+import { ChevronUp } from "lucide-react";
 import type { MouseEvent } from "react";
+
+import styles from "@/app/home-page.module.css";
 
 export function HomeScrollToTop() {
   const scrollToTop = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -14,8 +17,13 @@ export function HomeScrollToTop() {
   };
 
   return (
-    <a href="#main-content" onClick={scrollToTop}>
-      Back to top
+    <a
+      href="#main-content"
+      className={styles.backToTop}
+      aria-label="Back to top"
+      onClick={scrollToTop}
+    >
+      <ChevronUp aria-hidden="true" size={22} />
     </a>
   );
 }

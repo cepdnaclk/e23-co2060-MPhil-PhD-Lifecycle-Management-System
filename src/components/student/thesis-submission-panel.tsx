@@ -292,12 +292,12 @@ export function ThesisSubmissionPanel({
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded-md border border-green-500/50 bg-green-500/10 p-4 text-green-600 dark:text-green-400">
+        <div className="rounded-md border border-green-500/50 bg-green-500/10 p-4 text-green-600 dark:border-success-border dark:bg-success-surface dark:text-success">
           {message}
         </div>
       )}
@@ -379,8 +379,9 @@ export function ThesisSubmissionPanel({
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Thesis title</Label>
+                  <Label htmlFor="thesis-submission-title">Thesis title</Label>
                   <Input
+                    id="thesis-submission-title"
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
                     disabled={isSubmitting || !readinessApproved}
@@ -388,8 +389,9 @@ export function ThesisSubmissionPanel({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Abstract</Label>
+                  <Label htmlFor="thesis-submission-abstract">Abstract</Label>
                   <Textarea
+                    id="thesis-submission-abstract"
                     value={abstract}
                     onChange={(event) => setAbstract(event.target.value)}
                     className="min-h-[160px]"
@@ -398,11 +400,12 @@ export function ThesisSubmissionPanel({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Thesis Document</Label>
+                  <Label htmlFor="thesis-version-files">Thesis Document</Label>
                   <p className="text-sm text-muted-foreground">
                     Upload 1–10 PDF or ZIP files as one thesis version.
                   </p>
                   <Input
+                    id="thesis-version-files"
                     type="file"
                     multiple
                     accept="application/pdf,application/zip,application/x-zip-compressed,.pdf,.zip"

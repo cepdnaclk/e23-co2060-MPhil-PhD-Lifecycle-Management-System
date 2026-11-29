@@ -321,13 +321,13 @@ export function EthicsApprovalPanel() {
       </div>
 
       {errorMessage && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {errorMessage}
         </div>
       )}
 
       {successMessage && (
-        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-success-border dark:bg-success-surface dark:text-success">
           {successMessage}
         </div>
       )}
@@ -344,7 +344,7 @@ export function EthicsApprovalPanel() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               {!overview?.canSubmit && overview?.submissionBlockedReason ? (
-                <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm font-medium text-destructive">
+                <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm font-medium text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
                   {overview.submissionBlockedReason}
                 </div>
               ) : (
@@ -396,7 +396,7 @@ export function EthicsApprovalPanel() {
                   <div className="rounded-md border p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <FileUp className="h-4 w-4 text-muted-foreground" />
-                      <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <Label htmlFor="ethics-evidence-files" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Evidence Documents
                       </Label>
                     </div>
@@ -404,6 +404,7 @@ export function EthicsApprovalPanel() {
                       Upload PDF or ZIP ethics approval, committee form, or clearance documents.
                     </p>
                     <Input
+                      id="ethics-evidence-files"
                       type="file"
                       accept="application/pdf,application/zip,application/x-zip-compressed,.pdf,.zip"
                       multiple
@@ -413,7 +414,7 @@ export function EthicsApprovalPanel() {
                     {uploadedDocuments.length > 0 && (
                       <div className="mt-4 space-y-2">
                         {uploadedDocuments.map((document) => (
-                          <div key={`${document.fileName}-${document.sizeBytes}`} className="rounded-md border bg-muted/30 p-2 text-sm font-medium">
+                          <div key={`${document.fileName}-${document.sizeBytes}`} className="rounded-md border bg-muted/30 p-2 text-sm font-medium dark:bg-surface-inset">
                             {document.fileName}
                           </div>
                         ))}
@@ -495,7 +496,7 @@ export function EthicsApprovalPanel() {
                       {approval.documents.map((document) => (
                         <div
                           key={document.id}
-                          className="flex flex-col gap-2 rounded-md border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-2 rounded-md border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between dark:bg-surface-inset"
                         >
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium">

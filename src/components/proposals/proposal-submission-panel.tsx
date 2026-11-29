@@ -336,13 +336,13 @@ export function ProposalSubmissionPanel() {
       </div>
 
       {errorMessage && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {errorMessage}
         </div>
       )}
 
       {successMessage && (
-        <div className="rounded-md border border-green-500/50 bg-green-500/10 p-4 text-green-600 dark:text-green-400">
+        <div className="rounded-md border border-green-500/50 bg-green-500/10 p-4 text-green-600 dark:border-success-border dark:bg-success-surface dark:text-success">
           {successMessage}
         </div>
       )}
@@ -359,7 +359,7 @@ export function ProposalSubmissionPanel() {
               </CardDescription>
             </div>
             {proposal && (
-              <div className="rounded-md border bg-muted/50 px-3 py-1 text-center">
+              <div className="rounded-md border bg-muted/50 px-3 py-1 text-center dark:bg-muted">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Version</p>
                 <p className="text-sm font-bold">V{proposal.currentVersion}</p>
               </div>
@@ -368,7 +368,7 @@ export function ProposalSubmissionPanel() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               {!overview?.canSubmitNewVersion && overview?.submissionBlockedReason ? (
-                <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm font-medium text-destructive-foreground">
+                <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
                   {overview.submissionBlockedReason}
                 </div>
               ) : (
@@ -397,7 +397,7 @@ export function ProposalSubmissionPanel() {
                   <div className="rounded-md border p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <FileUp className="h-4 w-4 text-muted-foreground" />
-                      <Label className="font-semibold uppercase tracking-wider text-muted-foreground text-xs">
+                      <Label htmlFor="proposal-version-files" className="font-semibold uppercase tracking-wider text-muted-foreground text-xs">
                         Document Upload
                       </Label>
                     </div>
@@ -406,6 +406,7 @@ export function ProposalSubmissionPanel() {
                       Selecting again creates a replacement upload session.
                     </p>
                     <Input
+                      id="proposal-version-files"
                       type="file"
                       multiple
                       accept="application/pdf,application/zip,application/x-zip-compressed,.pdf,.zip"
@@ -420,7 +421,7 @@ export function ProposalSubmissionPanel() {
                     {uploadedDocuments.length > 0 && (
                       <div className="mt-4 space-y-2">
                         {uploadedDocuments.map((document) => (
-                          <div key={document.storagePath} className="rounded-md border bg-muted/30 p-2 text-sm font-medium">
+                          <div key={document.storagePath} className="rounded-md border bg-muted/30 p-2 text-sm font-medium dark:bg-surface-inset">
                             {document.fileName}
                           </div>
                         ))}

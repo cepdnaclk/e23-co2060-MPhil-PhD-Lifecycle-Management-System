@@ -57,7 +57,7 @@ export function DecisionReviewDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <dl className="grid gap-3 rounded-lg border bg-muted/30 p-4 text-sm sm:grid-cols-[9rem_1fr]">
+        <dl className="grid gap-3 rounded-lg border bg-muted/30 p-4 text-sm sm:grid-cols-[9rem_1fr] dark:bg-surface-inset">
           <dt className="font-medium text-muted-foreground">{subjectLabel}</dt>
           <dd className="font-semibold text-foreground">{subject}</dd>
           <dt className="font-medium text-muted-foreground">{decisionLabel}</dt>
@@ -87,8 +87,8 @@ export function DecisionReviewDialog({
         <div
           className={
             reversible
-              ? "rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground"
-              : "flex gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive-foreground"
+              ? "rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground dark:bg-surface-inset"
+              : "flex gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive-foreground dark:border-destructive-border dark:bg-destructive"
           }
         >
           {!reversible ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : null}

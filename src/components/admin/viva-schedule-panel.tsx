@@ -128,13 +128,13 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {error}
         </div>
       )}
 
       {message && (
-        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-success-border dark:bg-success-surface dark:text-success">
           {message}
         </div>
       )}
@@ -151,11 +151,11 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium leading-none">
+                  <label htmlFor="viva-schedule-thesis" className="text-sm font-medium leading-none">
                     Target Thesis
                   </label>
                   <Select value={thesisId} onValueChange={setThesisId}>
-                    <SelectTrigger>
+                    <SelectTrigger id="viva-schedule-thesis">
                       <SelectValue placeholder="Select a thesis..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -169,10 +169,11 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium leading-none">
+                  <label htmlFor="viva-schedule-venue" className="text-sm font-medium leading-none">
                     Venue
                   </label>
                   <Input
+                    id="viva-schedule-venue"
                     value={venue}
                     onChange={(event) => setVenue(event.target.value)}
                     placeholder="e.g. Boardroom 1 / Zoom Link"
@@ -181,10 +182,11 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium leading-none">
+                  <label htmlFor="viva-schedule-date-time" className="text-sm font-medium leading-none">
                     Date and Time
                   </label>
                   <Input
+                    id="viva-schedule-date-time"
                     type="datetime-local"
                     value={scheduledDate}
                     onChange={(event) => setScheduledDate(event.target.value)}
@@ -211,7 +213,7 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
             <p className="text-sm font-medium text-muted-foreground">
               Upcoming Vivas
             </p>
-            <div className="h-px flex-1 bg-gray-200" />
+            <div className="h-px flex-1 bg-gray-200 dark:bg-border" />
           </div>
 
           <div className="space-y-4">
@@ -253,7 +255,7 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
                       </div>
 
                       {thesis.viva && (
-                        <div className="flex flex-col gap-2 rounded-md bg-muted/50 p-4 w-full sm:w-auto sm:flex-1">
+                        <div className="flex flex-col gap-2 rounded-md bg-muted/50 p-4 w-full sm:w-auto sm:flex-1 dark:bg-muted">
                           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                             Logistics
                           </p>

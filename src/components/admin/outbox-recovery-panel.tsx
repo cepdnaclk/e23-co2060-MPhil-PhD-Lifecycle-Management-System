@@ -139,7 +139,7 @@ export function OutboxRecoveryPanel() {
               setStatus(value as (typeof FILTERS)[number])
             }
           >
-            <SelectTrigger className="w-44">
+            <SelectTrigger aria-label="Filter by notification status" className="w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -158,7 +158,7 @@ export function OutboxRecoveryPanel() {
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
           {error}
         </div>
       )}

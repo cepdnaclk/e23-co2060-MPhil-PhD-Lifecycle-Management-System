@@ -3,6 +3,9 @@
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { useEffect } from "react";
+import { ThemeScript } from "@/components/theme/theme-script";
+import { ThemeSync } from "@/components/theme/theme-sync";
+import "./theme.css";
 
 type GlobalErrorProps = {
   error: Error & { digest?: string };
@@ -15,25 +18,29 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   }, [error]);
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body
         style={{
           margin: 0,
-          background: "#fbfaf7",
-          color: "#111318",
+          background: "var(--surface-inset, #fbfaf7)",
+          color: "var(--feature-foreground, #111318)",
           fontFamily: "Arial, sans-serif",
         }}
       >
+        <ThemeSync />
         <main style={{ display: "grid", minHeight: "100vh", placeItems: "center", padding: "24px" }}>
           <div style={{ maxWidth: "600px", textAlign: "center" }}>
-            <p style={{ margin: 0, color: "#721c24", fontSize: "14px", fontWeight: 700 }}>PGSMS</p>
+            <p style={{ margin: 0, color: "var(--link, #721c24)", fontSize: "14px", fontWeight: 700 }}>PGSMS</p>
             <h1 style={{ margin: "12px 0 0", fontSize: "clamp(32px, 6vw, 48px)", lineHeight: 1.05 }}>
               We could not load the application.
             </h1>
             <p
               style={{
                 margin: "20px auto 0",
-                color: "#5f6065",
+                color: "var(--feature-muted, #5f6065)",
                 fontSize: "16px",
                 lineHeight: 1.7,
               }}
@@ -56,8 +63,8 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                   minHeight: "44px",
                   border: 0,
                   borderRadius: "8px",
-                  background: "#721c24",
-                  color: "white",
+                  background: "var(--primary-hover, #721c24)",
+                  color: "var(--brand-gold-ink, white)",
                   cursor: "pointer",
                   padding: "0 20px",
                   fontWeight: 700,
@@ -71,9 +78,9 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                   display: "inline-flex",
                   minHeight: "42px",
                   alignItems: "center",
-                  border: "1px solid #111318",
+                  border: "1px solid var(--divider-strong, #111318)",
                   borderRadius: "8px",
-                  color: "#111318",
+                  color: "var(--feature-foreground, #111318)",
                   padding: "0 20px",
                   fontWeight: 700,
                   textDecoration: "none",

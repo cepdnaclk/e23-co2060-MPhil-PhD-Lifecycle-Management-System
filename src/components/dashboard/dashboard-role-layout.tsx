@@ -87,7 +87,7 @@ export function DashboardRoleLayout({
       >
         Skip to dashboard content
       </a>
-      <ScrollAwareHeader className="fixed inset-x-0 top-0 z-50 bg-background/95 shadow-[0_8px_28px_rgba(62,28,24,0.07)] backdrop-blur-xl">
+      <ScrollAwareHeader className="fixed inset-x-0 top-0 z-50 bg-background/95 shadow-[0_8px_28px_rgba(62,28,24,0.07)] backdrop-blur-xl dark:bg-surface-header">
         <nav
           className="mx-auto flex min-h-[4.5rem] w-[min(100%_-_2rem,90rem)] items-center gap-3"
           aria-label="Dashboard header"

@@ -248,14 +248,14 @@ export function ApplicationReviewPanel({ applicationId }: { applicationId: strin
             <div className="space-y-8">
               <div>
                 <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Research Area</h3>
-                <div className="rounded-md border bg-muted/50 p-4 text-base break-words">
+                <div className="rounded-md border bg-muted/50 p-4 text-base break-words dark:bg-muted">
                   {application.researchArea || "Not specified"}
                 </div>
               </div>
 
               <div>
                 <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Proposal</h3>
-                <div className="rounded-md border bg-muted/50 p-4 text-base break-words">
+                <div className="rounded-md border bg-muted/50 p-4 text-base break-words dark:bg-muted">
                   <p className="font-medium">{application.proposalTitle}</p>
                   <p className="mt-2 whitespace-pre-wrap text-sm">
                     {application.proposalAbstract}
@@ -294,7 +294,7 @@ export function ApplicationReviewPanel({ applicationId }: { applicationId: strin
 
               <div>
                 <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Statement of Purpose</h3>
-                <div className="rounded-md border bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap break-words">
+                <div className="rounded-md border bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap break-words dark:bg-muted">
                   {application.statementOfPurpose || "No statement provided."}
                 </div>
               </div>

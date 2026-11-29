@@ -327,7 +327,7 @@ export function UserManagementPanel() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={user.isActive ? "default" : "outline"} className={user.isActive ? "bg-green-100 text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400" : ""}>
+                      <Badge variant={user.isActive ? "default" : "outline"} className={user.isActive ? "bg-green-100 text-green-700 hover:bg-green-100 dark:bg-success-highlight dark:text-success dark:hover:bg-success-highlight" : ""}>
                         {user.isActive ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>

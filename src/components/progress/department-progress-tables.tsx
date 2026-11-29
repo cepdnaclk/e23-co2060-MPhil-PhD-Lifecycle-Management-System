@@ -45,11 +45,12 @@ export function DepartmentProgressTables({
           (_, index) => `M${index + 1}`,
         );
         const exportHref = `/api/progress-tables?programType=${table.programType}&studyMode=${table.studyMode}&format=csv`;
+        const titleId = `progress-table-${table.programType}-${table.studyMode}`;
         return (
           <Card key={`${table.programType}-${table.studyMode}`}>
             <CardHeader className="flex-row items-start justify-between gap-4">
               <div>
-                <CardTitle>
+                <CardTitle id={titleId}>
                   {table.programType === ProgramType.MPHIL ? "M.Phil." : "Ph.D."}{" "}
                   {table.studyMode === StudyMode.FULL_TIME ? "Full-time" : "Part-time"}
                 </CardTitle>
@@ -61,7 +62,12 @@ export function DepartmentProgressTables({
                 <a href={exportHref}>Export all filtered rows</a>
               </Button>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
+            <CardContent
+              className="overflow-x-auto focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              role="region"
+              aria-labelledby={titleId}
+              tabIndex={0}
+            >
               <table className="w-full min-w-max text-sm">
                 <thead>
                   <tr className="border-b text-left">

@@ -234,12 +234,12 @@ export function EthicsWorkflowPanel({ role }: { role: StaffRole }) {
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-success-border dark:bg-success-surface dark:text-success">
           {message}
         </div>
       )}
@@ -309,7 +309,7 @@ export function EthicsWorkflowPanel({ role }: { role: StaffRole }) {
                 )}
 
                 {record.decisionHistory.length > 0 && (
-                  <div className="rounded-md border bg-muted/30 p-3">
+                  <div className="rounded-md border bg-muted/30 p-3 dark:bg-surface-inset">
                     <p className="mb-2 text-sm font-semibold">Decision history</p>
                     <ol className="space-y-2 text-sm text-muted-foreground">
                       {record.decisionHistory.map((decision) => (

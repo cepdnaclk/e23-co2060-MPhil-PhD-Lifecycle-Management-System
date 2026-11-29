@@ -168,7 +168,7 @@ export function ProposalApprovalPanel({ proposals }: { proposals: ProposalItem[]
             </div>
 
             {errors[proposal.id] && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive dark:text-destructive-foreground">
                 {errors[proposal.id]}
               </p>
             )}
@@ -188,7 +188,7 @@ export function ProposalApprovalPanel({ proposals }: { proposals: ProposalItem[]
               </Button>
 
               {proposal.status === "APPROVED" ? (
-                <div className="flex items-center text-sm font-medium text-green-700 dark:text-green-400">
+                <div className="flex items-center text-sm font-medium text-green-700 dark:text-success">
                   <CheckCircle2 className="mr-2 h-5 w-5" />
                   Proposal approved
                 </div>

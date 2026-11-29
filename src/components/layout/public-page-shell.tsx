@@ -16,7 +16,7 @@ export function PublicPageShell({
     <div className="flex min-h-svh flex-col bg-background pt-20">
       <PublicPageNavigation primaryHref={primaryHref} primaryLabel={primaryLabel} />
       {children}
-      <SimpleSiteFooter className="mt-auto" />
+      <SimpleSiteFooter className="mt-auto" showThemeToggle />
     </div>
   );
 }

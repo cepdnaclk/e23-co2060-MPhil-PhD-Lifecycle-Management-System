@@ -68,8 +68,8 @@ function StageProgressItem({
           variant="outline"
           className={cn(
             "shrink-0 normal-case",
-            status === "Complete" && "border-emerald-700/25 bg-emerald-50 text-emerald-900",
-            status === "In progress" && "border-primary/25 bg-primary/10 text-primary",
+            status === "Complete" && "border-emerald-700/25 bg-emerald-50 text-emerald-900 dark:border-success-border dark:bg-success-surface dark:text-success",
+            status === "In progress" && "border-primary/25 bg-primary/10 text-primary dark:bg-accent",
           )}
         >
           {status}
@@ -102,11 +102,11 @@ function LifecycleNotice({
 }) {
   if (progress.lifecycleStatus.archive === "ARCHIVED") {
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-emerald-700/25 bg-emerald-50 px-4 py-3 text-emerald-950">
+      <div className="flex items-start gap-3 rounded-lg border border-emerald-700/25 bg-emerald-50 px-4 py-3 text-emerald-950 dark:border-success-border dark:bg-success-surface dark:text-success">
         <Archive className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold">Lifecycle record archived</p>
-          <p className="mt-1 text-sm text-emerald-900">
+          <p className="mt-1 text-sm text-emerald-900 dark:text-success">
             Documents and audit history remain retained for institutional records.
           </p>
         </div>
@@ -116,11 +116,11 @@ function LifecycleNotice({
 
   if (progress.lifecycleStatus.graduation === "GRADUATED") {
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-emerald-700/25 bg-emerald-50 px-4 py-3 text-emerald-950">
+      <div className="flex items-start gap-3 rounded-lg border border-emerald-700/25 bg-emerald-50 px-4 py-3 text-emerald-950 dark:border-success-border dark:bg-success-surface dark:text-success">
         <GraduationCap className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold">Graduation confirmed</p>
-          <p className="mt-1 text-sm text-emerald-900">
+          <p className="mt-1 text-sm text-emerald-900 dark:text-success">
             Graduation has been recorded. Archiving remains a separate administrative step.
           </p>
         </div>
@@ -130,11 +130,11 @@ function LifecycleNotice({
 
   if (progress.lifecycleStatus.completion === "COMPLETED") {
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-emerald-700/25 bg-emerald-50 px-4 py-3 text-emerald-950">
+      <div className="flex items-start gap-3 rounded-lg border border-emerald-700/25 bg-emerald-50 px-4 py-3 text-emerald-950 dark:border-success-border dark:bg-success-surface dark:text-success">
         <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold">Programme completion recorded</p>
-          <p className="mt-1 text-sm text-emerald-900">
+          <p className="mt-1 text-sm text-emerald-900 dark:text-success">
             Graduation will be recorded only after external confirmation.
           </p>
         </div>
@@ -144,7 +144,7 @@ function LifecycleNotice({
 
   if (progress.lifecycleStatus.completion === "HOD_APPROVED") {
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-primary/25 bg-primary/10 px-4 py-3 text-foreground">
+      <div className="flex items-start gap-3 rounded-lg border border-primary/25 bg-primary/10 px-4 py-3 text-foreground dark:bg-accent">
         <Clock3 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold">Completion awaiting final recording</p>
@@ -158,7 +158,7 @@ function LifecycleNotice({
 
   if (progress.examinerFeedbackReleased) {
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-primary/25 bg-primary/10 px-4 py-3 text-foreground">
+      <div className="flex items-start gap-3 rounded-lg border border-primary/25 bg-primary/10 px-4 py-3 text-foreground dark:bg-accent">
         <FileCheck2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold">Examination feedback released</p>
@@ -235,9 +235,9 @@ export function StudentProgressDashboard({ progress }: StudentProgressDashboardP
       </header>
 
       <Card>
-        <CardHeader className="border-b bg-muted/20">
+        <CardHeader className="border-b bg-muted/20 dark:bg-surface-inset">
           <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-accent">
               <Flag className="size-5" aria-hidden="true" />
             </div>
             <div>
@@ -312,7 +312,7 @@ export function StudentProgressDashboard({ progress }: StudentProgressDashboardP
                     <span
                       className={cn(
                         "absolute left-[17px] top-9 h-[calc(100%-2rem)] w-px",
-                        step.state === "complete" ? "bg-primary/40" : "bg-border",
+                        step.state === "complete" ? "bg-primary/40 dark:bg-success-border" : "bg-border",
                       )}
                       aria-hidden="true"
                     />
@@ -342,8 +342,8 @@ export function StudentProgressDashboard({ progress }: StudentProgressDashboardP
                         className={cn(
                           "w-fit normal-case",
                           step.state === "complete" &&
-                            "border-emerald-700/25 bg-emerald-50 text-emerald-900",
-                          step.state === "current" && "border-primary/25 bg-primary/10 text-primary",
+                            "border-emerald-700/25 bg-emerald-50 text-emerald-900 dark:border-success-border dark:bg-success-surface dark:text-success",
+                          step.state === "current" && "border-primary/25 bg-primary/10 text-primary dark:bg-accent",
                         )}
                       >
                         {status}

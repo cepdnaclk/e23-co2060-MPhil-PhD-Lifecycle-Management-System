@@ -48,7 +48,7 @@ export function DashboardSummaryClient({
     return (
       <div className="space-y-4">
         <DashboardSkeletonGrid />
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-5 py-5 sm:px-6">
+        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-5 py-5 sm:px-6 dark:border-destructive-border dark:bg-destructive">
           <p className="font-semibold text-destructive-foreground">
             We could not refresh the latest dashboard metrics.
           </p>
@@ -58,7 +58,7 @@ export function DashboardSummaryClient({
           <Button
             onClick={() => void mutate()}
             variant="outline"
-            className="mt-4 border-destructive/30 bg-background text-destructive-foreground hover:bg-destructive/10"
+            className="mt-4 border-destructive/30 bg-background text-destructive-foreground hover:bg-destructive/10 dark:border-destructive-border dark:hover:bg-destructive"
           >
             <RefreshCw aria-hidden="true" />
             Retry

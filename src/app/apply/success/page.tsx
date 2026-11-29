@@ -23,7 +23,7 @@ export default async function ApplicationSuccessPage({
       <main className="flex flex-1 items-center justify-center bg-background px-4 py-8 sm:py-12">
         <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-border/90 bg-card p-6 text-card-foreground sm:p-8">
           <header className="border-b border-border pb-6">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-accent">
               <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
             </span>
             <p className="mt-6 text-sm font-semibold text-primary">Postgraduate application</p>
@@ -38,7 +38,7 @@ export default async function ApplicationSuccessPage({
 
           <section
             aria-labelledby="receipt-heading"
-            className="mt-6 rounded-lg border border-border bg-muted/30 p-4"
+            className="mt-6 rounded-lg border border-border bg-muted/30 p-4 dark:bg-surface-inset"
           >
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
@@ -72,7 +72,7 @@ export default async function ApplicationSuccessPage({
             </div>
             <ol className="mt-4 space-y-4 text-sm text-muted-foreground">
               <li className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary dark:bg-accent">
                   1
                 </span>
                 <p className="pt-0.5 leading-5">
@@ -81,7 +81,7 @@ export default async function ApplicationSuccessPage({
                 </p>
               </li>
               <li className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary dark:bg-accent">
                   2
                 </span>
                 <p className="pt-0.5 leading-5">
@@ -90,7 +90,7 @@ export default async function ApplicationSuccessPage({
                 </p>
               </li>
               <li className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary dark:bg-accent">
                   3
                 </span>
                 <p className="pt-0.5 leading-5">

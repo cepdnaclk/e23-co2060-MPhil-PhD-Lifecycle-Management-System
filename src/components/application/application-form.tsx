@@ -108,7 +108,7 @@ const documentsStepSchema = z.object({
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
-    <p id={id} className="text-sm text-destructive">
+    <p id={id} className="text-sm text-destructive dark:text-destructive-foreground">
       {message}
     </p>
   ) : null;
@@ -751,7 +751,7 @@ export function ApplicationForm() {
                     isCurrent
                       ? "border-primary bg-primary text-primary-foreground"
                       : isCompleted
-                        ? "border-primary/30 bg-primary/5 text-foreground"
+                        ? "border-primary/30 bg-primary/5 text-foreground dark:bg-surface-inset"
                         : "border-border bg-card text-muted-foreground"
                   } ${
                     isStepAccessible
@@ -844,7 +844,7 @@ export function ApplicationForm() {
               </div>
 
         {errorMessage && (
-          <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground">
+          <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
             {errorMessage}
           </div>
         )}
@@ -863,7 +863,7 @@ export function ApplicationForm() {
                   updateField("applicantName", event.target.value)
                 }
                 placeholder="Applicant full name"
-                className="border-zinc-400 focus-visible:ring-zinc-900"
+                className="border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring"
               />
               <FieldError id="applicantName-error" message={fieldErrors.applicantName} />
             </div>
@@ -879,7 +879,7 @@ export function ApplicationForm() {
                 }
                 placeholder="name@example.com"
                 type="email"
-                className="border-zinc-400 focus-visible:ring-zinc-900"
+                className="border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring"
               />
               <FieldError id="applicantEmail-error" message={fieldErrors.applicantEmail} />
             </div>
@@ -895,7 +895,7 @@ export function ApplicationForm() {
                 }
                 placeholder="+94 7X XXX XXXX"
                 type="tel"
-                className="border-zinc-400 focus-visible:ring-zinc-900"
+                className="border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring"
               />
               <FieldError id="applicantPhone-error" message={fieldErrors.applicantPhone} />
             </div>
@@ -911,7 +911,7 @@ export function ApplicationForm() {
                 value={formValues.programType}
                 onValueChange={(value) => updateField("programType", value)}
               >
-                <SelectTrigger id="programType" aria-invalid={Boolean(fieldErrors.programType)} aria-describedby={fieldErrors.programType ? "programType-error" : undefined} className="border-zinc-400 focus-visible:ring-zinc-900">
+                <SelectTrigger id="programType" aria-invalid={Boolean(fieldErrors.programType)} aria-describedby={fieldErrors.programType ? "programType-error" : undefined} className="border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring">
                   <SelectValue placeholder="Select programme" />
                 </SelectTrigger>
                 <SelectContent>
@@ -930,7 +930,7 @@ export function ApplicationForm() {
                 value={formValues.studyMode}
                 onValueChange={(value) => updateField("studyMode", value)}
               >
-                <SelectTrigger id="studyMode" aria-invalid={Boolean(fieldErrors.studyMode)} aria-describedby={fieldErrors.studyMode ? "studyMode-error" : undefined} className="border-zinc-400 focus-visible:ring-zinc-900">
+                <SelectTrigger id="studyMode" aria-invalid={Boolean(fieldErrors.studyMode)} aria-describedby={fieldErrors.studyMode ? "studyMode-error" : undefined} className="border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring">
                   <SelectValue placeholder="Select study mode" />
                 </SelectTrigger>
                 <SelectContent>
@@ -954,7 +954,7 @@ export function ApplicationForm() {
                   updateField("researchArea", event.target.value)
                 }
                 placeholder="Machine Learning for Education"
-                className="border-zinc-400 focus-visible:ring-zinc-900"
+                className="border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring"
               />
               <FieldError id="researchArea-error" message={fieldErrors.researchArea} />
             </div>
@@ -966,7 +966,7 @@ export function ApplicationForm() {
                   updateField("proposedSupervisorId", value)
                 }
               >
-                <SelectTrigger id="proposedSupervisorId" aria-invalid={Boolean(fieldErrors.proposedSupervisorId)} aria-describedby={fieldErrors.proposedSupervisorId ? "proposedSupervisorId-error proposedSupervisor-help" : "proposedSupervisor-help"} className="border-zinc-400 focus-visible:ring-zinc-900">
+                <SelectTrigger id="proposedSupervisorId" aria-invalid={Boolean(fieldErrors.proposedSupervisorId)} aria-describedby={fieldErrors.proposedSupervisorId ? "proposedSupervisorId-error proposedSupervisor-help" : "proposedSupervisor-help"} className="border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring">
                   <SelectValue placeholder="Select a proposed supervisor" />
                 </SelectTrigger>
                 <SelectContent>
@@ -995,7 +995,7 @@ export function ApplicationForm() {
                 onChange={(event) =>
                   updateField("proposalTitle", event.target.value)
                 }
-                className="border-zinc-400 focus-visible:ring-zinc-900"
+                className="border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring"
               />
               <FieldError id="proposalTitle-error" message={fieldErrors.proposalTitle} />
             </div>
@@ -1009,7 +1009,7 @@ export function ApplicationForm() {
                 onChange={(event) =>
                   updateField("proposalAbstract", event.target.value)
                 }
-                className="min-h-40 border-zinc-400 focus-visible:ring-zinc-900"
+                className="min-h-40 border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring"
               />
               <FieldError id="proposalAbstract-error" message={fieldErrors.proposalAbstract} />
             </div>
@@ -1023,7 +1023,7 @@ export function ApplicationForm() {
                 onChange={(event) =>
                   updateField("statementOfPurpose", event.target.value)
                 }
-                className="min-h-40 border-zinc-400 focus-visible:ring-zinc-900"
+                className="min-h-40 border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring"
                 placeholder="Describe your motivation, proposed area, and fit for the programme."
               />
               <FieldError id="statementOfPurpose-error" message={fieldErrors.statementOfPurpose} />
@@ -1102,7 +1102,7 @@ export function ApplicationForm() {
         {step === 3 && (
           <Card>
             <CardContent className="pt-5 space-y-4">
-              <div className="rounded-md border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+              <div className="rounded-md border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground dark:bg-muted">
                 Review the application details below carefully. If anything is
                 incorrect, use the step boxes above or the Back button to update
                 it before submitting.
@@ -1185,7 +1185,7 @@ export function ApplicationForm() {
                 </ul>
               </div>
 
-              <label className="flex items-start gap-3 rounded-md border border-border bg-muted/50 px-4 py-3 text-sm text-foreground cursor-pointer">
+              <label className="flex items-start gap-3 rounded-md border border-border bg-muted/50 px-4 py-3 text-sm text-foreground cursor-pointer dark:bg-muted">
                 <input
                   type="checkbox"
                   checked={isReviewConfirmed}

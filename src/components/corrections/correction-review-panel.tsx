@@ -68,7 +68,7 @@ export function CorrectionReviewPanel({
   return (
     <div className="space-y-5">
       {error && (
-        <p className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+        <p className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
           {error}
         </p>
       )}

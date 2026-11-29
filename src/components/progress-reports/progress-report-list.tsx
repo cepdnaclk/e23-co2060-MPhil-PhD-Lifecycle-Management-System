@@ -215,7 +215,7 @@ export function ProgressReportList() {
 
   if (error || !data) {
     return (
-      <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm">
+      <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm dark:border-destructive-border dark:bg-destructive">
         {error instanceof Error ? error.message : "Unable to load milestones."}
       </div>
     );
@@ -224,7 +224,7 @@ export function ProgressReportList() {
   return (
     <div className="space-y-6">
       {message && (
-        <div className="rounded-md border bg-muted/40 p-3 text-sm" role="status">
+        <div className="rounded-md border bg-muted/40 p-3 text-sm dark:bg-surface-inset" role="status">
           {message}
         </div>
       )}
@@ -260,7 +260,7 @@ export function ProgressReportList() {
             </CardHeader>
             <CardContent className="space-y-4">
               {milestone.progressReport?.returnReason && (
-                <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm dark:border-warning-border dark:bg-warning-surface">
                   Supervisor return reason: {milestone.progressReport.returnReason}
                 </p>
               )}
@@ -373,7 +373,7 @@ export function ProgressReportList() {
       )}
 
       {!data.isActive && (
-        <p className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm">
+        <p className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm dark:border-destructive-border dark:bg-destructive">
           An active Student record and fixed-term registration are required
           before progress can be submitted.
         </p>

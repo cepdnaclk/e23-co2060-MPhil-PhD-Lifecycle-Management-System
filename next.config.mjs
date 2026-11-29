@@ -41,6 +41,7 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingRoot: import.meta.dirname,
   productionBrowserSourceMaps: false,
   async headers() {
     return [

@@ -439,7 +439,7 @@ export function DocumentRepositoryPanel({ role }: { role: RepositoryRole }) {
       </Card>
 
       <Card className="overflow-hidden">
-        <CardHeader className="border-b bg-muted/20">
+        <CardHeader className="border-b bg-muted/20 dark:bg-surface-inset">
           <CardTitle>Repository results</CardTitle>
           <CardDescription>
             Current, role-accessible documents matching the applied filters.
@@ -521,7 +521,7 @@ export function DocumentRepositoryPanel({ role }: { role: RepositoryRole }) {
                 {documents.map((document) => (
                   <article key={document.id} className="space-y-4 px-5 py-5">
                     <div className="flex items-start gap-3">
-                      <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-accent">
                         <FileText className="size-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0 flex-1">

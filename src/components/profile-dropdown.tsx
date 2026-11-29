@@ -4,13 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useDarkTheme } from "@/components/theme/use-dark-theme";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { secureFetch } from "@/lib/security/client-request";
+import { setThemePreference } from "@/lib/theme";
 import type { DashboardRole } from "@/types/dashboard";
 
 type ProfileIdentity = {
@@ -27,6 +31,7 @@ const ROLE_LABELS: Record<DashboardRole, string> = {
 };
 
 export function ProfileDropdown({ role }: { role: DashboardRole }) {
+  const isDark = useDarkTheme();
   const [identity, setIdentity] = useState<ProfileIdentity | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -107,6 +112,13 @@ export function ProfileDropdown({ role }: { role: DashboardRole }) {
             ) : null}
           </div>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem
+          checked={isDark}
+          onCheckedChange={(checked) => setThemePreference(checked ? "dark" : "light")}
+        >
+          Dark mode
+        </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

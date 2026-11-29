@@ -1,10 +1,18 @@
 "use client";
 
 import { memo, useEffect, useId, useRef, type HTMLAttributes } from "react";
+import { useDarkTheme } from "@/components/theme/use-dark-theme";
 
 import styles from "./dot-field.module.css";
 
 const TWO_PI = Math.PI * 2;
+
+const THEME_STOPS = [
+  "--hero-dot-active-1",
+  "--hero-dot-active-2",
+  "--hero-dot-active-3",
+  "--hero-dot-active-4",
+];
 
 type DotFieldProps = HTMLAttributes<HTMLDivElement> & {
   dotRadius?: number;
@@ -75,8 +83,10 @@ const DotField = memo(function DotField({
   className = "",
   ...rest
 }: DotFieldProps) {
+  const isDark = useDarkTheme();
   const glowId = `dot-field-glow-${useId().replace(/:/g, "")}`;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const themeColors = useRef<{ from: string; to: string; active: string[] } | null>(null);
   const glowRef = useRef<SVGCircleElement | null>(null);
   const dotsRef = useRef<Dot[]>([]);
   const mouseRef = useRef<MouseState>({
@@ -124,6 +134,19 @@ const DotField = memo(function DotField({
   };
 
   useEffect(() => {
+    themeColors.current = null;
+    if (!canvasRef.current) return;
+    const styles = window.getComputedStyle(canvasRef.current);
+    const color = (name: string) => styles.getPropertyValue(name).trim();
+    const from = color("--hero-dot-from");
+    const to = color("--hero-dot-to");
+    const active = THEME_STOPS.map(color);
+    if (from && to && active.every(Boolean)) {
+      themeColors.current = { from, to, active };
+    }
+  }, [isDark]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     const glowElement = glowRef.current;
     if (!canvas) {
@@ -135,7 +158,11 @@ const DotField = memo(function DotField({
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const parent = canvas.parentElement;
+    if (!parent) {
+      return;
+    }
+
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
     const buildDots = (width: number, height: number) => {
@@ -161,19 +188,13 @@ const DotField = memo(function DotField({
     };
 
     const doResize = () => {
-      const parent = canvas.parentElement;
-      if (!parent) {
-        return;
-      }
-
       const rect = parent.getBoundingClientRect();
       const width = rect.width;
       const height = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       sizeRef.current = {
@@ -307,15 +328,15 @@ const DotField = memo(function DotField({
           : 0;
         const dotScale = 1 + intensity * (currentProps.activeDotScale - 1);
         const baseFill = context.createLinearGradient(0, 0, w, h);
-        baseFill.addColorStop(0, currentProps.gradientFrom);
-        baseFill.addColorStop(1, currentProps.gradientTo);
+        baseFill.addColorStop(0, themeColors.current?.from ?? currentProps.gradientFrom);
+        baseFill.addColorStop(1, themeColors.current?.to ?? currentProps.gradientTo);
         const activeFill = context.createLinearGradient(
           drawX - radius * dotScale,
           drawY - radius * dotScale,
           drawX + radius * dotScale,
           drawY + radius * dotScale,
         );
-        const stops = currentProps.activeGradientStops;
+        const stops = themeColors.current?.active ?? currentProps.activeGradientStops;
         const stopCount = Math.max(stops.length - 1, 1);
         stops.forEach((stop, stopIndex) => {
           activeFill.addColorStop(stopIndex / stopCount, stop);
@@ -339,6 +360,8 @@ const DotField = memo(function DotField({
     };
 
     doResize();
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(parent);
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("mouseleave", onWindowLeave);
@@ -359,6 +382,7 @@ const DotField = memo(function DotField({
       if (resizeTimer) {
         clearTimeout(resizeTimer);
       }
+      resizeObserver.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseleave", onWindowLeave);

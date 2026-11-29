@@ -206,13 +206,13 @@ export function SupervisorAssignmentPanel() {
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-success-border dark:bg-success-surface dark:text-success">
           {success}
         </div>
       )}
@@ -237,7 +237,7 @@ export function SupervisorAssignmentPanel() {
                   {students.map((student) => (
                     <TableRow
                       key={student.id}
-                      className={selectedStudentId === student.id ? "bg-muted/50" : ""}
+                      className={selectedStudentId === student.id ? "bg-muted/50 dark:bg-muted" : ""}
                     >
                       <TableCell className="align-top">
                         <div className="font-medium">{student.user.displayName}</div>
@@ -265,7 +265,8 @@ export function SupervisorAssignmentPanel() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className={`h-8 w-8 ${a.isPrimary ? "hover:bg-primary-foreground/20 text-primary-foreground" : "hover:text-destructive-foreground hover:bg-destructive/10"}`}
+                                  aria-label={`Remove ${a.supervisor.user.displayName} from ${student.user.displayName}'s supervisors`}
+                                  className={`h-8 w-8 ${a.isPrimary ? "hover:bg-primary-foreground/20 text-primary-foreground" : "hover:text-destructive-foreground hover:bg-destructive/10 dark:hover:bg-destructive"}`}
                                   onClick={() => handleRemove(a.id)}
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -310,13 +311,13 @@ export function SupervisorAssignmentPanel() {
             <CardContent>
               <form onSubmit={handleAssign} className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium leading-none">Select Supervisor</label>
+                  <label htmlFor="supervisor-assignment-supervisor" className="text-sm font-medium leading-none">Select Supervisor</label>
                   <Select
                     disabled={!selectedStudentId}
                     value={selectedSupervisorId}
                     onValueChange={setSelectedSupervisorId}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="supervisor-assignment-supervisor">
                       <SelectValue placeholder="Choose a supervisor..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -336,7 +337,7 @@ export function SupervisorAssignmentPanel() {
                     disabled={!selectedStudentId}
                     checked={isPrimary}
                     onChange={(e) => setIsPrimary(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary dark:border-input"
                   />
                   <label
                     htmlFor="isPrimary"
