@@ -14,3 +14,11 @@
 .maroon {
   background: #721c24;
 }
+
+:global(.dark) .gold {
+  background: var(--brand-ribbon-gold);
+}
+
+:global(.dark) .maroon {
+  background: var(--brand-ribbon-maroon);
+}

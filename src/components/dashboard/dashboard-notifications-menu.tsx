@@ -152,7 +152,7 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
         </SheetHeader>
 
         {error ? (
-          <div className="mt-4 rounded-md bg-destructive/15 p-3 text-sm text-destructive-foreground">
+          <div className="mt-4 rounded-md bg-destructive/15 p-3 text-sm text-destructive-foreground dark:bg-destructive">
             {error}
           </div>
         ) : null}
@@ -178,7 +178,7 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
                 <Card
                   key={notification.id}
                   className={`flex flex-col gap-2 p-4 transition-colors ${
-                    notification.isRead ? "bg-muted/40" : "bg-card"
+                    notification.isRead ? "bg-muted/40 dark:bg-surface-inset" : "bg-card"
                   }`}
                 >
                   <div className="flex items-start gap-3">

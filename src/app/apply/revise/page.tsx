@@ -13,7 +13,7 @@ export default async function ProposalRevisionPage({
 
   return (
     <PublicPageShell primaryHref="/login" primaryLabel="Sign in">
-      <main className="flex-1 bg-muted/20 px-4 py-12">
+      <main className="flex-1 bg-muted/20 px-4 py-12 dark:bg-surface-inset">
         <ProposalRevisionForm
           applicationId={params.applicationId ?? ""}
           revisionToken={params.token ?? ""}

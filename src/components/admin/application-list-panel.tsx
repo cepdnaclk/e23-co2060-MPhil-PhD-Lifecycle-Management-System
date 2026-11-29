@@ -64,7 +64,7 @@ export function ApplicationListPanel() {
 
   if (error) {
     return (
-      <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground">
+      <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
         {error}
       </div>
     );

@@ -218,12 +218,12 @@ export function ThesisCorrectionPanel({
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded-md border border-green-500/50 bg-green-50 p-4 text-sm text-green-800">
+        <div className="rounded-md border border-green-500/50 bg-green-50 p-4 text-sm text-green-800 dark:border-success-border dark:bg-success-surface dark:text-success">
           {message}
         </div>
       )}
@@ -309,7 +309,7 @@ export function ThesisCorrectionPanel({
                   </Button>
                 </form>
               ) : (
-                <p className="rounded-md border bg-muted/30 p-4 text-sm">
+                <p className="rounded-md border bg-muted/30 p-4 text-sm dark:bg-surface-inset">
                   This correction version is under Department review. A new
                   version can be submitted only if it is returned.
                 </p>
@@ -342,7 +342,7 @@ export function ThesisCorrectionPanel({
                         {submission.responseSummary}
                       </p>
                       {submission.returnReason && (
-                        <p className="mt-3 rounded bg-destructive/10 p-2 text-sm text-destructive">
+                        <p className="mt-3 rounded bg-destructive/10 p-2 text-sm text-destructive dark:bg-destructive dark:text-destructive-foreground">
                           Returned: {submission.returnReason}
                         </p>
                       )}

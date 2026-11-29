@@ -9,6 +9,7 @@ import { Menu, X } from "lucide-react";
 import styles from "@/app/home-page.module.css";
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
 import { ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import logoImage from "../../../images/logo.png";
 
 export function HomeNavigation() {
@@ -63,6 +64,7 @@ export function HomeNavigation() {
           </span>
         </Link>
 
+        <ThemeToggle className={styles.desktopThemeToggle} />
         <div className={styles.desktopNavigation}>
           <a href="#programmes" onClick={navigateToSection}>Programmes</a>
           <a href="#research" onClick={navigateToSection}>Research</a>
@@ -94,6 +96,7 @@ export function HomeNavigation() {
               <a href="#student-journey" onClick={navigateToSection}>Student journey</a>
               <Link href="/apply">Apply now</Link>
               <Link href="/login">Sign in</Link>
+              <ThemeToggle className={styles.mobileThemeToggle} showLabel />
             </div>
           ) : null}
         </div>

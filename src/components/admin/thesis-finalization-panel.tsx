@@ -106,7 +106,7 @@ export function ThesisFinalizationPanel({
                       {order.submissions.map((submission) => (
                         <div
                           key={submission.id}
-                          className="rounded-md bg-muted/30 p-3"
+                          className="rounded-md bg-muted/30 p-3 dark:bg-surface-inset"
                         >
                           <p className="text-sm font-medium">
                             Version {submission.versionNumber}

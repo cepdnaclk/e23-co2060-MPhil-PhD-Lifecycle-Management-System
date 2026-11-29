@@ -125,8 +125,8 @@ export function ProposalRevisionForm({
           <div
             className={`mb-6 flex items-start gap-3 rounded-lg border p-4 text-sm ${
               completed
-                ? "border-primary/25 bg-primary/5 text-foreground"
-                : "border-border bg-muted/40 text-foreground"
+                ? "border-primary/25 bg-primary/5 text-foreground dark:bg-surface-inset"
+                : "border-border bg-muted/40 text-foreground dark:bg-surface-inset"
             }`}
             role="status"
           >

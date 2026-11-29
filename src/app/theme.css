@@ -1,0 +1,81 @@
+:root.dark {
+  color-scheme: dark;
+  background: var(--background);
+
+  --background: #101521;
+  --foreground: #edf1fa;
+  --card: #171f30;
+  --card-foreground: var(--foreground);
+  --popover: #202a3e;
+  --popover-foreground: var(--foreground);
+  --primary: #c1abef;
+  --primary-foreground: #211634;
+  --secondary: #29344b;
+  --secondary-foreground: #e2e9f8;
+  --muted: #1e283a;
+  --muted-foreground: #afbcd2;
+  --accent: #30304b;
+  --accent-foreground: #e9ddff;
+  --destructive: #452735;
+  --destructive-foreground: #ffbfc8;
+  --border: #35435a;
+  --input: #657895;
+  --ring: #adbcff;
+
+  --sidebar-foreground: 221 39% 89%;
+  --sidebar-primary: 255 33% 35%;
+  --sidebar-primary-foreground: 254 75% 96%;
+  --sidebar-accent: 224 28% 22%;
+  --sidebar-accent-foreground: 250 72% 94%;
+  --sidebar-border: 219 26% 26%;
+  --sidebar-ring: 229 100% 84%;
+  --sidebar-background: 220 34% 13%;
+
+  --surface-inset: #131a2a;
+  --surface-header: rgb(18 25 40 / 94%);
+  --surface-footer: #0d121e;
+  --surface-overlay: rgb(4 8 16 / 76%);
+  --surface-shadow: 0 18px 44px rgb(2 5 13 / 46%);
+  --divider-strong: #526481;
+  --field-surface: #141c2b;
+  --placeholder-surface: #34425b;
+
+  --feature-surface: #203656;
+  --feature-foreground: #f1f5ff;
+  --feature-muted: #becce3;
+  --feature-track: #778db1;
+  --brand-gold: #dec28a;
+  --brand-gold-ink: #2b1d07;
+  --brand-ribbon-gold: #b99a62;
+  --brand-ribbon-maroon: #704766;
+  --link: #a2d7ef;
+  --primary-hover: #d4c2fa;
+
+  --success-surface: #1b3435;
+  --success-highlight: #254344;
+  --success-foreground: #a2e1c5;
+  --success-border: #467e6d;
+  --warning-surface: #372d2a;
+  --warning-foreground: #f5cf95;
+  --warning-border: #9b7448;
+  --danger-border: #a96879;
+  --danger-hover: #593141;
+
+  --chart-1: #82c6e3;
+  --chart-2: #c1abef;
+  --chart-3: #dec28a;
+  --chart-4: #8dd1b7;
+  --chart-5: #dfa8ba;
+
+  --hero-surface: radial-gradient(ellipse at 50% 36%, #202b45, #141d30 58%, #101521);
+  --hero-dot-from: rgb(143 154 205 / 26%);
+  --hero-dot-to: rgb(93 132 177 / 12%);
+  --hero-dot-active-1: rgb(129 182 219 / 53%);
+  --hero-dot-active-2: rgb(111 146 209 / 52%);
+  --hero-dot-active-3: rgb(141 125 206 / 53%);
+  --hero-dot-active-4: rgb(170 140 210 / 50%);
+}
+
+.dark [data-dashboard-shell] [data-dashboard-sidebar-scrim] {
+  background: color-mix(in srgb, var(--surface-overlay) 52%, transparent);
+}

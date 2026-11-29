@@ -323,7 +323,7 @@ export function HodExaminationDecisionPanel({
               </Badge>
             </div>
             {!isOutcomeReady && (
-              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-warning-border dark:bg-warning-surface dark:text-warning">
                 <p className="font-medium">The final outcome is locked.</p>
                 {viva.examinerEvidence.length < 2 && (
                   <p>At least two confirmed Examiners are required; currently {viva.examinerEvidence.length}.</p>
@@ -335,7 +335,7 @@ export function HodExaminationDecisionPanel({
                 )}
               </div>
             )}
-            <div className="space-y-3 rounded-md border bg-muted/20 p-4">
+            <div className="space-y-3 rounded-md border bg-muted/20 p-4 dark:bg-surface-inset">
               <p className="text-sm font-semibold">Examiner evidence</p>
               {viva.examinerEvidence.map((evidence) => (
                 <div key={evidence.id} className="space-y-3 rounded-md border bg-background p-4">

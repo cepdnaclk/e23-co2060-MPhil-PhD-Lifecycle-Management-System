@@ -22,7 +22,7 @@ export default function ErrorPage({
     <PublicPageShell primaryHref="/login" primaryLabel="Sign in">
       <main className="flex flex-1 items-center justify-center px-4 py-16">
         <div className="max-w-xl text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive-foreground">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive-foreground dark:bg-destructive">
             <AlertTriangle aria-hidden="true" className="h-6 w-6" />
           </span>
           <p className="mt-6 text-sm font-semibold text-primary">Something went wrong</p>

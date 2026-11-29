@@ -195,21 +195,21 @@ export function SupervisorProposalEvaluationPanel({
                   View Proposal PDF
                 </Button>
                 {downloadErrors[proposal.id] && (
-                  <span className="text-sm text-destructive">
+                  <span className="text-sm text-destructive dark:text-destructive-foreground">
                     {downloadErrors[proposal.id]}
                   </span>
                 )}
               </div>
               {alreadySubmitted ? (
-                <div className="flex items-start gap-3 rounded-md border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950/30">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-600 dark:text-green-400" />
+                <div className="flex items-start gap-3 rounded-md border border-green-200 bg-green-50 p-4 dark:border-success-border dark:bg-success-surface">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-600 dark:text-success" />
                   <div className="space-y-1">
-                    <p className="text-sm font-medium text-green-700 dark:text-green-400">
+                    <p className="text-sm font-medium text-green-700 dark:text-success">
                       Evaluation submitted
                     </p>
                     {myEvaluation && (
                       <>
-                        <p className="text-xs text-green-600 dark:text-green-500">
+                        <p className="text-xs text-green-600 dark:text-success">
                           Submitted on {formatDate(myEvaluation.submissionDate)}
                         </p>
                         <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
@@ -236,7 +236,7 @@ export function SupervisorProposalEvaluationPanel({
                     disabled={busy === proposal.id}
                   />
                   {errors[proposal.id] && (
-                    <p className="text-sm text-destructive">{errors[proposal.id]}</p>
+                    <p className="text-sm text-destructive dark:text-destructive-foreground">{errors[proposal.id]}</p>
                   )}
                   <Button
                     id={`submit-evaluation-${proposal.id}`}

@@ -48,3 +48,14 @@
     padding-block: 2.25rem;
   }
 }
+
+:global(.dark) .page {
+  --login-ink: var(--foreground);
+  --login-muted: var(--muted-foreground);
+  --login-paper: var(--background);
+}
+
+:global(.dark) .formFallback {
+  border-color: var(--border);
+  background: var(--card);
+}

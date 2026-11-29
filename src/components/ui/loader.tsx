@@ -10,7 +10,7 @@ interface LoaderProps {
 export function Loader({
   className,
   colorClass = "border-primary",
-  accentColorClass = "border-[#ffb606]",
+  accentColorClass = "border-[#ffb606] dark:border-brand-gold",
 }: LoaderProps) {
   return (
     <div className={cn("relative h-[60px] w-[60px]", className)} data-loader>

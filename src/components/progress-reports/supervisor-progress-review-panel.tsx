@@ -141,7 +141,7 @@ export function SupervisorProgressReviewPanel() {
 
   if (error || !data) {
     return (
-      <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
+      <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
         {error instanceof Error ? error.message : "Unable to load progress reports."}
       </div>
     );
@@ -224,7 +224,7 @@ export function SupervisorProgressReviewPanel() {
               )}
 
               {report.returnReason && report.status === "RETURNED" && (
-                <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm dark:border-warning-border dark:bg-warning-surface">
                   Returned with comments: {report.returnReason}
                 </p>
               )}
@@ -279,7 +279,7 @@ export function SupervisorProgressReviewPanel() {
               )}
 
               {report.status === "APPROVED" && (
-                <p className="flex items-center text-sm font-medium text-green-700 dark:text-green-400">
+                <p className="flex items-center text-sm font-medium text-green-700 dark:text-success">
                   <CheckCircle2 className="mr-2 h-4 w-4" />
                   Signed off {formatDate(report.approvedAt)}
                 </p>

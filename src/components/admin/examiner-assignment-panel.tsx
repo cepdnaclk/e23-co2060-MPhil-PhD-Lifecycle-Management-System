@@ -160,13 +160,13 @@ export function ExaminerAssignmentPanel({
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {error}
         </div>
       )}
 
       {message && (
-        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-success-border dark:bg-success-surface dark:text-success">
           {message}
         </div>
       )}
@@ -190,11 +190,11 @@ export function ExaminerAssignmentPanel({
           <CardContent>
             <form onSubmit={handleAssign} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                <label htmlFor="examiner-assignment-thesis" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                   Target Thesis
                 </label>
                 <Select value={selectedThesisId} onValueChange={setSelectedThesisId}>
-                  <SelectTrigger>
+                  <SelectTrigger id="examiner-assignment-thesis">
                     <SelectValue placeholder="Select a thesis..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -208,11 +208,11 @@ export function ExaminerAssignmentPanel({
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                <label htmlFor="examiner-assignment-examiner" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                   Examiner
                 </label>
                 <Select value={selectedExaminerId} onValueChange={setSelectedExaminerId}>
-                  <SelectTrigger>
+                  <SelectTrigger id="examiner-assignment-examiner">
                     <SelectValue placeholder="Select an examiner..." />
                   </SelectTrigger>
                   <SelectContent>

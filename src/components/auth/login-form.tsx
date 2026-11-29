@@ -196,14 +196,14 @@ export function LoginForm() {
           data-hydrated={isHydrated ? "true" : "false"}
         >
           {timeoutMessage && (
-            <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground">
+            <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
               {timeoutMessage}
             </div>
           )}
 
           {errorMessage && (
             <div
-              className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground"
+              className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive"
               role="alert"
             >
               {errorMessage}
@@ -226,7 +226,7 @@ export function LoginForm() {
 
           <div className="space-y-2">
             <Label htmlFor="password" className="text-sm font-semibold">Password</Label>
-            <div className="flex h-11 items-center gap-2 rounded-lg border border-input bg-card px-3 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background">
+            <div className="flex h-11 items-center gap-2 rounded-lg border border-input bg-card px-3 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background dark:bg-field-surface">
               <input
                 id="password"
                 type={isPasswordVisible ? "text" : "password"}

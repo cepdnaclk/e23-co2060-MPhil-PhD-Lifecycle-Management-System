@@ -131,6 +131,10 @@ body:has(.page) {
   transform-origin: left;
 }
 
+.navbar .desktopThemeToggle {
+  margin-inline: -0.375rem;
+}
+
 .signInButton {
   position: relative;
   display: inline-flex;
@@ -221,6 +225,19 @@ body:has(.page) {
 .mobileNavigationPanel a:hover,
 .mobileNavigationPanel a:focus-visible {
   background: #f3f1ed;
+}
+
+.mobileNavigationPanel .mobileThemeToggle {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  border-radius: 0.55rem;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.9rem;
 }
 
 .hero {
@@ -824,9 +841,142 @@ body:has(.page) {
   }
 }
 
+:global(.dark) .page {
+  --home-ink: var(--foreground);
+  --home-muted: var(--muted-foreground);
+  --home-paper: var(--background);
+  --home-wine: var(--link);
+  --home-wine-dark: var(--primary-foreground);
+}
+
+:global(.dark) .siteHeader {
+  background: var(--surface-header);
+}
+
+:global(.dark) .skipLink,
+:global(.dark) .mobileNavigationPanel {
+  border-color: var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--surface-shadow);
+}
+
+:global(.dark) .desktopNavigation a,
+:global(.dark) .researchCopy a,
+:global(.dark) .researchList li {
+  color: var(--foreground);
+}
+
+:global(.dark) .signInButton,
+:global(.dark) .heroAction {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+:global(.dark) .signInButton:hover,
+:global(.dark) .heroAction:hover,
+:global(.dark) .primaryAction:hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  color: var(--primary-foreground);
+}
+
+:global(.dark) .mobileNavigationButton {
+  border-color: var(--input);
+}
+
+:global(.dark) .mobileNavigationPanel a:hover,
+:global(.dark) .mobileNavigationPanel a:focus-visible,
+:global(.dark) .mobileThemeToggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+:global(.dark) .hero {
+  background: var(--hero-surface);
+}
+
+:global(.dark) .durationPanel,
+:global(.dark) .researchList {
+  border-color: var(--divider-strong);
+}
+
+:global(.dark) .durationHeading,
+:global(.dark) .durationRow,
+:global(.dark) .researchList li,
+:global(.dark) .studentJourneyCopy li,
+:global(.dark) .footerBase {
+  border-color: var(--border);
+}
+
+:global(.dark) .durationRow span,
+:global(.dark) .researchCopy > p:not(.sectionKicker),
+:global(.dark) .studentJourneyCopy li span,
+:global(.dark) .footerIdentity p,
+:global(.dark) .footerColumn a,
+:global(.dark) .footerContact a,
+:global(.dark) .footerContact p,
+:global(.dark) .footerBase {
+  color: var(--muted-foreground);
+}
+
+:global(.dark) .researchSection {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+:global(.dark) .studentJourneySection {
+  background: var(--surface-inset);
+}
+
+:global(.dark) .researchSection .sectionKicker,
+:global(.dark) .closingSection .sectionKicker,
+:global(.dark) .footerContact svg {
+  color: var(--brand-gold);
+}
+
+:global(.dark) .closingSection {
+  background: var(--feature-surface);
+  color: var(--feature-foreground);
+}
+
+:global(.dark) .primaryAction {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+:global(.dark) .siteFooter {
+  background: var(--surface-footer);
+  color: var(--foreground);
+}
+
+:global(.dark) .footerColumn a:hover,
+:global(.dark) .footerContact a:hover {
+  color: var(--foreground);
+}
+
+:global(.dark) .backToTop {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+:global(.dark) .backToTop:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+:global(.dark) .page a:focus-visible,
+:global(.dark) .mobileNavigationButton:focus-visible,
+:global(.dark) .backToTop:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
 @media (max-width: 56.25rem) {
   .desktopNavigation,
-  .navbar > .signInButton {
+  .navbar > .signInButton,
+  .navbar .desktopThemeToggle {
     display: none;
   }
 

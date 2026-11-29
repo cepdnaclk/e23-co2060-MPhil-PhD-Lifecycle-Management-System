@@ -116,6 +116,40 @@
   height: 1rem;
 }
 
+:global(.dark) .siteHeader {
+  --public-ink: var(--foreground);
+  --public-muted: var(--muted-foreground);
+  --public-wine: var(--primary);
+  --public-wine-dark: var(--primary-foreground);
+  background: var(--surface-header);
+}
+
+:global(.dark) .backLink {
+  border-color: var(--input);
+  background: var(--card);
+}
+
+:global(.dark) .backLink:hover,
+:global(.dark) .backLink:focus-visible {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+:global(.dark) .primaryLink {
+  color: var(--primary-foreground);
+}
+
+:global(.dark) .primaryLink:hover,
+:global(.dark) .primaryLink:focus-visible {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+:global(.dark) .navbar a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
 @media (max-width: 640px) {
   .navbar {
     width: min(100% - 1.25rem, 90rem);
@@ -135,11 +169,22 @@
     gap: 0.45rem;
   }
 
+  .navigationActions .themeToggle {
+    width: 1.875rem;
+    margin-right: -0.15rem;
+  }
+
   .backLink,
   .primaryLink {
     min-height: 2.35rem;
     padding: 0.55rem 0.7rem;
     font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .navigationActions .themeToggle {
+    display: none;
   }
 }
 

@@ -80,7 +80,7 @@ export function SupervisorReadinessPanel({
           Select a student request, verify every prerequisite, and record your decision.
         </p>
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive dark:text-destructive-foreground">{error}</p>}
       {requests.length === 0 ? (
         <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
           No readiness requests await you. The student must open Thesis Submission
@@ -215,7 +215,7 @@ export function HodReadinessPanel({
           Confirm the primary Supervisor certification before thesis submission.
         </p>
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive dark:text-destructive-foreground">{error}</p>}
       {requests.length === 0 ? (
         <p className="text-muted-foreground">
           No Supervisor-certified requests await HOD approval.
