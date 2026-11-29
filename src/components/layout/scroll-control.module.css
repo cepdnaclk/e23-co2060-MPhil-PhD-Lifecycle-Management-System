@@ -48,6 +48,14 @@
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
   border-radius: 50%;
+}
+
+.bottom > a {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.top:is([data-placement="floating"], [data-placement="hidden"]) > :is(button, a) {
   background: var(--popover);
   color: var(--foreground);
 }
@@ -62,8 +70,11 @@
   box-shadow: 0 5px 16px rgb(2 5 13 / 64%), 0 0 13px rgb(177 157 240 / 28%);
 }
 
-.bottom > a:hover,
-.control[data-placement="floating"] > :is(button, a):hover {
+.bottom > a:hover {
+  background: var(--primary-hover, color-mix(in srgb, var(--primary) 90%, var(--popover)));
+}
+
+.top[data-placement="floating"] > :is(button, a):hover {
   background: var(--accent);
   color: var(--accent-foreground);
 }

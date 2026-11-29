@@ -162,7 +162,7 @@ export function DashboardRoleLayout({
             className="ml-auto mr-2 mt-1 h-9 w-9 rounded-full md:hidden"
             aria-label="Close dashboard navigation"
           />
-          <SidebarGroup className="px-2 py-2">
+          <SidebarGroup className="px-2 py-2 md:my-auto md:shrink-0">
             <SidebarGroupLabel className="px-3 font-semibold">
               {heading}
             </SidebarGroupLabel>
