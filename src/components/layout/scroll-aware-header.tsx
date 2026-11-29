@@ -1,13 +1,31 @@
 "use client";
 
-import type { HTMLAttributes } from "react";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 
+import { usePageScrollRegion } from "@/hooks/use-page-scroll-region";
 import { cn } from "@/lib/utils";
+import { ScrollControl } from "./scroll-control";
+import styles from "./scroll-aware-header.module.css";
 
 type ScrollAwareHeaderProps = HTMLAttributes<HTMLElement> & {
   pinned?: boolean;
 };
+
+const FloatingHeaderContext = createContext(false);
+
+export function FloatingHeaderControl({ children, className, order }: {
+  children: ReactNode;
+  className?: string;
+  order?: number;
+}) {
+  const floating = useContext(FloatingHeaderContext);
+
+  return (
+    <ScrollControl placement={floating ? "floating" : "docked"} edge="top" order={order} className={className}>
+      {children}
+    </ScrollControl>
+  );
+}
 
 export function ScrollAwareHeader({
   className,
@@ -17,6 +35,22 @@ export function ScrollAwareHeader({
 }: ScrollAwareHeaderProps) {
   const [isVisible, setIsVisible] = useState(true);
   const previousScrollY = useRef(0);
+  const header = useRef<HTMLElement>(null);
+  const region = usePageScrollRegion();
+
+  useEffect(() => {
+    const element = header.current;
+    if (!element) return;
+
+    function updateHeight() {
+      if (element) element.style.setProperty("--scroll-header-height", `${element.offsetHeight}px`);
+    }
+
+    updateHeight();
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(updateHeight);
+    observer?.observe(element);
+    return () => observer?.disconnect();
+  }, []);
 
   useEffect(() => {
     if (pinned) {
@@ -55,16 +89,15 @@ export function ScrollAwareHeader({
 
   return (
     <header
+      ref={header}
+      id="page-top"
+      tabIndex={-1}
       data-scroll-aware-header
       data-visible={isVisible}
-      className={cn(
-        "transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform motion-reduce:transition-none",
-        isVisible ? "translate-y-0" : "-translate-y-full",
-        className,
-      )}
+      className={cn(styles.header, className)}
       {...props}
     >
-      {children}
+      <FloatingHeaderContext.Provider value={region !== "top"}>{children}</FloatingHeaderContext.Provider>
     </header>
   );
 }

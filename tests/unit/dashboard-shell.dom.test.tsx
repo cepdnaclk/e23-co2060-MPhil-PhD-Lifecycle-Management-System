@@ -20,8 +20,11 @@ vi.mock("@/components/dashboard/dashboard-notifications-menu", () => ({
   DashboardNotificationsMenu: ({ trigger }: { trigger: React.ReactNode }) => trigger,
 }));
 
-vi.mock("@/components/profile-dropdown", () => ({
-  ProfileDropdown: ({ role }: { role: string }) => <div data-profile-role={role} />,
+vi.mock("@/lib/security/client-request", () => ({
+  secureFetch: async () => Response.json({
+    displayName: "Test Student",
+    email: "student@example.com",
+  }),
 }));
 
 vi.mock("@/components/ui/sidebar", () => {
@@ -78,7 +81,7 @@ vi.mock("@/components/ui/sidebar", () => {
 import { DashboardRoleLayout } from "@/components/dashboard/dashboard-role-layout";
 
 describe("DashboardRoleLayout", () => {
-  it("provides shared navigation, branded ribbons, content, and the compact footer", () => {
+  it("provides shared navigation, branded ribbons, content, and the compact footer", async () => {
     render(
       <DashboardRoleLayout role="student">
         <p>Student workspace</p>
@@ -93,7 +96,11 @@ describe("DashboardRoleLayout", () => {
     expect(content).toHaveAttribute("tabindex", "-1");
     expect(within(content as HTMLElement).getByText("Student workspace")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Proposals" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument();
+    const header = within(screen.getByRole("navigation", { name: "Dashboard header" }));
+    const themeControl = header.getByRole("button", { name: "Dark mode" }).closest("[data-scroll-control]");
+    expect(themeControl?.parentElement?.nextElementSibling).toContainElement(
+      header.getByRole("button", { name: "Notifications" }),
+    );
     expect(screen.getByRole("link", { name: "Sign out" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Skip to dashboard content" })).toHaveAttribute(
       "href",
@@ -106,7 +113,10 @@ describe("DashboardRoleLayout", () => {
     ).toEqual(["gold", "maroon"]);
     expect(document.querySelector('[data-brand-ribbons="footer"]')).not.toBeInTheDocument();
     expect(document.querySelector("[data-simple-site-footer]")).toBeInTheDocument();
-    expect(document.querySelector('[data-profile-role="student"]')).toBeInTheDocument();
+    fireEvent.click(await header.findByRole("button", { name: "Open profile panel for Test Student" }));
+    const profile = await screen.findByRole("dialog", { name: "Test Student" });
+    expect(profile).toHaveAccessibleDescription("student@example.com");
+    expect(within(profile).queryByText("Dark mode")).not.toBeInTheDocument();
     expect(document.querySelector("[data-dashboard-sidebar-scrim]")).toBeInTheDocument();
     const sidebarScrim = screen.getByRole("button", {
       name: "Collapse dashboard navigation",

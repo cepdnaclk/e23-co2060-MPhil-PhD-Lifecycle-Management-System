@@ -10,9 +10,9 @@ import {
 } from "lucide-react";
 
 import { LandingBackRedirect } from "@/components/layout/landing-back-redirect";
+import { BackToTop } from "@/components/layout/back-to-top";
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
 import { HomeNavigation } from "@/components/layout/home-navigation";
-import { HomeScrollToTop } from "@/components/layout/home-scroll-to-top";
 import DotField from "@/components/ui/dot-field";
 import styles from "./home-page.module.css";
 import logoImage from "../../images/logo.png";
@@ -289,7 +289,7 @@ export default function HomePage() {
 
         <div className={styles.footerBase}>
           <p>© 2026 University of Peradeniya. All rights reserved.</p>
-          <HomeScrollToTop />
+          <BackToTop className={styles.footerTopControl} />
         </div>
       </footer>
     </div>

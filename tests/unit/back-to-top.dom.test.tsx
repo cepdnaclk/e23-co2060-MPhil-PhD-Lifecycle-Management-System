@@ -9,9 +9,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { HomeScrollToTop } from "@/components/layout/home-scroll-to-top";
+import { BackToTop } from "@/components/layout/back-to-top";
 
-describe("HomeScrollToTop", () => {
+vi.mock("@/hooks/use-page-scroll-region", () => ({
+  usePageScrollRegion: () => "middle",
+}));
+
+describe("BackToTop", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -21,7 +25,7 @@ describe("HomeScrollToTop", () => {
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
     window.history.replaceState(null, "", "/?source=footer#research");
-    render(<HomeScrollToTop />);
+    render(<BackToTop />);
 
     await userEvent.click(screen.getByRole("link", { name: "Back to top" }));
 

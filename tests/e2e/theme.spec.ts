@@ -68,7 +68,8 @@ test("keeps the appearance control available when the public header has limited 
   await page.setViewportSize({ width: 320, height: 560 });
   await page.goto("/login");
   await expect(page.getByTestId("login-form")).toHaveAttribute("data-hydrated", "true", { timeout: 20_000 });
-  const toggle = page.getByRole("contentinfo").getByRole("button", { name: "Dark mode" });
+  const toggle = page.getByRole("navigation", { name: "Login page navigation" })
+    .getByRole("button", { name: "Dark mode" });
   await toggle.focus();
   await page.keyboard.press("Space");
   await expect(toggle).toHaveAttribute("aria-pressed", "true");

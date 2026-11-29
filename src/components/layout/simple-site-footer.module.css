@@ -1,18 +1,12 @@
-.footerWithTheme {
-  position: relative;
+.footer {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.75rem 0.875rem;
+  padding-inline: clamp(1rem, 4vw, 4rem);
 }
 
-.footerWithTheme .themeToggle {
-  display: none;
-}
-
-@media (max-width: 22rem) {
-  .footerWithTheme .themeToggle {
-    position: absolute;
-    top: 0;
-    right: 0.75rem;
-    display: inline-grid;
-    width: 1.75rem;
-    height: 1.5rem;
-  }
+.footer p {
+  grid-column: 2;
 }

@@ -1,20 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Popover } from "@base-ui/react/popover";
+import { useEffect, useMemo, useState } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { useDarkTheme } from "@/components/theme/use-dark-theme";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { secureFetch } from "@/lib/security/client-request";
-import { setThemePreference } from "@/lib/theme";
 import type { DashboardRole } from "@/types/dashboard";
 
 type ProfileIdentity = {
@@ -31,10 +22,7 @@ const ROLE_LABELS: Record<DashboardRole, string> = {
 };
 
 export function ProfileDropdown({ role }: { role: DashboardRole }) {
-  const isDark = useDarkTheme();
   const [identity, setIdentity] = useState<ProfileIdentity | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -64,62 +52,36 @@ export function ProfileDropdown({ role }: { role: DashboardRole }) {
     [displayName],
   );
 
-  function openMenu() {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setIsOpen(true);
-  }
-
-  function scheduleClose() {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setIsOpen(false), 140);
-  }
-
-  useEffect(
-    () => () => {
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-    },
-    [],
-  );
-
   return (
-    <DropdownMenu open={isOpen} onOpenChange={setIsOpen} modal={false}>
-      <div onMouseEnter={openMenu} onMouseLeave={scheduleClose}>
-        <DropdownMenuTrigger asChild>
+    <Popover.Root>
+      <Popover.Trigger
+        openOnHover
+        delay={0}
+        closeDelay={140}
+        aria-label={`Open profile panel for ${displayName}`}
+        render={
           <Button
             variant="ghost"
             className="relative h-10 w-10 rounded-full"
-            aria-label={`Open profile menu for ${displayName}`}
-          >
-            <Avatar className="h-9 w-9 border border-primary/15">
-              <AvatarFallback>{initials}</AvatarFallback>
-            </Avatar>
-          </Button>
-        </DropdownMenuTrigger>
-      </div>
-      <DropdownMenuContent
-        className="w-64"
-        align="end"
-        onMouseEnter={openMenu}
-        onMouseLeave={scheduleClose}
+          />
+        }
       >
-        <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col gap-1.5">
-            <p className="text-sm leading-none font-medium">{displayName}</p>
+        <Avatar className="h-9 w-9 border border-primary/15">
+          <AvatarFallback>{initials}</AvatarFallback>
+        </Avatar>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner align="end" sideOffset={4} collisionPadding={8} className="z-50">
+          <Popover.Popup className="grid max-h-[var(--available-height)] w-64 max-w-[var(--available-width)] gap-1.5 overflow-auto rounded-md border bg-popover px-3 py-2.5 text-popover-foreground shadow-md [overflow-wrap:anywhere]">
+            <Popover.Title className="text-sm font-medium leading-snug">{displayName}</Popover.Title>
             {identity?.email ? (
-              <p className="text-xs leading-none text-muted-foreground">
+              <Popover.Description className="text-xs leading-snug text-muted-foreground">
                 {identity.email}
-              </p>
+              </Popover.Description>
             ) : null}
-          </div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuCheckboxItem
-          checked={isDark}
-          onCheckedChange={(checked) => setThemePreference(checked ? "dark" : "light")}
-        >
-          Dark mode
-        </DropdownMenuCheckboxItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

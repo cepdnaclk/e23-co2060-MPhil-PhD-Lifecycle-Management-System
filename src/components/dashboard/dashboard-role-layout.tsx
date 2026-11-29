@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 import {
   LogOut,
   Bell,
@@ -28,9 +29,10 @@ import {
 
 import { DashboardNotificationsMenu } from "@/components/dashboard/dashboard-notifications-menu";
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
-import { ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
+import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
 import { SimpleSiteFooter } from "@/components/layout/simple-site-footer";
 import { ProfileDropdown } from "@/components/profile-dropdown";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { buildDashboardPageMeta } from "@/lib/dashboard/page-meta";
 import type { DashboardRole } from "@/types/dashboard";
 import { Button } from "@/components/ui/button";
@@ -48,6 +50,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import styles from "./dashboard-role-layout.module.css";
 
 type DashboardRoleLayoutProps = {
   role: DashboardRole;
@@ -73,7 +76,7 @@ export function DashboardRoleLayout({
     <SidebarProvider
       data-dashboard-shell
       defaultOpen={false}
-      className="relative flex-col bg-background"
+      className={cn("relative flex-col bg-background", styles.shell)}
       style={
         {
           "--sidebar-width": "16rem",
@@ -87,9 +90,9 @@ export function DashboardRoleLayout({
       >
         Skip to dashboard content
       </a>
-      <ScrollAwareHeader className="fixed inset-x-0 top-0 z-50 bg-background/95 shadow-[0_8px_28px_rgba(62,28,24,0.07)] backdrop-blur-xl dark:bg-surface-header">
+      <ScrollAwareHeader className={styles.header}>
         <nav
-          className="mx-auto flex min-h-[4.5rem] w-[min(100%_-_2rem,90rem)] items-center gap-3"
+          className={styles.navigation}
           aria-label="Dashboard header"
         >
           <Link
@@ -113,34 +116,36 @@ export function DashboardRoleLayout({
             </span>
           </Link>
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex flex-none items-center gap-1 sm:gap-2">
             <SidebarTrigger
               className="h-10 w-10 rounded-full md:hidden"
               aria-label="Open dashboard navigation"
             />
-            <DashboardNotificationsMenu
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-10 w-10 rounded-full"
-                  aria-label="Notifications"
-                  title="Notifications"
-                >
-                  <Bell className="h-[1.15rem] w-[1.15rem]" />
-                </Button>
-              }
-            />
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="h-10 w-10 rounded-full"
-            >
-              <Link href="/logout" aria-label="Sign out" title="Sign out">
-                <LogOut className="h-[1.15rem] w-[1.15rem]" />
-              </Link>
-            </Button>
+            <FloatingHeaderControl>
+              <ThemeToggle />
+            </FloatingHeaderControl>
+            <FloatingHeaderControl order={1} className={styles.iconControl}>
+              <DashboardNotificationsMenu
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-10 w-10 rounded-full"
+                    aria-label="Notifications"
+                    title="Notifications"
+                  >
+                    <Bell className="h-[1.15rem] w-[1.15rem]" />
+                  </Button>
+                }
+              />
+            </FloatingHeaderControl>
+            <FloatingHeaderControl order={2} className={styles.iconControl}>
+              <Button asChild variant="ghost" size="icon" className="h-10 w-10 rounded-full">
+                <Link href="/logout" aria-label="Sign out" title="Sign out">
+                  <LogOut className="h-[1.15rem] w-[1.15rem]" />
+                </Link>
+              </Button>
+            </FloatingHeaderControl>
             <ProfileDropdown role={role} />
           </div>
         </nav>
@@ -217,7 +222,7 @@ export function DashboardRoleLayout({
       <SidebarInset
         id="dashboard-content"
         tabIndex={-1}
-        className="min-h-svh w-full overflow-visible bg-background pt-20 outline-none"
+        className="w-full overflow-visible bg-background outline-none"
       >
         <div
           className="mx-auto w-full max-w-[94rem] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"

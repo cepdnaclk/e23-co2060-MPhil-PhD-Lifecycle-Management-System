@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
-import { ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
+import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import logoImage from "../../../images/logo.png";
 
@@ -36,7 +36,9 @@ export function PublicPageNavigation({
         </Link>
 
         <div className={styles.navigationActions}>
-          <ThemeToggle className={styles.themeToggle} />
+          <FloatingHeaderControl className={styles.themeControl}>
+            <ThemeToggle />
+          </FloatingHeaderControl>
           <Link className={styles.backLink} href={backHref}>
             <ArrowLeft aria-hidden="true" />
             {backLabel}

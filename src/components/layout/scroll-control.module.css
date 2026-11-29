@@ -1,0 +1,94 @@
+.slot {
+  --control-inset: max(clamp(0.75rem, 2.5vw, 2.5rem), env(safe-area-inset-right));
+  display: block;
+  flex: none;
+  inline-size: var(--control-width, 2.75rem);
+  block-size: 2.75rem;
+}
+
+.control {
+  --control-gap: 3.25rem;
+  display: grid;
+  inline-size: 100%;
+  block-size: 100%;
+  place-items: center;
+}
+
+.control[data-placement="floating"],
+.control[data-placement="hidden"] {
+  position: fixed;
+  z-index: 40;
+  right: var(--control-inset);
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+}
+
+.top[data-placement="floating"] {
+  --control-top: calc(var(--scroll-header-height, 5rem) + 0.625rem);
+  top: calc(var(--control-top) + var(--control-order) * var(--control-gap));
+}
+
+.bottom[data-placement="floating"],
+.bottom[data-placement="hidden"] {
+  bottom: max(clamp(2.75rem, 19dvh, 9rem), env(safe-area-inset-bottom));
+}
+
+.control[data-placement="hidden"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bottom > a,
+.control[data-placement="floating"] > :is(button, a),
+.control[data-placement="hidden"] > :is(button, a) {
+  display: grid;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
+  border-radius: 50%;
+  background: var(--popover);
+  color: var(--foreground);
+}
+
+.control[data-placement="floating"] > :is(button, a),
+.control[data-placement="hidden"] > :is(button, a) {
+  box-shadow: 0 5px 16px rgb(62 28 24 / 24%), 0 1px 4px rgb(62 28 24 / 16%);
+}
+
+:global(.dark) .control[data-placement="floating"] > :is(button, a),
+:global(.dark) .control[data-placement="hidden"] > :is(button, a) {
+  box-shadow: 0 5px 16px rgb(2 5 13 / 64%), 0 0 13px rgb(177 157 240 / 28%);
+}
+
+.bottom > a:hover,
+.control[data-placement="floating"] > :is(button, a):hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.bottom > a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 48rem), (max-height: 28rem) {
+  .top[data-placement="floating"] {
+    top: min(var(--control-top), calc(100dvh - 3.25rem));
+    right: calc(var(--control-inset) + var(--control-order) * var(--control-gap));
+  }
+}
+
+@media (max-height: 15rem) {
+  .bottom[data-placement="floating"],
+  .bottom[data-placement="hidden"] {
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    right: calc(var(--control-inset) + 3 * var(--control-gap));
+  }
+
+  .bottom[data-placement="docked"] {
+    position: relative;
+    right: calc(3 * var(--control-gap));
+  }
+}

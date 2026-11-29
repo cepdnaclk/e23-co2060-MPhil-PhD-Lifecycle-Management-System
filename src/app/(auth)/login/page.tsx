@@ -21,7 +21,7 @@ export default function LoginPage() {
         </section>
       </main>
 
-      <SimpleSiteFooter showThemeToggle />
+      <SimpleSiteFooter />
     </div>
   );
 }
