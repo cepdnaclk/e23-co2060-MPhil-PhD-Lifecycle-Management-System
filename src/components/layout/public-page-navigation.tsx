@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
 import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
+import { MotionToggle } from "@/components/motion/motion-toggle";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import logoImage from "../../../images/logo.png";
 
@@ -36,8 +37,11 @@ export function PublicPageNavigation({
         </Link>
 
         <div className={styles.navigationActions}>
-          <FloatingHeaderControl className={styles.themeControl}>
+          <FloatingHeaderControl>
             <ThemeToggle />
+          </FloatingHeaderControl>
+          <FloatingHeaderControl order={1}>
+            <MotionToggle />
           </FloatingHeaderControl>
           <Link className={styles.backLink} href={backHref}>
             <ArrowLeft aria-hidden="true" />

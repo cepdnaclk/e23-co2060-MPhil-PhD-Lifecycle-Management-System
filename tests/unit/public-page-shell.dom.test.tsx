@@ -18,10 +18,12 @@ describe("PublicPageShell", () => {
       </PublicPageShell>,
     );
 
-    const navigation = screen.getByRole("navigation", { name: "Public page navigation" });
+    const navigation = within(screen.getByRole("navigation", { name: "Public page navigation" }));
 
-    expect(within(navigation).getByRole("link", { name: "Back" })).toHaveAttribute("href", "/");
-    expect(within(navigation).getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    expect(navigation.getByRole("button", { name: "Dark mode" })).toBeInTheDocument();
+    expect(navigation.getByRole("button", { name: "Animations" })).toBeInTheDocument();
+    expect(navigation.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/");
+    expect(navigation.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/login",
     );

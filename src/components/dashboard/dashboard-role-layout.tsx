@@ -31,6 +31,7 @@ import { DashboardNotificationsMenu } from "@/components/dashboard/dashboard-not
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
 import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
 import { SimpleSiteFooter } from "@/components/layout/simple-site-footer";
+import { MotionToggle } from "@/components/motion/motion-toggle";
 import { ProfileDropdown } from "@/components/profile-dropdown";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { buildDashboardPageMeta } from "@/lib/dashboard/page-meta";
@@ -124,7 +125,10 @@ export function DashboardRoleLayout({
             <FloatingHeaderControl>
               <ThemeToggle />
             </FloatingHeaderControl>
-            <FloatingHeaderControl order={1} className={styles.iconControl}>
+            <FloatingHeaderControl order={1}>
+              <MotionToggle />
+            </FloatingHeaderControl>
+            <FloatingHeaderControl order={2} className={styles.iconControl}>
               <DashboardNotificationsMenu
                 trigger={
                   <Button
@@ -139,7 +143,7 @@ export function DashboardRoleLayout({
                 }
               />
             </FloatingHeaderControl>
-            <FloatingHeaderControl order={2} className={styles.iconControl}>
+            <FloatingHeaderControl order={3} className={styles.iconControl}>
               <Button asChild variant="ghost" size="icon" className="h-10 w-10 rounded-full">
                 <Link href="/logout" aria-label="Sign out" title="Sign out">
                   <LogOut className="h-[1.15rem] w-[1.15rem]" />
@@ -246,7 +250,7 @@ function DashboardSidebarScrim() {
       aria-label="Collapse dashboard navigation"
       disabled={!isExpanded}
       onClick={toggleSidebar}
-      className={`fixed inset-x-0 bottom-0 top-20 z-[9] hidden bg-primary/[0.14] backdrop-blur-[1.5px] transition-opacity duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 motion-reduce:transition-none md:block ${
+      className={`fixed inset-x-0 bottom-0 top-20 z-[9] hidden bg-primary/[0.14] backdrop-blur-[1.5px] transition-opacity duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 md:block ${
         isExpanded ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
       }`}
     />

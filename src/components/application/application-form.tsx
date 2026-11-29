@@ -755,7 +755,7 @@ export function ApplicationForm() {
                         : "border-border bg-card text-muted-foreground"
                   } ${
                     isStepAccessible
-                      ? "cursor-pointer hover:translate-x-1 hover:border-primary/70"
+                      ? "cursor-pointer hover:border-primary/70 lg:[[data-motion=on]_&:hover]:translate-x-1"
                       : "cursor-not-allowed opacity-55"
                   }`}
                 >

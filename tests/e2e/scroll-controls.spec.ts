@@ -117,15 +117,18 @@ test("the animation toggle controls icon motion and both themes of the programme
   expect(await motionControl.evaluate((element) => element.getAnimations())).toHaveLength(0);
 });
 
-test("floating controls fit a narrow public page and honor reduced motion", async ({ page }) => {
+test("application controls fit a narrow viewport and share the motion preference with sign-in", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 560 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/public/supervisors", (route) => route.fulfill({ json: { supervisors: [] } }));
+  await page.route("**/api/applications/drafts", (route) => route.fulfill({
+    json: { draftId: "test-draft", draftToken: "test-only-public-draft-capability" },
+  }));
   await page.goto("/apply");
 
   await page.evaluate(() => window.scrollTo({ top: 180, behavior: "instant" }));
   const floating = page.locator('[data-scroll-control][data-placement="floating"]');
-  await expect(floating).toHaveCount(2);
+  await expect(floating).toHaveCount(3);
   for (const control of await floating.all()) {
     await expect(control).toBeInViewport({ ratio: 1 });
     expect(await control.evaluate((element) => element.getAnimations().length)).toBe(0);
@@ -136,4 +139,18 @@ test("floating controls fit a narrow public page and honor reduced motion", asyn
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.locator("#page-top")).toBeFocused();
   await expect(floating).toHaveCount(0);
+
+  const navigation = page.getByRole("navigation", { name: "Public page navigation" });
+  const theme = navigation.getByRole("button", { name: "Dark mode" });
+  const motion = navigation.getByRole("button", { name: "Animations" });
+  await expect(motion).toBeInViewport({ ratio: 1 });
+  await theme.focus();
+  await page.keyboard.press("Tab");
+  await expect(motion).toBeFocused();
+  await expect(motion).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Space");
+  await expect(motion).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Animations" })).toHaveAttribute("aria-pressed", "true");
 });

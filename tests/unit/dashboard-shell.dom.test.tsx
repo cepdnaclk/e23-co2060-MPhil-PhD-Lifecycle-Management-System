@@ -98,7 +98,10 @@ describe("DashboardRoleLayout", () => {
     expect(screen.queryByRole("heading", { name: "Proposals" })).not.toBeInTheDocument();
     const header = within(screen.getByRole("navigation", { name: "Dashboard header" }));
     const themeControl = header.getByRole("button", { name: "Dark mode" }).closest("[data-scroll-control]");
-    expect(themeControl?.parentElement?.nextElementSibling).toContainElement(
+    const motionButton = header.getByRole("button", { name: "Animations" });
+    const motionControl = motionButton.closest("[data-scroll-control]");
+    expect(themeControl?.parentElement?.nextElementSibling).toContainElement(motionButton);
+    expect(motionControl?.parentElement?.nextElementSibling).toContainElement(
       header.getByRole("button", { name: "Notifications" }),
     );
     expect(screen.getByRole("link", { name: "Sign out" })).toBeInTheDocument();
