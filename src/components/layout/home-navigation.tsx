@@ -8,8 +8,10 @@ import { Menu, X } from "lucide-react";
 
 import styles from "@/app/home-page.module.css";
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
-import { ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
+import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
+import { MotionToggle } from "@/components/motion/motion-toggle";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { isMotionEnabled } from "@/lib/motion";
 import logoImage from "../../../images/logo.png";
 
 export function HomeNavigation() {
@@ -46,10 +48,9 @@ export function HomeNavigation() {
     event.preventDefault();
     const sectionId = event.currentTarget.hash.slice(1);
     const section = document.getElementById(sectionId);
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     setIsMenuOpen(false);
     section?.focus({ preventScroll: true });
-    section?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    section?.scrollIntoView({ behavior: isMotionEnabled() ? "smooth" : "instant" });
     window.history.replaceState(null, "", `#${sectionId}`);
   };
 
@@ -64,7 +65,12 @@ export function HomeNavigation() {
           </span>
         </Link>
 
-        <ThemeToggle className={styles.desktopThemeToggle} />
+        <FloatingHeaderControl className={styles.themeControl}>
+          <ThemeToggle />
+        </FloatingHeaderControl>
+        <FloatingHeaderControl order={1} className={styles.themeControl}>
+          <MotionToggle />
+        </FloatingHeaderControl>
         <div className={styles.desktopNavigation}>
           <a href="#programmes" onClick={navigateToSection}>Programmes</a>
           <a href="#research" onClick={navigateToSection}>Research</a>
@@ -96,7 +102,6 @@ export function HomeNavigation() {
               <a href="#student-journey" onClick={navigateToSection}>Student journey</a>
               <Link href="/apply">Apply now</Link>
               <Link href="/login">Sign in</Link>
-              <ThemeToggle className={styles.mobileThemeToggle} showLabel />
             </div>
           ) : null}
         </div>

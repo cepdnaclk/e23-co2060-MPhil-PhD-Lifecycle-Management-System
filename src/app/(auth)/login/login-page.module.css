@@ -15,7 +15,6 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding-top: 5rem;
 }
 
 .formSection {
@@ -40,10 +39,6 @@
 }
 
 @media (max-width: 640px) {
-  .main {
-    padding-top: 4.6rem;
-  }
-
   .formSection {
     padding-block: 2.25rem;
   }

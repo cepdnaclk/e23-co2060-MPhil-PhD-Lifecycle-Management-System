@@ -1,3 +1,6 @@
+import { ACCOUNT_PREFERENCES_EVENT, ACCOUNT_PREFERENCES_STORAGE, readAccountAppearance } from "@/lib/account/appearance";
+import type { AccountTheme } from "@/lib/account/model";
+
 export const THEME_STORAGE_KEY = "pgsms-theme";
 export const DARK_THEME_QUERY = "(prefers-color-scheme: dark)";
 
@@ -16,6 +19,10 @@ function applyTheme(isDark: boolean) {
   document.documentElement.classList.toggle("dark", isDark);
 }
 
+export function previewAccountTheme(theme: AccountTheme) {
+  applyTheme(theme === "DARK" || (theme === "SYSTEM" && window.matchMedia(DARK_THEME_QUERY).matches));
+}
+
 let sessionPreference: Theme | null = null;
 
 export function setThemePreference(theme: Theme) {
@@ -31,21 +38,28 @@ export function setThemePreference(theme: Theme) {
 export function syncThemePreference() {
   const media = window.matchMedia(DARK_THEME_QUERY);
   const sync = () => {
+    const account = readAccountAppearance(document.cookie);
+    if (account?.theme) {
+      previewAccountTheme(account.theme);
+      return;
+    }
     const preference = sessionPreference ?? readThemePreference();
     applyTheme(preference === null ? media.matches : preference === "dark");
   };
 
   const onStorage = (event: StorageEvent) => {
-    if (event.key !== THEME_STORAGE_KEY && event.key !== null) return;
-    sessionPreference = null;
+    if (event.key !== THEME_STORAGE_KEY && event.key !== ACCOUNT_PREFERENCES_STORAGE && event.key !== null) return;
+    if (event.key === THEME_STORAGE_KEY || event.key === null) sessionPreference = null;
     sync();
   };
 
   sync();
   media.addEventListener("change", sync);
   window.addEventListener("storage", onStorage);
+  window.addEventListener(ACCOUNT_PREFERENCES_EVENT, sync);
   return () => {
     media.removeEventListener("change", sync);
     window.removeEventListener("storage", onStorage);
+    window.removeEventListener(ACCOUNT_PREFERENCES_EVENT, sync);
   };
 }

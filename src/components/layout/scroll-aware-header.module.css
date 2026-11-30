@@ -1,0 +1,18 @@
+.header {
+  top: 0;
+  transition: top 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.header::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--scroll-header-background);
+  backdrop-filter: var(--scroll-header-filter, blur(18px) saturate(130%));
+  content: "";
+  pointer-events: none;
+}
+
+.header[data-visible="false"]:not(:has(:focus-visible:not([data-placement="floating"] *))) {
+  top: calc(-1 * var(--scroll-header-travel, var(--scroll-header-height, 5rem)));
+}

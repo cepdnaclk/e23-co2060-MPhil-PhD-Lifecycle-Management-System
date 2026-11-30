@@ -64,12 +64,25 @@ for (const route of ["/", "/login", "/apply"]) {
   });
 }
 
-test("keeps the appearance control available when the public header has limited space", async ({ page }) => {
+test("keeps both appearance controls usable in the narrow sign-in header", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 560 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/login");
   await expect(page.getByTestId("login-form")).toHaveAttribute("data-hydrated", "true", { timeout: 20_000 });
-  const toggle = page.getByRole("contentinfo").getByRole("button", { name: "Dark mode" });
-  await toggle.focus();
+  const navigation = page.getByRole("navigation", { name: "Login page navigation" });
+  const themeToggle = navigation.getByRole("button", { name: "Dark mode" });
+  const motionToggle = navigation.getByRole("button", { name: "Animations" });
+
+  await expect(themeToggle).toBeInViewport({ ratio: 1 });
+  await expect(motionToggle).toBeInViewport({ ratio: 1 });
+  await themeToggle.focus();
   await page.keyboard.press("Space");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(themeToggle).toHaveAttribute("aria-pressed", "true");
+
+  await page.keyboard.press("Tab");
+  await expect(motionToggle).toBeFocused();
+  await expect(motionToggle).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Space");
+  await expect(motionToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "on");
 });

@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 import {
   LogOut,
   Bell,
@@ -28,9 +29,14 @@ import {
 
 import { DashboardNotificationsMenu } from "@/components/dashboard/dashboard-notifications-menu";
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
-import { ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
+import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
 import { SimpleSiteFooter } from "@/components/layout/simple-site-footer";
+import { MotionToggle } from "@/components/motion/motion-toggle";
 import { ProfileDropdown } from "@/components/profile-dropdown";
+import type { AccountIdentity } from "@/lib/account/model";
+import { ACCOUNT_PREFERENCES_EVENT, ACCOUNT_PREFERENCES_STORAGE } from "@/lib/account/appearance";
+import { currentAccountAppearance } from "@/lib/account/client";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { buildDashboardPageMeta } from "@/lib/dashboard/page-meta";
 import type { DashboardRole } from "@/types/dashboard";
 import { Button } from "@/components/ui/button";
@@ -48,19 +54,45 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import styles from "./dashboard-role-layout.module.css";
 
 type DashboardRoleLayoutProps = {
   role: DashboardRole;
   children: ReactNode;
+  accountIdentity?: AccountIdentity;
+  sidebarExpanded?: boolean | null;
 };
 
 export function DashboardRoleLayout({
   role,
   children,
+  accountIdentity,
+  sidebarExpanded,
 }: DashboardRoleLayoutProps) {
   const pathname = usePathname();
   const meta = buildDashboardPageMeta(role);
   const heading = meta.eyebrow;
+  const [sidebarOpen, setSidebarOpen] = useState(sidebarExpanded ?? false);
+  const [sidebarPinned, setSidebarPinned] = useState(sidebarExpanded ?? false);
+
+  useEffect(() => {
+    const sync = () => {
+      const appearance = currentAccountAppearance();
+      const expanded = (appearance ? appearance.sidebarExpanded : sidebarExpanded) ?? false;
+      setSidebarOpen(expanded);
+      setSidebarPinned(expanded);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === ACCOUNT_PREFERENCES_STORAGE) sync();
+    };
+    sync();
+    window.addEventListener(ACCOUNT_PREFERENCES_EVENT, sync);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(ACCOUNT_PREFERENCES_EVENT, sync);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [sidebarExpanded]);
 
   function isActive(href: string) {
     return pathname === href || (href !== `/dashboard/${role}` && pathname.startsWith(`${href}/`));
@@ -73,7 +105,11 @@ export function DashboardRoleLayout({
     <SidebarProvider
       data-dashboard-shell
       defaultOpen={false}
-      className="relative flex-col bg-background"
+      open={sidebarOpen}
+      onOpenChange={setSidebarOpen}
+      persistState={false}
+      data-sidebar-pinned={sidebarOpen && sidebarPinned || undefined}
+      className={cn("relative flex-col bg-background", styles.shell)}
       style={
         {
           "--sidebar-width": "16rem",
@@ -87,9 +123,9 @@ export function DashboardRoleLayout({
       >
         Skip to dashboard content
       </a>
-      <ScrollAwareHeader className="fixed inset-x-0 top-0 z-50 bg-background/95 shadow-[0_8px_28px_rgba(62,28,24,0.07)] backdrop-blur-xl dark:bg-surface-header">
+      <ScrollAwareHeader className={styles.header}>
         <nav
-          className="mx-auto flex min-h-[4.5rem] w-[min(100%_-_2rem,90rem)] items-center gap-3"
+          className={styles.navigation}
           aria-label="Dashboard header"
         >
           <Link
@@ -113,35 +149,40 @@ export function DashboardRoleLayout({
             </span>
           </Link>
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex flex-none items-center gap-1 sm:gap-2">
             <SidebarTrigger
               className="h-10 w-10 rounded-full md:hidden"
               aria-label="Open dashboard navigation"
             />
-            <DashboardNotificationsMenu
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-10 w-10 rounded-full"
-                  aria-label="Notifications"
-                  title="Notifications"
-                >
-                  <Bell className="h-[1.15rem] w-[1.15rem]" />
-                </Button>
-              }
-            />
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="h-10 w-10 rounded-full"
-            >
-              <Link href="/logout" aria-label="Sign out" title="Sign out">
-                <LogOut className="h-[1.15rem] w-[1.15rem]" />
-              </Link>
-            </Button>
-            <ProfileDropdown role={role} />
+            <FloatingHeaderControl>
+              <ThemeToggle />
+            </FloatingHeaderControl>
+            <FloatingHeaderControl order={1}>
+              <MotionToggle />
+            </FloatingHeaderControl>
+            <FloatingHeaderControl order={2} className={styles.iconControl}>
+              <DashboardNotificationsMenu
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-10 w-10 rounded-full"
+                    aria-label="Notifications"
+                    title="Notifications"
+                  >
+                    <Bell className="h-[1.15rem] w-[1.15rem]" />
+                  </Button>
+                }
+              />
+            </FloatingHeaderControl>
+            <FloatingHeaderControl order={3} className={styles.iconControl}>
+              <Button asChild variant="ghost" size="icon" className="h-10 w-10 rounded-full">
+                <Link href="/logout" aria-label="Sign out" title="Sign out">
+                  <LogOut className="h-[1.15rem] w-[1.15rem]" />
+                </Link>
+              </Button>
+            </FloatingHeaderControl>
+            <ProfileDropdown role={role} initialIdentity={accountIdentity} />
           </div>
         </nav>
         <BrandRibbons placement="header" />
@@ -150,14 +191,14 @@ export function DashboardRoleLayout({
       <Sidebar
         variant="floating"
         collapsible="icon"
-        className="!inset-y-auto !top-1/2 !h-[min(72svh,42rem)] -translate-y-1/2 !p-0 !pl-3 !pr-2 [&>[data-sidebar=sidebar]]:rounded-2xl [&>[data-sidebar=sidebar]]:border-primary/15 [&>[data-sidebar=sidebar]]:shadow-[0_20px_55px_rgba(58,32,28,0.16)]"
+        className={cn("py-0 pl-3 pr-2 [&>[data-sidebar=sidebar]]:rounded-2xl [&>[data-sidebar=sidebar]]:border-primary/15 [&>[data-sidebar=sidebar]]:shadow-[0_20px_55px_rgba(58,32,28,0.16)]", styles.rail)}
       >
         <SidebarContent className="dashboard-sidebar-scroll py-2 group-data-[collapsible=icon]:overflow-y-auto">
           <SidebarTrigger
             className="ml-auto mr-2 mt-1 h-9 w-9 rounded-full md:hidden"
             aria-label="Close dashboard navigation"
           />
-          <SidebarGroup className="px-2 py-2">
+          <SidebarGroup className="px-2 py-2 md:my-auto md:shrink-0">
             <SidebarGroupLabel className="px-3 font-semibold">
               {heading}
             </SidebarGroupLabel>
@@ -213,14 +254,14 @@ export function DashboardRoleLayout({
           }
         />
       </Sidebar>
-      <DashboardSidebarScrim />
+      <DashboardSidebarScrim pinned={sidebarPinned} />
       <SidebarInset
         id="dashboard-content"
         tabIndex={-1}
-        className="min-h-svh w-full overflow-visible bg-background pt-20 outline-none"
+        className="min-w-0 bg-background outline-none"
       >
         <div
-          className="mx-auto w-full max-w-[94rem] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+          className={cn("flex-1", styles.content)}
         >
           {children}
         </div>
@@ -230,9 +271,9 @@ export function DashboardRoleLayout({
   );
 }
 
-function DashboardSidebarScrim() {
+function DashboardSidebarScrim({ pinned }: { pinned: boolean }) {
   const { isMobile, state, toggleSidebar } = useSidebar();
-  const isExpanded = !isMobile && state === "expanded";
+  const isExpanded = !isMobile && state === "expanded" && !pinned;
 
   return (
     <button
@@ -241,7 +282,7 @@ function DashboardSidebarScrim() {
       aria-label="Collapse dashboard navigation"
       disabled={!isExpanded}
       onClick={toggleSidebar}
-      className={`fixed inset-x-0 bottom-0 top-20 z-[9] hidden bg-primary/[0.14] backdrop-blur-[1.5px] transition-opacity duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 motion-reduce:transition-none md:block ${
+      className={`fixed inset-x-0 bottom-0 top-20 z-[9] hidden bg-primary/[0.14] backdrop-blur-[1.5px] transition-opacity duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 md:block ${
         isExpanded ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
       }`}
     />

@@ -45,7 +45,7 @@ export function resetSupabaseClientForTests() {
   cachedSupabaseClient = undefined;
 }
 
-function getSupabaseClient(): SupabaseClient {
+export function getSupabaseClient(): SupabaseClient {
   if (cachedSupabaseClient) {
     return cachedSupabaseClient;
   }

@@ -13,10 +13,10 @@ export function PublicPageShell({
   primaryLabel: string;
 }) {
   return (
-    <div className="flex min-h-svh flex-col bg-background pt-20">
+    <div className="flex min-h-svh flex-col bg-background">
       <PublicPageNavigation primaryHref={primaryHref} primaryLabel={primaryLabel} />
       {children}
-      <SimpleSiteFooter className="mt-auto" showThemeToggle />
+      <SimpleSiteFooter className="mt-auto" />
     </div>
   );
 }

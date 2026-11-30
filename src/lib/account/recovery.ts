@@ -1,0 +1,63 @@
+import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
+import { generateFirebasePasswordSetupLink } from "@/lib/firebase/admin";
+import { sendEmail } from "@/lib/email";
+import { prisma } from "@/lib/prisma/client";
+import { AccountError } from "./service";
+
+export function passwordRecoveryOrigin() {
+  if (process.env.ACCOUNT_PASSWORD_RECOVERY_ENABLED !== "true" ||
+      (process.env.PUBLIC_RATE_LIMIT_SECRET?.trim().length ?? 0) < 32 ||
+      !process.env.SMTP_HOST || !process.env.FIREBASE_PROJECT_ID) return null;
+  try {
+    const url = new URL(process.env.APP_BASE_URL ?? "");
+    const local = process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if ((url.protocol !== "https:" && !(local && url.protocol === "http:")) || url.username || url.password) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+export async function reservePasswordRecovery(request: Request, email: string) {
+  const candidate = (request.headers.get(process.env.VERCEL === "1" ? "x-vercel-forwarded-for" : "x-forwarded-for") ?? "")
+    .split(",")[0].trim();
+  const source = isIP(candidate) ? candidate : "unknown";
+  const secret = process.env.PUBLIC_RATE_LIMIT_SECRET!.trim();
+  const now = new Date();
+  const cutoff = new Date(now.getTime() - 60 * 60 * 1000);
+  for (const [dimension, value, limit] of [["source", source, 15], ["address", email, 4]] as const) {
+    const key = createHmac("sha256", secret).update(`password-recovery:${dimension}:${value}`).digest("hex");
+    const result = await prisma.$queryRaw<{ requestCount: number }[]>`
+      INSERT INTO public_request_rate_limits ("keyHash", "windowStart", "requestCount", "updatedAt")
+      VALUES (${key}, ${now}, 1, ${now})
+      ON CONFLICT ("keyHash") DO UPDATE SET
+        "windowStart" = CASE WHEN public_request_rate_limits."windowStart" < ${cutoff}
+          THEN ${now} ELSE public_request_rate_limits."windowStart" END,
+        "requestCount" = CASE WHEN public_request_rate_limits."windowStart" < ${cutoff}
+          THEN 1 ELSE public_request_rate_limits."requestCount" + 1 END,
+        "updatedAt" = ${now}
+      WHERE public_request_rate_limits."windowStart" < ${cutoff}
+        OR public_request_rate_limits."requestCount" < ${limit}
+      RETURNING "requestCount"
+    `;
+    if (!result.length) throw new AccountError("Too many recovery requests. Try again in an hour.", 429);
+  }
+}
+
+export async function deliverPasswordRecovery(email: string, origin: string) {
+  const account = await prisma.user.findUnique({
+    where: { email }, select: { isActive: true, firebaseUid: true },
+  });
+  if (!account?.isActive || !account.firebaseUid) return;
+  const actionLink = await generateFirebasePasswordSetupLink(email, { url: new URL("/login", origin).href });
+  const escapedLink = actionLink.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+  const result = await sendEmail({
+    to: email,
+    subject: "Reset your PGSMS password",
+    text: `If you requested a password reset, use this link: ${actionLink}\nIf you did not request this, you can ignore this email.`,
+    html: `<p>If you requested a password reset, <a href="${escapedLink}">reset your PGSMS password</a>.</p><p>If you did not request this, you can ignore this email.</p>`,
+  });
+  // Do not include the recipient, action link or raw provider error in logs.
+  if (!result.success) console.warn("Account recovery email delivery was unsuccessful.");
+}

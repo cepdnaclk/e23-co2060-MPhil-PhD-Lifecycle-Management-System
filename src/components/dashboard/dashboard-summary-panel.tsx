@@ -102,7 +102,7 @@ function AttentionItemLink({ item }: { item: DashboardAttentionItem }) {
         </span>
       </span>
       <ArrowRight
-        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
+        className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary"
         aria-hidden="true"
       />
     </Link>
@@ -266,7 +266,7 @@ function QuickActionLink({ action }: { action: DashboardQuickAction }) {
         </span>
       </span>
       <ArrowRight
-        className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none"
+        className="h-4 w-4 shrink-0 text-primary"
         aria-hidden="true"
       />
     </Link>
@@ -384,11 +384,11 @@ export function DashboardSummaryPanel({ summary }: { summary: DashboardSummary }
           {primaryAction ? (
             <Link
               href={primaryAction.href}
-              className="group inline-flex w-fit items-center gap-3 rounded-full bg-primary-foreground px-5 py-3 text-sm font-semibold text-primary outline-none transition-transform duration-200 hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-[#f2b705] focus-visible:ring-offset-2 focus-visible:ring-offset-primary motion-reduce:transition-none dark:bg-primary dark:text-primary-foreground dark:focus-visible:ring-ring dark:focus-visible:ring-offset-feature"
+              className="inline-flex w-fit items-center gap-3 rounded-full bg-primary-foreground px-5 py-3 text-sm font-semibold text-primary outline-none transition-transform duration-200 [[data-motion=on]_&:hover]:scale-[1.02] focus-visible:ring-2 focus-visible:ring-[#f2b705] focus-visible:ring-offset-2 focus-visible:ring-offset-primary dark:bg-primary dark:text-primary-foreground dark:focus-visible:ring-ring dark:focus-visible:ring-offset-feature"
             >
               {"title" in primaryAction ? primaryAction.title : primaryAction.label}
               <ArrowRight
-                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none"
+                className="h-4 w-4"
                 aria-hidden="true"
               />
             </Link>

@@ -1,0 +1,77 @@
+.shell {
+  --dashboard-gutter: clamp(0.75rem, 2vw, 2rem);
+  --dashboard-rail-width: calc(var(--sidebar-width-icon) + 1.5rem);
+}
+
+body:has(.shell) {
+  min-width: 0;
+  overflow-x: visible;
+}
+
+html:has(.shell) {
+  --dashboard-header-height: 5rem;
+  scroll-padding-top: var(--dashboard-header-height);
+}
+
+.header {
+  --scroll-header-background: color-mix(in srgb, var(--background) 95%, transparent);
+  --scroll-header-filter: blur(24px);
+  position: sticky;
+  z-index: 50;
+  box-shadow: 0 8px 28px rgb(62 28 24 / 7%);
+}
+
+:global(.dark) .header {
+  --scroll-header-background: var(--surface-header);
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  width: min(100% - 2 * var(--dashboard-gutter), 90rem);
+  min-height: 4.5rem;
+  margin-inline: auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.5rem;
+}
+
+.iconControl {
+  --control-width: 2.5rem;
+}
+
+.content {
+  width: min(100%, 94rem);
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(1rem, 4svh, 2rem) var(--dashboard-gutter);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 48rem) {
+  .content {
+    padding-inline-start: calc(var(--dashboard-gutter) + var(--dashboard-rail-width));
+  }
+
+  .shell[data-sidebar-pinned] .content {
+    padding-inline-start: calc(var(--dashboard-gutter) + var(--sidebar-width) + 0.75rem);
+  }
+
+  .shell .rail {
+    --dashboard-rail-height: min(72dvh, 42rem, 100dvh - var(--dashboard-header-height) - 1rem);
+    top: max(calc(var(--dashboard-header-height) + 0.5rem), calc((100dvh - var(--dashboard-rail-height)) / 2));
+    bottom: auto;
+    height: var(--dashboard-rail-height);
+  }
+}
+
+@media (max-height: 24rem), (max-width: 32rem) {
+  html:has(.shell) {
+    scroll-padding-top: 0;
+  }
+
+  .header {
+    --scroll-header-travel: 0px;
+    position: relative;
+  }
+}

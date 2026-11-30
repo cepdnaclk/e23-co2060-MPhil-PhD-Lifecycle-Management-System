@@ -80,7 +80,7 @@ test.describe(
       test(`${role} overview and representative route meet the accessibility gate`, async ({
         page,
       }) => {
-        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
         await signInAs(page, externalAccounts!, role);
 
         expect(
@@ -94,9 +94,10 @@ test.describe(
         await expect(page).toHaveURL(REPRESENTATIVE_ROLE_ROUTES[role]);
         await expectAccessibleDashboard(page);
 
-        const profile = page.getByRole("button", { name: /open profile menu/i });
-        await profile.press("Enter");
-        await page.getByRole("menuitemcheckbox", { name: "Dark mode" }).press("Enter");
+        const toggle = page.getByRole("navigation", { name: "Dashboard header" })
+          .getByRole("button", { name: "Dark mode" });
+        await expect(toggle).toHaveAttribute("aria-pressed", "false");
+        await toggle.press("Space");
         await expect(page.locator("html")).toHaveClass(/\bdark\b/);
         await page.reload();
         await expect(page.locator("html")).toHaveClass(/\bdark\b/);

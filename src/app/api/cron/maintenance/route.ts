@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma/client";
 import { markOverdueProgressMilestones } from "@/lib/progress-reports/maintenance";
 import { processOutboxBatch } from "@/lib/outbox/service";
 import { cleanupExpiredUploadSessions } from "@/lib/uploads/sessions";
+import { cleanupAccountAvatars } from "@/lib/account/avatar-storage";
 
 export const runtime = "nodejs";
 
@@ -153,16 +154,18 @@ async function executeMaintenance(runKey: string, method: "GET" | "POST") {
   }
 
   try {
-    const [overdueProgressMilestones, uploadMaintenance, outboxDelivery] =
+    const [overdueProgressMilestones, uploadMaintenance, outboxDelivery, avatarCleanup] =
       await Promise.all([
         markOverdueProgressMilestones(),
         cleanupExpiredUploadSessions(),
         processOutboxBatch({ workerId: `maintenance:${run.id}` }),
+        cleanupAccountAvatars().catch(() => ({ retryRequired: true })),
       ]);
     const result = {
       overdueProgressMilestones,
       uploadMaintenance,
       outboxDelivery,
+      ...(avatarCleanup ? { avatarCleanup } : {}),
     };
 
     await prisma.maintenanceRun.update({

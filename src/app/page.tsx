@@ -10,14 +10,12 @@ import {
 } from "lucide-react";
 
 import { LandingBackRedirect } from "@/components/layout/landing-back-redirect";
+import { BackToTop } from "@/components/layout/back-to-top";
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
 import { HomeNavigation } from "@/components/layout/home-navigation";
-import { HomeScrollToTop } from "@/components/layout/home-scroll-to-top";
 import DotField from "@/components/ui/dot-field";
 import styles from "./home-page.module.css";
 import logoImage from "../../images/logo.png";
-import applicationImage from "../../images/screenshots/application.png";
-import dashboardImage from "../../images/screenshots/admin_dashboard.png";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -135,23 +133,11 @@ export default function HomePage() {
                 Programme details <ExternalLink aria-hidden="true" />
               </a>
             </div>
-
-            <figure className={`${styles.productFrame} ${styles.slideFromRight}`}>
-              <div className={styles.browserBar} aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <p>pgsms / application</p>
-              </div>
-              <Image
-                src={applicationImage}
-                alt="The PGSMS research programme application form"
-                sizes="(max-width: 900px) 92vw, 54vw"
-              />
-              <figcaption>
-                Begin with one guided application and a recoverable draft.
-              </figcaption>
-            </figure>
+            <div
+              className={`${styles.programmeIllustration} ${styles.slideFromRight}`}
+              role="img"
+              aria-label="Two researchers working together at a desk"
+            />
           </div>
         </section>
 
@@ -184,23 +170,6 @@ export default function HomePage() {
 
         <section id="student-journey" className={styles.studentJourneySection} tabIndex={-1}>
           <div className={styles.studentJourneyGrid}>
-            <figure className={`${styles.productFrame} ${styles.dashboardFrame} ${styles.slideFromLeft}`}>
-              <div className={styles.browserBar} aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <p>pgsms / student journey</p>
-              </div>
-              <Image
-                src={dashboardImage}
-                alt="PGSMS department dashboard showing postgraduate student management work"
-                sizes="(max-width: 900px) 92vw, 55vw"
-              />
-              <figcaption>
-                One shared view keeps every role aligned from admission to completion.
-              </figcaption>
-            </figure>
-
             <div className={`${styles.studentJourneyCopy} ${styles.slideFromRight}`}>
               <p className={styles.sectionKicker}>One connected student journey</p>
               <h2>Every milestone has a place.</h2>
@@ -213,6 +182,11 @@ export default function HomePage() {
                 ))}
               </ol>
             </div>
+            <div
+              className={`${styles.studentJourneyIllustration} ${styles.slideFromLeft}`}
+              role="img"
+              aria-label="Cutaway of a research building showing students discussing, building, and presenting their work"
+            />
           </div>
         </section>
 
@@ -289,7 +263,7 @@ export default function HomePage() {
 
         <div className={styles.footerBase}>
           <p>© 2026 University of Peradeniya. All rights reserved.</p>
-          <HomeScrollToTop />
+          <BackToTop className={styles.footerTopControl} />
         </div>
       </footer>
     </div>
