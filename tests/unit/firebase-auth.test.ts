@@ -41,7 +41,9 @@ describe("password email action links", () => {
 
     const link = new URL(await generateFirebasePasswordSetupLink("student@example.com", settings, purpose));
 
-    expect(generate).toHaveBeenCalledWith("student@example.com", settings);
+    expect(generate).toHaveBeenCalledWith("student@example.com", {
+      url: `https://pgsms.example/${purpose === "setup" ? "account-ready" : "password-reset-success"}`,
+    });
     expect(link.origin).toBe("https://pgsms.example");
     expect(link.pathname).toBe(pathname);
     expect(link.searchParams.get("mode")).toBe("resetPassword");

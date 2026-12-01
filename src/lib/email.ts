@@ -5,6 +5,9 @@ import {
 import nodemailer from "nodemailer";
 
 import { prisma } from "@/lib/prisma/client";
+import { normalizeWelcomePasswordLink, trustedAuthOrigin } from "@/lib/auth/email-actions";
+import { ACCOUNT_ROLE_LABELS } from "@/lib/account/model";
+import { isAppUserRole } from "@/types/auth";
 
 export type EmailTemplate = {
   subject: string;
@@ -107,6 +110,19 @@ function sanitizeEmailHeader(value: string) {
   return value.replace(/[\r\n]+/g, " ").trim();
 }
 
+function normalizeQueuedWelcomeEmail<T extends EmailMessage>(input: T): T {
+  const match = input.text.match(/^Set your password: (https?:\/\/\S+)\r?$/m);
+  if (!match) return input;
+  const original = match[1];
+  const destination = normalizeWelcomePasswordLink(original, process.env.APP_BASE_URL ?? "http://localhost:3000");
+  if (destination === original) return input;
+  return {
+    ...input,
+    text: input.text.replace(original, destination),
+    html: input.html.replaceAll(escapeHtml(original), escapeHtml(destination)),
+  };
+}
+
 let cachedTransporter:
   | ReturnType<typeof nodemailer.createTransport>
   | undefined;
@@ -190,7 +206,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     const transporter = getEmailTransporter();
     const fromAddress = process.env.SMTP_FROM ?? process.env.SMTP_USER ?? "";
     const safeInput = {
-      ...input,
+      ...normalizeQueuedWelcomeEmail(input),
       subject: sanitizeEmailHeader(input.subject),
     };
 
@@ -308,20 +324,27 @@ export function buildWelcomeAccountTemplate(input: {
   roleLabel: string;
   accountSetupUrl: string;
 }): EmailTemplate {
-  const accountSetupUrl = validateEmailLink(input.accountSetupUrl);
-  const subject = `Your ${input.roleLabel.toLowerCase()} account is ready`;
+  const accountSetupUrl = normalizeWelcomePasswordLink(
+    validateEmailLink(input.accountSetupUrl), process.env.APP_BASE_URL ?? "http://localhost:3000",
+  );
+  const recoveryUrl = new URL("/forgot-password", trustedAuthOrigin(process.env.APP_BASE_URL ?? accountSetupUrl)).href;
+  const roleKey = input.roleLabel.trim().toUpperCase();
+  const roleLabel = isAppUserRole(roleKey) ? ACCOUNT_ROLE_LABELS[roleKey] : input.roleLabel;
+  const subject = `Your ${roleLabel.toLowerCase()} account is ready`;
   const text = [
     `Dear ${input.recipientName},`,
     "",
-    `An account has been created for you in the Postgraduate Student Management System as a ${input.roleLabel}.`,
+    `An account has been created for you in the Postgraduate Student Management System. Your role is ${roleLabel}.`,
     `Set your password: ${accountSetupUrl}`,
-    "This one-time Firebase link expires automatically. If it has expired or was already used, request a new password-reset link.",
+    "After creating your password, continue to sign in with the email address that received this message.",
+    `This link can be used once and expires automatically. If it expires or has already been used, request a new password link: ${recoveryUrl}`,
   ].join("\n");
   const html = emailHtml`
     <p>Dear ${input.recipientName},</p>
-    <p>An account has been created for you in the Postgraduate Student Management System as a <strong>${input.roleLabel}</strong>.</p>
-    <p><a href="${accountSetupUrl}">Set your password and activate access</a></p>
-    <p>This one-time Firebase link expires automatically. If it has expired or was already used, request a new password-reset link.</p>
+    <p>An account has been created for you in the Postgraduate Student Management System. Your role is <strong>${roleLabel}</strong>.</p>
+    <p><a href="${accountSetupUrl}">Set your password</a></p>
+    <p>After creating your password, continue to sign in with the email address that received this message.</p>
+    <p>This link can be used once and expires automatically. If it expires or has already been used, <a href="${recoveryUrl}">request a new password link</a>.</p>
   `;
 
   return { subject, html, text };

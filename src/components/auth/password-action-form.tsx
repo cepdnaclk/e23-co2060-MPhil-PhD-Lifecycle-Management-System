@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { confirmPasswordReset, validatePassword, verifyPasswordResetCode } from "firebase/auth";
 import { CheckCircle2, LoaderCircle } from "lucide-react";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { WorkflowFeedback } from "@/components/ui/workflow-feedback";
 import { getFirebaseClientAuth } from "@/lib/firebase/client";
+import { AUTH_COMPLETION_PATHS } from "@/lib/auth/email-actions";
 
 type Purpose = "setup" | "reset";
 type LinkState = "checking" | "ready" | "invalid" | "unavailable" | "success";
@@ -65,6 +66,7 @@ function VerifiedPasswordForm({ purpose, actionCode, validMode }: {
   actionCode: string;
   validMode: boolean;
 }) {
+  const router = useRouter();
   const validLink = !!actionCode && validMode;
   const [state, setState] = useState<LinkState>(validLink ? "checking" : "invalid");
   const [email, setEmail] = useState("");
@@ -126,6 +128,7 @@ function VerifiedPasswordForm({ purpose, actionCode, validMode }: {
       setPassword("");
       setConfirmation("");
       setState("success");
+      router.replace(AUTH_COMPLETION_PATHS[purpose]);
     } catch (saveError) {
       if (isInvalidLink(saveError)) {
         setPassword("");
@@ -154,7 +157,7 @@ function VerifiedPasswordForm({ purpose, actionCode, validMode }: {
         <CheckCircle2 className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />
         <WorkflowFeedback success={purpose === "setup" ? "Your password is ready. You can now sign in to PGSMS." : "Your password has been reset. Sign in with your new password."} />
         <Button asChild className="h-11 w-full">
-          <Link href={purpose === "setup" ? "/login?reason=password-created" : "/login?reason=password-changed"}>Continue to sign in</Link>
+          <Link href={AUTH_COMPLETION_PATHS[purpose]}>Continue</Link>
         </Button>
       </div>
     );
@@ -203,6 +206,6 @@ function VerifiedPasswordForm({ purpose, actionCode, validMode }: {
 export function PasswordActionForm({ purpose }: { purpose: Purpose }) {
   const params = useSearchParams();
   const actionCode = params.get("oobCode") ?? "";
-  const validMode = params.get("mode") === "resetPassword";
+  const validMode = params.get("mode") === "resetPassword" && params.getAll("mode").length === 1 && params.getAll("oobCode").length === 1;
   return <VerifiedPasswordForm key={`${purpose}:${validMode}:${actionCode}`} purpose={purpose} actionCode={actionCode} validMode={validMode} />;
 }

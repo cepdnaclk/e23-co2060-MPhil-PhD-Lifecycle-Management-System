@@ -5,12 +5,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { verify, confirm, validate, getAuth, request, query } = vi.hoisted(() => ({
+const { verify, confirm, validate, getAuth, request, query, replace } = vi.hoisted(() => ({
   verify: vi.fn(), confirm: vi.fn(), validate: vi.fn(), getAuth: vi.fn(), request: vi.fn(),
   query: { value: "mode=resetPassword&oobCode=one-time-code" },
+  replace: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(query.value) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(query.value), useRouter: () => ({ replace }) }));
 vi.mock("firebase/auth", () => ({ verifyPasswordResetCode: verify, confirmPasswordReset: confirm, validatePassword: validate }));
 vi.mock("@/lib/firebase/client", () => ({ getFirebaseClientAuth: getAuth }));
 vi.mock("@/lib/account/client", () => ({ accountFetch: request }));
@@ -43,9 +44,10 @@ describe("emailed password actions", () => {
     expect(verify).toHaveBeenCalledWith({ name: "configured-project" }, "one-time-code");
     expect(screen.getByText("student@example.com")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: purpose === "setup" ? "Create password" : "Reset password" }));
-    expect(await screen.findByRole("link", { name: "Continue to sign in" })).toHaveAttribute(
-      "href", purpose === "setup" ? "/login?reason=password-created" : "/login?reason=password-changed",
+    expect(await screen.findByRole("link", { name: /^Continue$/ })).toHaveAttribute(
+      "href", purpose === "setup" ? "/account-ready" : "/password-reset-success",
     );
+    expect(replace).toHaveBeenCalledWith(purpose === "setup" ? "/account-ready" : "/password-reset-success");
     expect(confirm).toHaveBeenCalledExactlyOnceWith({ name: "configured-project" }, "one-time-code", "SecurePassword123!");
     expect(screen.queryByLabelText("Confirm password")).not.toBeInTheDocument();
   });
@@ -119,7 +121,7 @@ describe("emailed password actions", () => {
     rejectSave({ code: "auth/network-request-failed" });
     expect(await screen.findByRole("alert")).toHaveTextContent("internet connection");
     await user.click(screen.getByRole("button", { name: "Reset password" }));
-    expect(await screen.findByRole("link", { name: "Continue to sign in" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /^Continue$/ })).toBeInTheDocument();
   });
 });
 

@@ -28,6 +28,8 @@ for (const purpose of ["setup", "reset"] as const) {
     await page.getByLabel(purpose === "setup" ? "Password" : "New password", { exact: true }).fill("BrowserPassword123!");
     await page.getByLabel("Confirm password", { exact: true }).fill("BrowserPassword123!");
     await page.getByRole("button", { name: purpose === "setup" ? "Create password" : "Reset password", exact: true }).click();
+    await expect(page).toHaveURL(purpose === "setup" ? /\/account-ready$/ : /\/password-reset-success$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(purpose === "setup" ? "Your account is ready" : "Password changed");
     const signIn = page.getByRole("link", { name: "Continue to sign in" });
     await expect(signIn).toBeVisible();
     await signIn.click();
@@ -47,6 +49,40 @@ test("expired email links offer recovery and missing links never expose password
   await expect(page.getByRole("alert")).toContainText("missing");
   await expect(page.getByLabel("New password", { exact: true })).toHaveCount(0);
 });
+
+test("the shared email handler routes password actions locally and rejects unsupported actions", async ({ page }) => {
+  await mockPasswordActions(page);
+  await page.goto(`/auth/action?${new URLSearchParams({ mode: "resetPassword", oobCode: "browser-test-code", continueUrl: "https://untrusted.example/account-ready" })}`);
+  await expect(page).toHaveURL(/\/reset-password\?mode=resetPassword&oobCode=browser-test-code$/);
+  await expect(page.getByLabel("Confirm password")).toBeVisible();
+  await page.goto("/auth/action?mode=unsupported&oobCode=browser-test-code");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check your account link");
+  await expect(page.getByRole("alert")).toContainText("unsupported action");
+});
+
+for (const action of ["verifyEmail", "recoverEmail"] as const) {
+  test(`${action} has a dedicated confirmation and completion page`, async ({ page }) => {
+    let applied = 0;
+    await page.route("https://identitytoolkit.googleapis.com/**", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/v1/accounts:resetPassword") {
+        await route.fulfill({ json: { email: "student@example.com", requestType: action === "verifyEmail" ? "VERIFY_EMAIL" : "RECOVER_EMAIL" } });
+      } else if (path === "/v1/accounts:update") {
+        applied += 1;
+        await route.fulfill({ json: { email: "student@example.com" } });
+      } else await route.abort();
+    });
+    await page.goto(`/auth/action?mode=${action}&oobCode=browser-test-code&continueUrl=https://untrusted.example`);
+    const confirmation = page.getByRole("button", { name: action === "verifyEmail" ? "Verify email address" : "Restore email address", exact: true });
+    await expect(confirmation).toBeVisible();
+    expect(applied).toBe(0);
+    await confirmation.click();
+    await expect(page).toHaveURL(action === "verifyEmail" ? /\/email-verified$/ : /\/email-restored$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(action === "verifyEmail" ? "Email verified" : "Email address restored");
+    expect(applied).toBe(1);
+    await expect(page.getByRole("link", { name: "Continue to sign in" })).toHaveAttribute("href", "/login");
+  });
+}
 
 test("forgot-password navigation requests an email and displays a receipt", async ({ page }) => {
   await page.route("**/api/auth/recovery", async (route) => {
@@ -69,10 +105,11 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 256, height: 192 });
     await page.addInitScript((value) => localStorage.setItem("pgsms-theme", value), theme);
     await mockPasswordActions(page);
-    for (const path of ["/forgot-password", "/reset-password", "/set-password"]) {
-      await page.goto(path === "/forgot-password" ? path : `${path}?mode=resetPassword&oobCode=browser-test-code`);
+    for (const path of ["/forgot-password", "/reset-password", "/set-password", "/account-ready", "/password-reset-success", "/email-verified", "/email-restored", "/verify-email", "/recover-email", "/auth/action"]) {
+      const passwordForm = path === "/reset-password" || path === "/set-password";
+      await page.goto(passwordForm ? `${path}?mode=resetPassword&oobCode=browser-test-code` : path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      if (path !== "/forgot-password") {
+      if (passwordForm) {
         await expect(page.getByLabel("Confirm password")).toBeVisible();
         const reveal = page.getByRole("button", { name: path === "/set-password" ? "Show password" : "Show new password", exact: true });
         await reveal.scrollIntoViewIfNeeded();

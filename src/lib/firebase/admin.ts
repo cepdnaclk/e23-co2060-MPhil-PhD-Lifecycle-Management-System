@@ -13,6 +13,7 @@ import {
   SESSION_ABSOLUTE_MAX_AGE_MS,
   SESSION_ABSOLUTE_MAX_AGE_SECONDS,
 } from "@/lib/security/session";
+import { AUTH_COMPLETION_PATHS, buildAppPasswordActionLink, trustedAuthOrigin } from "@/lib/auth/email-actions";
 import { isAppUserRole, type AppUserRole } from "@/types/auth";
 
 const FIREBASE_ADMIN_APP_NAME = "pglms-firebase-admin";
@@ -102,29 +103,12 @@ export async function generateFirebasePasswordSetupLink(
   actionCodeSettings?: ActionCodeSettings,
   purpose: "setup" | "reset" = "setup",
 ): Promise<string> {
-  const baseUrl = new URL(actionCodeSettings?.url ?? process.env.APP_BASE_URL ?? "http://localhost:3000");
-  const local = process.env.NODE_ENV !== "production" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(baseUrl.hostname);
-  if (baseUrl.username || baseUrl.password ||
-      (baseUrl.protocol !== "https:" && !(local && baseUrl.protocol === "http:"))) {
-    throw new Error("Password action links require a trusted application URL.");
-  }
-
-  const providerLink = new URL(await getFirebaseAdminAuth().generatePasswordResetLink(
+  const origin = trustedAuthOrigin(actionCodeSettings?.url ?? process.env.APP_BASE_URL ?? "http://localhost:3000");
+  const providerLink = await getFirebaseAdminAuth().generatePasswordResetLink(
     email,
-    actionCodeSettings,
-  ));
-  const code = providerLink.searchParams.get("oobCode");
-  if (providerLink.searchParams.get("mode") !== "resetPassword" || !code) {
-    throw new Error("Unable to generate a password action link.");
-  }
-
-  // ActionCodeSettings.url is only the continuation URL. Send the actual
-  // one-time code to our handler so both email workflows use the branded pages.
-  const actionLink = new URL(purpose === "setup" ? "/set-password" : "/reset-password", baseUrl.origin);
-  actionLink.searchParams.set("mode", "resetPassword");
-  actionLink.searchParams.set("oobCode", code);
-  return actionLink.href;
+    { ...actionCodeSettings, url: new URL(AUTH_COMPLETION_PATHS[purpose], origin).href },
+  );
+  return buildAppPasswordActionLink(providerLink, origin, purpose);
 }
 
 export async function revokeFirebaseRefreshTokens(uid: string): Promise<void> {

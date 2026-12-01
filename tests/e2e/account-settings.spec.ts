@@ -227,7 +227,7 @@ test.describe("authenticated account settings", { tag: "@external" }, () => {
 
     await page.getByLabel("Current password", { exact: true }).fill(account.password);
     await page.getByRole("button", { name: "Change password", exact: true }).click();
-    await expect(page).toHaveURL(/\/login\?reason=password-changed$/);
+    await expect(page).toHaveURL(/\/password-reset-success$/);
     await signInAs(page, { ...accounts!, [role]: { ...account, password: replacement } }, role);
     expect((await readAccount(page)).identity.role).toBe(role);
   });
