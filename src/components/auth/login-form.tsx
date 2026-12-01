@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Loader } from "@/components/ui/loader";
@@ -18,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { PasswordRecovery } from "@/components/auth/password-recovery";
 
 function mapFirebaseErrorMessage(error: unknown): string {
   if (
@@ -261,7 +261,16 @@ export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecover
         {searchParams?.get("reason") === "password-changed" && (
           <p className="mt-3 text-sm text-muted-foreground" role="status">Password changed. Sign in with your new password.</p>
         )}
-        {passwordRecoveryEnabled && <div className="mt-2"><PasswordRecovery initialEmail={email} /></div>}
+        {searchParams?.get("reason") === "password-created" && (
+          <p className="mt-3 text-sm text-muted-foreground" role="status">Your password is ready. Sign in to access your account.</p>
+        )}
+        {passwordRecoveryEnabled && (
+          <div className="mt-2">
+            <Button asChild variant="link" className="h-auto px-0 py-2">
+              <Link href="/forgot-password">Forgot password?</Link>
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

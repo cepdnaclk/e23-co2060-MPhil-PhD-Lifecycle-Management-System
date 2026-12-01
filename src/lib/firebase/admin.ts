@@ -100,11 +100,31 @@ export async function deleteFirebaseAuthUser(uid: string): Promise<void> {
 export async function generateFirebasePasswordSetupLink(
   email: string,
   actionCodeSettings?: ActionCodeSettings,
+  purpose: "setup" | "reset" = "setup",
 ): Promise<string> {
-  return getFirebaseAdminAuth().generatePasswordResetLink(
+  const baseUrl = new URL(actionCodeSettings?.url ?? process.env.APP_BASE_URL ?? "http://localhost:3000");
+  const local = process.env.NODE_ENV !== "production" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(baseUrl.hostname);
+  if (baseUrl.username || baseUrl.password ||
+      (baseUrl.protocol !== "https:" && !(local && baseUrl.protocol === "http:"))) {
+    throw new Error("Password action links require a trusted application URL.");
+  }
+
+  const providerLink = new URL(await getFirebaseAdminAuth().generatePasswordResetLink(
     email,
     actionCodeSettings,
-  );
+  ));
+  const code = providerLink.searchParams.get("oobCode");
+  if (providerLink.searchParams.get("mode") !== "resetPassword" || !code) {
+    throw new Error("Unable to generate a password action link.");
+  }
+
+  // ActionCodeSettings.url is only the continuation URL. Send the actual
+  // one-time code to our handler so both email workflows use the branded pages.
+  const actionLink = new URL(purpose === "setup" ? "/set-password" : "/reset-password", baseUrl.origin);
+  actionLink.searchParams.set("mode", "resetPassword");
+  actionLink.searchParams.set("oobCode", code);
+  return actionLink.href;
 }
 
 export async function revokeFirebaseRefreshTokens(uid: string): Promise<void> {
