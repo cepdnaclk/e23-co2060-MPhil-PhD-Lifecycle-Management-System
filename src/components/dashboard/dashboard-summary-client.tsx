@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { RefreshCw } from "lucide-react";
 
@@ -8,6 +9,7 @@ import {
   DashboardSummaryPanel,
 } from "@/components/dashboard/dashboard-summary-panel";
 import { Button } from "@/components/ui/button";
+import { getPageGreetingFormat } from "@/lib/dashboard/workspace-greeting";
 import type { DashboardRole, DashboardSummary } from "@/types/dashboard";
 
 async function fetchDashboardSummary(url: string): Promise<DashboardSummary> {
@@ -29,10 +31,17 @@ async function fetchDashboardSummary(url: string): Promise<DashboardSummary> {
 export function DashboardSummaryClient({
   role,
   initialSummary,
+  displayName,
 }: {
   role: DashboardRole;
   initialSummary: DashboardSummary;
+  displayName?: string;
 }) {
+  const [greetingFormat, setGreetingFormat] = useState(0);
+  useEffect(() => {
+    setGreetingFormat(getPageGreetingFormat());
+  }, []);
+
   const { data, error, mutate, isLoading } = useSWR(
     `/api/dashboard/${role}/summary`,
     fetchDashboardSummary,
@@ -72,5 +81,11 @@ export function DashboardSummaryClient({
     return <DashboardSkeletonGrid />;
   }
 
-  return <DashboardSummaryPanel summary={data ?? initialSummary} />;
+  return (
+    <DashboardSummaryPanel
+      summary={data ?? initialSummary}
+      displayName={displayName}
+      greetingFormat={greetingFormat}
+    />
+  );
 }

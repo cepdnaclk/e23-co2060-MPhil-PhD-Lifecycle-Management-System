@@ -1,0 +1,39 @@
+.adminBanner {
+  container-type: inline-size;
+}
+
+.adminIllustration {
+  display: none;
+}
+
+@container (min-width: 60rem) {
+  .adminContent {
+    padding-inline-end: min(30cqw, 23rem);
+  }
+
+  .adminIllustration {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: -0.75rem;
+    display: block;
+    width: min(34cqw, 24rem);
+    aspect-ratio: 940 / 690;
+    pointer-events: none;
+    transform: translateY(-50%);
+    background: url("/Dashboards/Admin/Overview/light-solid.svg") center / contain no-repeat;
+  }
+
+  :global(.dark) .adminIllustration {
+    background-image: url("/Dashboards/Admin/Overview/dark-solid.svg");
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html[data-motion="on"]) .adminIllustration {
+      background-image: url("/Dashboards/Admin/Overview/light-animated.svg?v=ca790740");
+    }
+
+    :global(.dark[data-motion="on"]) .adminIllustration {
+      background-image: url("/Dashboards/Admin/Overview/dark-animated.svg?v=3f03613a");
+    }
+  }
+}
