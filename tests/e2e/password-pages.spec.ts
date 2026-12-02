@@ -41,12 +41,12 @@ for (const purpose of ["setup", "reset"] as const) {
 test("expired email links offer recovery and missing links never expose password inputs", async ({ page }) => {
   await mockPasswordActions(page, true);
   await page.goto("/set-password?mode=resetPassword&oobCode=browser-test-code");
-  await expect(page.getByRole("alert")).toContainText("expired");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("expired");
   await page.getByRole("link", { name: "Request a new password link" }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Forgot your password?");
   await page.goto("/reset-password");
-  await expect(page.getByRole("alert")).toContainText("missing");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("missing");
   await expect(page.getByLabel("New password", { exact: true })).toHaveCount(0);
 });
 
@@ -54,10 +54,10 @@ test("the shared email handler routes password actions locally and rejects unsup
   await mockPasswordActions(page);
   await page.goto(`/auth/action?${new URLSearchParams({ mode: "resetPassword", oobCode: "browser-test-code", continueUrl: "https://untrusted.example/account-ready" })}`);
   await expect(page).toHaveURL(/\/reset-password\?mode=resetPassword&oobCode=browser-test-code$/);
-  await expect(page.getByLabel("Confirm password")).toBeVisible();
+  await expect(page.getByLabel("Confirm password", { exact: true })).toBeVisible();
   await page.goto("/auth/action?mode=unsupported&oobCode=browser-test-code");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check your account link");
-  await expect(page.getByRole("alert")).toContainText("unsupported action");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("unsupported action");
 });
 
 for (const action of ["verifyEmail", "recoverEmail"] as const) {
@@ -110,7 +110,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.goto(passwordForm ? `${path}?mode=resetPassword&oobCode=browser-test-code` : path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       if (passwordForm) {
-        await expect(page.getByLabel("Confirm password")).toBeVisible();
+        await expect(page.getByLabel("Confirm password", { exact: true })).toBeVisible();
         const reveal = page.getByRole("button", { name: path === "/set-password" ? "Show password" : "Show new password", exact: true });
         await reveal.scrollIntoViewIfNeeded();
         await expect(reveal).toBeInViewport({ ratio: 1 });
