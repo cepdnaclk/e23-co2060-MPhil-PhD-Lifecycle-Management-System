@@ -4,6 +4,7 @@ import { MaintenanceRunStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 import { createServerErrorResponse } from "@/lib/http/errors";
+import { MAINTENANCE_JOB_NAME } from "@/lib/monitoring/operations-contract";
 import { deleteExpiredTraffic } from "@/lib/monitoring/traffic-store";
 import { prisma } from "@/lib/prisma/client";
 import { markOverdueProgressMilestones } from "@/lib/progress-reports/maintenance";
@@ -13,7 +14,6 @@ import { cleanupAccountAvatars } from "@/lib/account/avatar-storage";
 
 export const runtime = "nodejs";
 
-const JOB_NAME = "department-maintenance";
 const ROUTE_PATH = "/api/cron/maintenance";
 const MAX_SIGNATURE_AGE_SECONDS = 5 * 60;
 const MINIMUM_CRON_SECRET_BYTES = 32;
@@ -136,7 +136,7 @@ async function executeMaintenance(runKey: string, method: "GET" | "POST") {
   try {
     run = await prisma.maintenanceRun.create({
       data: {
-        jobName: JOB_NAME,
+        jobName: MAINTENANCE_JOB_NAME,
         runKey,
         status: MaintenanceRunStatus.RUNNING,
       },
