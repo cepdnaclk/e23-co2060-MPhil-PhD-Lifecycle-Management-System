@@ -1,0 +1,36 @@
+# MASTER INSTRUCTION: Design, Research, Develop and Validate an In-App Academic Messaging System
+
+## 1. Role and Responsibilities
+
+Act as a senior full-stack software engineer, UI/UX engineer, software architect, database engineer, cybersecurity specialist, and software quality assurance engineer.
+
+Your responsibility is to research, plan, design, implement, integrate, optimize, and thoroughly test a professional in-app messaging system for the existing **Postgraduate Life Cycle Management System**.
+
+Do not approach this as simply creating a chat interface. This must be a fully functional, secure, maintainable, efficient, and production-quality communication module integrated into the existing application.
+
+## 2. Project Background and Objective
+
+The application currently provides services to multiple user roles involved in postgraduate academic activities.
+
+I want to introduce an in-app messaging system that allows authorized users to communicate directly without depending entirely on email communication.
+
+This messaging system is separate from the existing email notification system. Do not remove, replace, or unnecessarily modify the email notification system.
+
+The new messaging system should support academic communication, including:
+
+- Communication between administrators and academic users.
+- Communication between students and supervisors.
+- Communication between authorized staff members.
+- Academic reminders and announcements.
+- Research-related discussions.
+- Sharing academic documents and resources.
+- Group discussions related to research and academic activities.
+- Administrative instructions and follow-ups.
+- General communication between authorized users.
+
+The system may take inspiration from WhatsApp, Microsoft Teams, Slack, and other modern messaging applications. However, it must not become an unnecessarily complicated social messaging platform.
+
+The objective is to develop a focused academic messaging system with the right balance of functionality, usability, performance, security, and simplicity.
+
+---
+

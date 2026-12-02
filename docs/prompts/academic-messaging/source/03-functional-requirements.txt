@@ -1,0 +1,298 @@
+# PHASE 3 — FUNCTIONAL REQUIREMENTS
+
+## 7. Direct Messaging
+
+Implement communication between authorized individual users.
+
+Required capabilities include:
+
+- Start a new conversation.
+- Search for eligible users by name and appropriate profile information.
+- Open an existing conversation instead of creating duplicate conversations.
+- Send and receive text messages.
+- Display messages in real time.
+- Retrieve previous conversation history.
+- Reply to specific messages.
+- Edit previously sent messages according to defined permissions.
+- Delete or unsend messages according to defined policies.
+- Copy message text.
+- React to messages using emojis.
+- Forward messages where permitted.
+- Share documents, images, and supported attachments.
+- Send voice messages.
+- Display message timestamps.
+- Display delivery and read states.
+- Retry failed messages.
+- Preserve unsent text drafts when appropriate.
+- Search within a conversation.
+
+All communication must respect the application's authorization rules.
+
+## 8. Group Messaging
+
+Allow authorized users to create group conversations for academic and administrative purposes.
+
+Examples include research groups, supervision groups, academic committees, postgraduate batches, and administrative teams.
+
+Required capabilities:
+
+- Create a group.
+- Specify a group name.
+- Add an optional group description.
+- Add or change a group image.
+- Select eligible group members.
+- Search group members.
+- Add members.
+- Remove members.
+- Leave a group.
+- Display group member information.
+- Assign group management permissions.
+- Update group information.
+- Send text and supported attachments.
+- Reply to messages.
+- React to messages.
+- Mention group members if justified.
+- Display relevant group activity messages.
+- Mute group notifications.
+- Archive group conversations.
+- Search group messages.
+
+Define clear group membership and ownership rules.
+
+Explicitly determine:
+
+- Who can create groups.
+- Who can add or remove members.
+- Who can change group information.
+- Whether newly added members can view previous messages.
+- What happens when a member leaves.
+- What happens when a group owner leaves.
+- What happens when a user's academic relationship changes.
+
+Group permissions must be enforced by the backend, not only through the interface.
+
+## 9. User Discovery and Communication Permissions
+
+Do not automatically assume that every user should be able to communicate with every other user.
+
+Investigate the existing user roles and academic relationships.
+
+Create a role-to-role communication permission matrix that determines:
+
+- Who can discover whom.
+- Who can initiate conversations.
+- Who can send messages.
+- Who can create groups.
+- Who can add members to groups.
+- Who can share attachments.
+- Who can send announcements, if applicable.
+
+For example, investigate whether students should be able to contact unrelated supervisors or whether communication should be limited to established academic relationships.
+
+Do not introduce arbitrary restrictions without examining the application requirements.
+
+Apply permission checks consistently to user discovery, conversations, message access, attachments, group membership, and APIs.
+
+## 10. Message Lifecycle and Status Indicators
+
+Develop a reliable message lifecycle.
+
+Distinguish between:
+
+- Draft.
+- Sending.
+- Sent.
+- Delivered, if delivery can actually be verified.
+- Read.
+- Failed.
+- Edited.
+- Deleted or unsent.
+
+Research the most appropriate visual representation for these states.
+
+Consider:
+
+- Clock or loading indicator for pending messages.
+- Check mark for successfully sent messages.
+- Double check marks for confirmed delivery.
+- A distinguishable read indicator.
+- Error icon and retry action for failed messages.
+- An unobtrusive edited label.
+- A deleted message placeholder where appropriate.
+
+Do not rely exclusively on colour to communicate status.
+
+Never display a successful delivery or read state unless the underlying system can verify it.
+
+Handle message ordering, duplicate messages, retries, temporary connectivity failures, and concurrent updates correctly.
+
+## 11. Message Reactions
+
+Implement lightweight emoji reactions.
+
+Users should be able to:
+
+- React to a message.
+- Select a reaction.
+- Change their reaction.
+- Remove their reaction.
+- View reaction counts.
+- Identify who reacted where appropriate.
+
+Use a compact reaction design that does not overcrowd the conversation.
+
+Research whether a quick-reaction toolbar combined with an emoji selector is suitable.
+
+Keep reactions simple and appropriate for professional academic communication.
+
+## 12. Replies, Forwarding, Editing and Deletion
+
+Implement contextual message actions.
+
+### Replies
+
+- Display a compact preview of the original message.
+- Include the original sender's name where appropriate.
+- Allow navigation to the original message.
+- Handle deleted or unavailable original messages gracefully.
+
+### Forwarding
+
+- Allow forwarding to authorized conversations.
+- Clearly indicate forwarded content.
+- Revalidate access permissions for forwarded attachments.
+- Prevent forwarding from exposing restricted academic information.
+
+### Editing
+
+- Allow users to edit their own messages according to policy.
+- Display an edited indicator.
+- Prevent unauthorized modification.
+
+### Deletion and unsending
+
+Determine suitable policies for:
+
+- Deleting a message only from the current user's view.
+- Unsending a message for all participants.
+- Time limits for editing or unsending, if required.
+- Institutional record retention.
+- Deleted message placeholders.
+
+Do not introduce destructive actions without appropriate confirmation and permission checks.
+
+## 13. Documents, Images and Attachments
+
+Support academic file sharing.
+
+Investigate appropriate support for:
+
+- PDF documents.
+- Word documents.
+- Excel spreadsheets.
+- PowerPoint presentations.
+- Images.
+- Plain text files.
+- Other academically relevant formats.
+
+Each attachment should provide appropriate information, including:
+
+- File name.
+- File type.
+- File size.
+- Upload progress.
+- Preview, where supported.
+- Download action.
+- Upload failure and retry state.
+
+Users should be able to preview attachments before sending them and cancel pending uploads.
+
+Support drag-and-drop uploads and clipboard image pasting where practical.
+
+Define and enforce:
+
+- Maximum file size.
+- Supported file types.
+- Maximum attachment count.
+- File validation.
+- Storage permissions.
+- Secure file access.
+- Upload and download authorization.
+- Malware detection or a clearly documented safe handling strategy.
+- File retention and cleanup policies.
+
+Do not expose private attachments through permanently accessible public URLs.
+
+## 14. Voice Messages
+
+Implement voice messages if supported by the audited technical infrastructure.
+
+The voice recording interface should support:
+
+- Start recording.
+- Display recording duration.
+- Stop recording.
+- Cancel recording.
+- Preview recorded audio.
+- Send recorded audio.
+- Play and pause received voice messages.
+- Seek through audio.
+- Display playback duration and progress.
+
+Consider a waveform visualization if it can be implemented efficiently.
+
+Handle microphone permissions, unsupported browsers, recording failures, interrupted recordings, and upload failures gracefully.
+
+Do not implement live voice or video calling as part of the basic messaging system.
+
+## 15. Conversation Management
+
+Provide appropriate conversation management features.
+
+Investigate and implement justified functionality such as:
+
+- Pinning important conversations.
+- Unpinning conversations.
+- Muting conversations.
+- Unmuting conversations.
+- Archiving conversations.
+- Restoring archived conversations.
+- Marking conversations as unread.
+- Marking conversations as read.
+- Viewing conversation information.
+- Searching conversations.
+- Viewing shared files and media.
+
+Ensure that personal conversation preferences affect only the relevant user unless explicitly designed otherwise.
+
+## 16. Search Functionality
+
+Implement efficient search facilities.
+
+### User search
+
+Search eligible users when creating direct conversations or groups.
+
+### Conversation search
+
+Search existing conversations by participant name, group name, and other appropriate information.
+
+### Message search
+
+Search message content within authorized conversations.
+
+Where justified, support searching or filtering by:
+
+- Sender.
+- Date.
+- Documents.
+- Images.
+- Voice messages.
+- Shared links.
+
+Search results should allow users to navigate directly to the relevant message.
+
+Search must never reveal content or users outside the current user's permissions.
+
+---
+

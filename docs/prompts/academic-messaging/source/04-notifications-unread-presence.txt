@@ -1,0 +1,85 @@
+# PHASE 4 — NOTIFICATIONS, UNREAD MESSAGES AND PRESENCE
+
+## 17. Unread Message Management
+
+Develop a consistent unread message management system across the application.
+
+Unread states must be accurate, persistent, and synchronized across supported devices and browser tabs.
+
+Implement unread indicators at appropriate levels.
+
+### Application navigation
+
+The main messaging navigation item should display an unread indicator when new messages are available.
+
+Research whether to use:
+
+- A small notification dot.
+- A numerical badge.
+- A capped numerical badge such as 99+.
+- A combination of these patterns in different navigation states.
+
+### Conversation list
+
+Conversations containing unread messages should be distinguishable through:
+
+- Increased font weight.
+- A numerical unread message badge.
+- An appropriate preview style.
+- A subtle background difference where justified.
+
+### Conversation window
+
+When opening a conversation containing unread messages:
+
+- Display an unread message separator.
+- Navigate appropriately to the unread section.
+- Avoid incorrectly marking messages as read before the user has meaningfully viewed them.
+- Update unread counters when the read condition is satisfied.
+
+Define exactly what each counter represents and maintain consistency across the application.
+
+Do not rely solely on red colouring to communicate unread states.
+
+## 18. In-App Message Notifications
+
+Integrate message notifications with the existing application notification infrastructure where appropriate.
+
+Support:
+
+- Incoming direct message notifications.
+- Incoming group message notifications.
+- Group membership updates.
+- Mentions, if implemented.
+- Notification click navigation to the relevant conversation.
+- Notification muting.
+- Appropriate notification preferences.
+
+Investigate whether message notification sounds are beneficial and allow users to disable them.
+
+Avoid duplicate notifications when the user is already actively viewing the relevant conversation.
+
+Respect privacy when displaying message previews outside the conversation window.
+
+Do not automatically send an email for every chat message. Email communication and in-app messaging must remain separate facilities unless an explicit notification policy requires integration.
+
+## 19. Online Status, Last Seen and Typing Indicators
+
+Investigate the suitability of:
+
+- Online status.
+- Offline status.
+- Last active time.
+- Typing indicators.
+- Recording indicators.
+
+Implement only what provides sufficient academic or usability value.
+
+Presence information must accurately represent the available data.
+
+Do not display an online indicator merely because an account exists or has a valid authentication session.
+
+Consider privacy controls and ensure these features do not cause excessive database operations or network activity.
+
+---
+

@@ -338,13 +338,15 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
 
   return (
     <section aria-labelledby="conversation-heading" className="min-w-0 rounded-xl border bg-card text-card-foreground">
-      <header className="flex min-w-0 flex-wrap items-center gap-2 border-b p-3 sm:p-4">
+      <header className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-b p-3 sm:flex sm:items-center sm:p-4">
         <Button type="button" variant="ghost" size="icon" onClick={onBack} aria-label="Back to inbox" className="shrink-0 lg:hidden"><ArrowLeft aria-hidden="true" /></Button>
         <div className="min-w-0 flex-1">
           <h2 ref={heading} tabIndex={-1} id="conversation-heading" className="break-words text-lg font-semibold outline-none">{unavailable ? "Messages" : conversationName(identity)}</h2>
           {!unavailable && group && <p className="text-xs text-muted-foreground">{groupLabels[group.scope]}</p>}
         </div>
-        {!unavailable && group && <GroupSettings group={group} id={id} viewerId={viewerId} handleError={handleError} onLeave={onBack} filesEnabled={filesEnabled} />}
+        {!unavailable && group && <div className="col-start-2 sm:contents">
+          <GroupSettings group={group} id={id} viewerId={viewerId} handleError={handleError} onLeave={onBack} filesEnabled={filesEnabled} />
+        </div>}
       </header>
       {!unavailable && <>
         <details className="mx-4 mt-3 rounded-md border p-2">

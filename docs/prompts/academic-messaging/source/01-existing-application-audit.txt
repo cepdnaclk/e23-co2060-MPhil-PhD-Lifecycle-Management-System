@@ -1,0 +1,81 @@
+# PHASE 1 — EXISTING APPLICATION AUDIT
+
+## 3. Understand the Existing Project
+
+Before implementing anything, thoroughly investigate the existing application.
+
+Do not make assumptions about the architecture, available roles, permissions, database structure, or existing functionality.
+
+Examine the following:
+
+### Application architecture
+
+- Frontend framework and libraries.
+- Backend architecture.
+- API structure.
+- Database structure.
+- Authentication and authorization mechanisms.
+- Real-time communication capabilities.
+- Existing file storage facilities.
+- User session management.
+- Environment configuration.
+- Existing application routes.
+- Shared components and utilities.
+- Current testing infrastructure.
+
+### User management
+
+Identify:
+
+- Every existing user role.
+- User profiles and profile pictures.
+- User identifiers.
+- Active, inactive, suspended, and deleted accounts.
+- Academic relationships between users.
+- Existing role-based permissions.
+- Departmental and institutional boundaries.
+- How users are currently discovered and selected.
+
+### Existing communication infrastructure
+
+Investigate:
+
+- Email notification system.
+- In-app notification system.
+- Existing notification indicators and counters.
+- Notification preferences.
+- Existing announcement functionality.
+- Existing document-sharing functionality.
+- Existing user activity and presence mechanisms.
+
+Identify which facilities can be safely reused rather than duplicated.
+
+### Existing visual design system
+
+Thoroughly investigate the current:
+
+- Light and dark mode branding.
+- Colour palette and design tokens.
+- Typography hierarchy.
+- Font families, sizes, and weights.
+- Spacing system.
+- Border radii.
+- Shadows.
+- Icons.
+- Buttons and input fields.
+- Cards and containers.
+- Dropdown menus.
+- Dialogs and modals.
+- Tooltips.
+- Badges and indicators.
+- Loading states.
+- Empty states.
+- Error states.
+- Responsive layouts.
+- Animations and transitions.
+- Accessibility conventions.
+
+The messaging system must feel like a natural extension of the application, not like an externally imported chat template.
+
+---
+

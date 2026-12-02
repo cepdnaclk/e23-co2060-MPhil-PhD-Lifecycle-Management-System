@@ -226,6 +226,9 @@ describeWithDatabase("direct messaging with PostgreSQL", () => {
       expect((await update(receiver, { action: "hide" })).status).toBe(204);
       expect((await readMessage(request(path, receiver), contextForMessage)).status).toBe(404);
       expect((await readMessage(request(path, sender), contextForMessage)).status).toBe(200);
+      await prisma.directMessage.delete({ where: { conversationId_sequence: { conversationId: id, sequence: first.sequence } } });
+      const afterDeletion = await data<MessagePage>(await history(request(`/${id}`, receiver), context(id)));
+      expect(afterDeletion.messages).toEqual([expect.objectContaining({ sequence: replied.sequence, reply: null })]);
     } finally { controller.abort(); watcher.close(); }
   });
 

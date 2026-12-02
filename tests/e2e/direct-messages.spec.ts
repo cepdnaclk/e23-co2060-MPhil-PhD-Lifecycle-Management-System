@@ -151,10 +151,15 @@ test.describe("private messaging", { tag: "@external" }, () => {
       await expect(examiner.page.locator("html")).toHaveClass(/\bdark\b/);
       await examiner.page.screenshot({ path: testInfo.outputPath("committee-dark.png"), animations: "disabled" });
       await theme.press("Space");
+      for (const width of [1600, 1280, 1024, 853, 731, 640]) {
+        await examiner.page.setViewportSize({ width, height: 800 });
+        await expect(examiner.page.getByRole("heading", { name: groupName })).toBeVisible();
+        expect(await examiner.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      }
       await examiner.page.setViewportSize({ width: 320, height: 740 });
       await expect(examiner.page.getByRole("button", { name: "Back to inbox" })).toBeVisible();
       expect(await examiner.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await examiner.page.screenshot({ path: testInfo.outputPath("committee-compact.png"), animations: "disabled" });
+      await examiner.page.screenshot({ path: testInfo.outputPath("committee-compact.png"), animations: "disabled", fullPage: true });
       await admin.page.bringToFront();
       await admin.page.getByRole("button", { name: "Group info" }).click();
       const details = admin.page.getByRole("dialog", { name: groupName });
