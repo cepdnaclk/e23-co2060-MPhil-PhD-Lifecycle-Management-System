@@ -47,7 +47,7 @@ export async function readAccountJson(request: Request, limit = 4096) {
   }
 }
 
-export async function readBoundedBody(request: Request, limit: number) {
+export async function readBoundedBody(request: Pick<Request, "body" | "headers">, limit: number) {
   const reader = request.body?.getReader();
   if (!reader) throw new AccountError("The request body is required.", 400);
   if (Number(request.headers.get("content-length")) > limit) {

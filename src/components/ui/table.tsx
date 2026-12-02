@@ -5,10 +5,30 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const containerRef = React.useRef<HTMLDivElement>(null)
+  const [canScroll, setCanScroll] = React.useState(false)
+
+  React.useEffect(() => {
+    const container = containerRef.current
+    const table = container?.querySelector("table")
+    if (!container || !table || typeof ResizeObserver === "undefined") return
+
+    const update = () => setCanScroll(container.clientWidth > 0 && table.scrollWidth > container.clientWidth)
+    const observer = new ResizeObserver(update)
+    observer.observe(container)
+    observer.observe(table)
+    update()
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <div
+      ref={containerRef}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="relative w-full min-w-0 max-w-full overflow-x-auto focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      role={canScroll ? "region" : undefined}
+      aria-label={canScroll ? props["aria-label"] ?? "Scrollable table" : undefined}
+      tabIndex={canScroll ? 0 : undefined}
     >
       <table
         data-slot="table"

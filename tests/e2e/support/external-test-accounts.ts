@@ -118,6 +118,23 @@ export async function signInAs(
 
   await page.goto("/login");
 
+  const emulatorOrigin = process.env.PGLMS_E2E_AUTH_EMULATOR_ORIGIN;
+  if (emulatorOrigin) {
+    const origin = new URL(page.url());
+    const emulator = new URL(emulatorOrigin);
+    if ([origin, emulator].some((url) => url.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(url.hostname))) {
+      throw new Error("Emulator sign-in requires a loopback application and Auth Emulator.");
+    }
+    const tokenEndpoint = new URL("/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=local-test", emulator);
+    const response = await page.request.post(tokenEndpoint.href, { data: { ...account, returnSecureToken: true } });
+    if (!response.ok()) throw new Error(`Synthetic Firebase sign-in failed with ${response.status()}.`);
+    const { idToken } = await response.json() as { idToken: string };
+    const session = await page.request.post("/api/auth/session", { headers: { origin: origin.origin }, data: { idToken } });
+    if (!session.ok()) throw new Error(`Synthetic app session creation failed with ${session.status()}.`);
+    await page.goto(expectedPath);
+    return;
+  }
+
   const form = page.getByTestId("login-form");
   await expect(form).toHaveAttribute("data-hydrated", "true");
   await expect(page.getByTestId("login-submit")).toBeEnabled();

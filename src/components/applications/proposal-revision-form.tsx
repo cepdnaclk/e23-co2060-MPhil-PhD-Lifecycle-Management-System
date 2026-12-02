@@ -110,7 +110,7 @@ export function ProposalRevisionForm({
 
   return (
     <Card className="mx-auto max-w-2xl overflow-hidden border-border/90">
-      <CardHeader className="space-y-0 border-b border-border p-6 sm:p-8">
+      <CardHeader className="space-y-0 border-b border-border p-4 sm:p-8">
         <p className="text-sm font-semibold text-primary">Postgraduate application</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl">
           Revise application proposal
@@ -120,7 +120,7 @@ export function ProposalRevisionForm({
           cannot be reused.
         </CardDescription>
       </CardHeader>
-      <CardContent className="p-6 sm:p-8">
+      <CardContent className="p-4 [overflow-wrap:anywhere] sm:p-8">
         {message && (
           <div
             className={`mb-6 flex items-start gap-3 rounded-lg border p-4 text-sm ${
@@ -200,6 +200,7 @@ export function ProposalRevisionForm({
               <Button
                 type="submit"
                 size="lg"
+                className="h-auto min-h-11 whitespace-normal px-4 sm:px-8"
                 disabled={
                   isSubmitting ||
                   files.length === 0 ||

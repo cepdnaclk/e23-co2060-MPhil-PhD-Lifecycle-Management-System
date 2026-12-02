@@ -301,8 +301,8 @@ export function EthicsApprovalPanel() {
   const latestApproval = overview?.latestApproval ?? null;
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
-      <div className="flex items-center justify-between space-y-2 mb-8">
+    <div className="space-y-4">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Ethics Approval</h2>
           <p className="text-muted-foreground mt-2">
@@ -332,7 +332,7 @@ export function EthicsApprovalPanel() {
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-[1.1fr_0.9fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <Card>
           <CardHeader>
             <CardTitle>Ethics Declaration</CardTitle>
@@ -431,7 +431,7 @@ export function EthicsApprovalPanel() {
                   <Button
                     type="submit"
                     disabled={isLoading || isSubmitting || isUploading}
-                    className="w-full"
+                    className="h-auto min-h-10 w-full whitespace-normal"
                   >
                     {isSubmitting
                       ? "Submitting..."
@@ -446,7 +446,7 @@ export function EthicsApprovalPanel() {
         </Card>
 
         <Card className="h-fit">
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
             <div className="space-y-1">
               <CardTitle>Ethics History</CardTitle>
               <CardDescription>
@@ -475,14 +475,14 @@ export function EthicsApprovalPanel() {
               <div className="space-y-4">
                 {overview.approvals.map((approval) => (
                   <div key={approval.id} className="rounded-md border p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Submitted {formatDateLabel(approval.createdAt)}
                         </p>
                         <h4 className="mt-1 font-semibold">{approval.title}</h4>
                       </div>
-                      <Badge variant="secondary" className="shrink-0">
+                      <Badge variant="secondary" className="max-w-full">
                         {approval.workflowStage.replaceAll("_", " ")}
                       </Badge>
                     </div>
@@ -496,13 +496,13 @@ export function EthicsApprovalPanel() {
                       {approval.documents.map((document) => (
                         <div
                           key={document.id}
-                          className="flex flex-col gap-2 rounded-md border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between dark:bg-surface-inset"
+                          className="flex flex-wrap items-start justify-between gap-3 rounded-md border bg-muted/30 p-3 dark:bg-surface-inset"
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">
+                            <p className="text-sm font-medium">
                               {document.fileName}
                             </p>
-                            <p className="break-all text-xs text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {document.storagePath}
                             </p>
                           </div>

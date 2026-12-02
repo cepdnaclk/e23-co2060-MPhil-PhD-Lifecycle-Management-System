@@ -57,7 +57,25 @@ body:has(.shell) {
 
 html:has(.shell) {
   --dashboard-header-height: 5rem;
+  --dashboard-help-clearance: calc(5.25rem + env(safe-area-inset-bottom));
   scroll-padding-top: var(--dashboard-header-height);
+  scroll-padding-bottom: var(--dashboard-help-clearance);
+}
+
+html:has(.shell [data-help-controls][data-development]) {
+  --dashboard-help-clearance: calc(8.25rem + env(safe-area-inset-bottom));
+}
+
+@media (max-height: 15rem) and (max-width: 27rem) {
+  html:has(.shell) {
+    --dashboard-help-clearance: calc(8.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 55rem) {
+  .shell :global([data-simple-site-footer]) {
+    padding-block-end: var(--dashboard-help-clearance);
+  }
 }
 
 .header {

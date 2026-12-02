@@ -1,6 +1,7 @@
 import { ProgramType, StudyMode, UserRole } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { readProgressGroupFilterParams } from "@/lib/progress/department-table-filters";
 import {
   DepartmentProgressTableError,
   exportDepartmentProgressTable,
@@ -13,7 +14,7 @@ export const GET = withAuth(async (request: NextRequest, context) => {
   const filters = {
     programType: query.get("programType") ?? ProgramType.MPHIL,
     studyMode: query.get("studyMode") ?? StudyMode.FULL_TIME,
-    query: query.get("query") || undefined,
+    ...readProgressGroupFilterParams(query),
     page: query.get("page") ?? 1,
     limit: query.get("limit") ?? 25,
   };

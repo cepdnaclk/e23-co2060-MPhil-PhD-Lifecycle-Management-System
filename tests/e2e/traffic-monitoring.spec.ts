@@ -44,15 +44,22 @@ test.describe("administrator traffic dashboard", { tag: "@external" }, () => {
         { start: "2026-12-02T11:55:00Z", counts: null },
       ],
     };
+    let enabled = false;
     let fail = false;
     await page.route(`**${apiPath}?*`, async (route) => {
       const query = new URL(route.request().url()).searchParams;
+      if (!enabled) {
+        await route.fulfill({ json: { state: "disabled" } });
+        return;
+      }
       if (fail) {
         await route.fulfill({ status: 503, json: { error: "Synthetic outage." } });
         return;
       }
       await route.fulfill({
-        json: query.get("range") === "6h" ? { ...fixture, totals: null } : fixture,
+        json: query.get("range") === "6h"
+          ? { ...fixture, totals: null, series: fixture.series.map(({ start }) => ({ start, counts: null })) }
+          : fixture,
       });
     });
 
@@ -61,7 +68,18 @@ test.describe("administrator traffic dashboard", { tag: "@external" }, () => {
     await expect(page).toHaveURL(new RegExp(`${pagePath}$`));
     await page.keyboard.press("Escape");
     await expect(page.getByRole("heading", { name: "Traffic Monitoring" })).toBeVisible();
+
+    await expect(page.getByText("Sample data", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Chart p95 duration" }).click();
+    const bars = page.getByRole("group", { name: "p95 duration by interval" }).getByRole("button");
+    await bars.first().click();
+    await page.keyboard.press("ArrowRight");
+    await expect(bars.nth(1)).toHaveAttribute("aria-pressed", "true");
+
+    enabled = true;
+    await page.getByRole("button", { name: "Check collector" }).click();
     await expect(page.getByText("Stale observations")).toBeVisible();
+    await expect(page.getByText("Sample data", { exact: true })).toHaveCount(0);
     await page.getByText("View interval data").click();
     await expect(page.getByRole("table", { name: "Traffic by interval" })).toBeVisible();
     await expect(page.getByText("No observations", { exact: true })).toBeVisible();

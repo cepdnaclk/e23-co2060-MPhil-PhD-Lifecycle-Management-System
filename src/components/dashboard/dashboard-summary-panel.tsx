@@ -349,6 +349,25 @@ export function DashboardSkeletonGrid() {
   );
 }
 
+function AdminOverviewArtwork({ scene }: { scene: "report" | "archive" }) {
+  const isReport = scene === "report";
+
+  return (
+    <div
+      aria-hidden="true"
+      className={isReport ? styles.reportFrame : styles.archiveFrame}
+    >
+      <div className={isReport ? styles.reportArtwork : styles.archiveArtwork}>
+        <div className={styles.artCanvas}>
+          <div className={styles.artBody} />
+          <div className={styles.artAccents} />
+          {!isReport && <div className={styles.archiveBookmark} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function DashboardSummaryPanel({
   summary,
   displayName,
@@ -359,6 +378,7 @@ export function DashboardSummaryPanel({
   greetingFormat?: number;
 }) {
   const isAdmin = summary.role === "admin";
+  const showArchiveArtwork = isAdmin && summary.cards.length % 2 === 1;
   const primaryAction: DashboardAttentionItem | DashboardQuickAction | undefined =
     summary.attentionItems.length > 0
       ? summary.attentionItems[0]
@@ -428,7 +448,14 @@ export function DashboardSummaryPanel({
                 : "xl:grid-cols-[minmax(0,1.3fr)_minmax(20rem,0.7fr)]",
             )}
           >
-            <AttentionPanel items={summary.attentionItems} />
+            {isAdmin ? (
+              <div className="flex min-w-0 flex-col self-stretch">
+                <AttentionPanel items={summary.attentionItems} />
+                <AdminOverviewArtwork scene="report" />
+              </div>
+            ) : (
+              <AttentionPanel items={summary.attentionItems} />
+            )}
             {summary.journey ? (
               <JourneyPanel journey={summary.journey} />
             ) : (
@@ -452,10 +479,20 @@ export function DashboardSummaryPanel({
                 Supporting figures from your current PGSMS records.
               </p>
             </div>
-            <div className="grid gap-px overflow-hidden rounded-2xl border bg-border dark:bg-card sm:grid-cols-2 xl:grid-cols-4">
+            <div
+              className={cn(
+                "grid gap-px rounded-2xl border bg-border dark:bg-card sm:grid-cols-2 xl:grid-cols-4",
+                showArchiveArtwork ? styles.archiveGrid : "overflow-hidden",
+              )}
+            >
               {summary.cards.map((card) => (
                 <DashboardKpi key={card.id} card={card} />
               ))}
+              {showArchiveArtwork && (
+                <div className="relative hidden min-w-0 bg-card dark:outline dark:outline-1 dark:outline-border sm:block">
+                  <AdminOverviewArtwork scene="archive" />
+                </div>
+              )}
             </div>
           </section>
         </>

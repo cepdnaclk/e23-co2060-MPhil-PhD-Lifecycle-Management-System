@@ -17,6 +17,10 @@ function redactServerEvent(event: ErrorEvent): ErrorEvent {
     delete event.request.cookies;
   }
 
+  if (event.request?.url?.match(/\/api\/(?:messages|help\/assistant)(?:[/?#]|$)/)) {
+    delete event.request.data;
+  }
+
   return event;
 }
 

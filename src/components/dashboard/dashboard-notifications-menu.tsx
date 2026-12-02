@@ -14,7 +14,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
 import { readAppearanceMarker } from "@/lib/account/appearance";
 import { messageFetch, useMessagePolling } from "@/lib/messages/client";
@@ -169,9 +168,9 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
           </Button>
         )}
       </SheetTrigger>
-      <SheetContent className="flex w-full flex-col sm:max-w-md">
-        <SheetHeader className="flex flex-row items-center justify-between border-b pb-4">
-          <div className="space-y-1">
+      <SheetContent className="flex w-full flex-col gap-3 overflow-y-auto overscroll-contain p-4 pt-10 [overflow-wrap:anywhere] sm:max-w-md sm:px-6">
+        <SheetHeader className="flex shrink-0 flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b pb-4 text-left">
+          <div className="min-w-0 space-y-1">
             <SheetTitle>Notifications</SheetTitle>
             <SheetDescription>Recent alerts and workflow updates</SheetDescription>
           </div>
@@ -199,7 +198,7 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
             ))}
           </div>
         ) : notifications.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center text-center">
+          <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
             <Bell className="h-10 w-10 text-muted-foreground opacity-20" />
             <p className="mt-4 text-sm font-medium">No notifications yet</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -207,7 +206,7 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
             </p>
           </div>
         ) : (
-          <ScrollArea className="mt-4 h-full pr-4">
+          <div className="mt-2">
             <div className="flex flex-col gap-3">
               {notifications.map((notification) => (
                 <Card
@@ -220,14 +219,14 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
                     {!notification.isRead && (
                       <span className="mt-1.5 flex h-2 w-2 shrink-0 rounded-full bg-primary" />
                     )}
-                    <div className="flex-1 space-y-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <p className="text-sm font-medium leading-none">
                         {notification.title}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {notification.message}
                       </p>
-                      <div className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-muted-foreground">
                         <Badge variant="secondary" className="font-normal">
                           {getEventLabel(notification.event)}
                         </Badge>
@@ -238,7 +237,7 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
                 </Card>
               ))}
             </div>
-          </ScrollArea>
+          </div>
         )}
       </SheetContent>
     </Sheet>

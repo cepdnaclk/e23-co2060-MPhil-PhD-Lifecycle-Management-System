@@ -220,7 +220,7 @@ export function ApplicationReviewPanel({ applicationId }: { applicationId: strin
 
       <WorkflowFeedback error={error} success={message} completedAt={completedAt} />
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold tracking-tight">Review Application</h2>
         <Button variant="outline" asChild>
           <Link href="/dashboard/admin/applications">
@@ -244,7 +244,7 @@ export function ApplicationReviewPanel({ applicationId }: { applicationId: strin
           </div>
         </CardHeader>
         <CardContent>
-          <div className="mt-6 grid gap-10 lg:grid-cols-2">
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2 lg:gap-10">
             <div className="space-y-8">
               <div>
                 <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Research Area</h3>
@@ -269,7 +269,7 @@ export function ApplicationReviewPanel({ applicationId }: { applicationId: strin
                     <Label htmlFor="proposal-reviewer" className="sr-only">Proposal reviewer</Label>
                     <select
                       id="proposal-reviewer"
-                      className="h-10 flex-1 rounded-md border bg-background px-3 text-sm"
+                      className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
                       value={selectedReviewerId}
                       onChange={(event) => setSelectedReviewerId(event.target.value)}
                     >
@@ -308,12 +308,12 @@ export function ApplicationReviewPanel({ applicationId }: { applicationId: strin
                 ) : (
                   <div className="divide-y">
                     {application.documents.map((doc) => (
-                      <div key={doc.id} className="flex items-center justify-between p-4">
-                        <div className="flex items-center space-x-4 overflow-hidden">
+                      <div key={doc.id} className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
+                        <div className="flex min-w-0 items-start gap-2">
                           <svg className="h-6 w-6 shrink-0 text-muted-foreground" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                           </svg>
-                          <span className="truncate font-medium text-sm" title={doc.fileName}>
+                          <span className="min-w-0 text-sm font-medium">
                             {doc.fileName}
                           </span>
                         </div>
@@ -335,6 +335,7 @@ export function ApplicationReviewPanel({ applicationId }: { applicationId: strin
         <CardFooter className="flex flex-col-reverse justify-end gap-4 border-t pt-6 sm:flex-row">
           {application.status === "SUBMITTED" && application.departmentDecision === "PENDING" && (
             <Button
+              className="h-auto min-h-10 whitespace-normal"
               onClick={() =>
                 setShowConfirmModal({ show: true, type: "UNDER_REVIEW" })
               }

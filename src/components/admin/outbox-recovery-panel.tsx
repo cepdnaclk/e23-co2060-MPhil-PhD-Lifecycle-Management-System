@@ -51,8 +51,12 @@ const FILTERS = [
   "DEAD_LETTER",
 ] as const;
 
-export function OutboxRecoveryPanel() {
-  const [status, setStatus] = useState<(typeof FILTERS)[number]>("ALL");
+export function OutboxRecoveryPanel({
+  initialStatus = "ALL",
+}: {
+  initialStatus?: (typeof FILTERS)[number];
+}) {
+  const [status, setStatus] = useState(initialStatus);
   const [messages, setMessages] = useState<OutboxItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [retryingId, setRetryingId] = useState<string | null>(null);

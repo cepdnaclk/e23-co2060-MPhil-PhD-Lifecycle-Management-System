@@ -91,4 +91,17 @@ describe("environment validation", () => {
       "CRON_SECRET must be at least 32 characters.",
     );
   });
+
+  it("requires complete server configuration only if the help provider is enabled", () => {
+    const enabled = { ...publicEnvironment, PGSMS_HELP_AI_PROVIDER: "openai" };
+    expect(validateEnvironment(enabled).errors).toEqual([
+      expect.stringContaining("PGSMS_HELP_AI_API_KEY"),
+      expect.stringContaining("PUBLIC_RATE_LIMIT_SECRET"),
+      expect.stringContaining("PGSMS_HELP_AI_MODEL"),
+    ]);
+    expect(validateEnvironment({
+      ...enabled, PGSMS_HELP_AI_API_KEY: "ci-help-key", PGSMS_HELP_AI_MODEL: "ci-model",
+      PUBLIC_RATE_LIMIT_SECRET: hostedEnvironment.PUBLIC_RATE_LIMIT_SECRET,
+    }).errors).toEqual([]);
+  });
 });

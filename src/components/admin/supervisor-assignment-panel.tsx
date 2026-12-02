@@ -217,7 +217,7 @@ export function SupervisorAssignmentPanel() {
         </div>
       )}
 
-      <div className="grid gap-10 lg:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-3 lg:gap-10">
         <div className="space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
@@ -295,7 +295,7 @@ export function SupervisorAssignmentPanel() {
 
         {/* Assignment Form */}
         <div className="space-y-6">
-          <Card className="sticky top-10">
+          <Card className="top-24 lg:[@media(min-height:36rem)]:sticky">
             <CardHeader>
               <CardTitle>
                 {selectedStudent

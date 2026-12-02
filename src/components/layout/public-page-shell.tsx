@@ -7,14 +7,16 @@ export function PublicPageShell({
   children,
   primaryHref,
   primaryLabel,
+  showHelpLink,
 }: {
   children: ReactNode;
   primaryHref: string;
   primaryLabel: string;
+  showHelpLink?: boolean;
 }) {
   return (
     <div className="flex min-h-svh flex-col bg-background">
-      <PublicPageNavigation primaryHref={primaryHref} primaryLabel={primaryLabel} />
+      <PublicPageNavigation primaryHref={primaryHref} primaryLabel={primaryLabel} showHelpLink={showHelpLink} />
       {children}
       <SimpleSiteFooter className="mt-auto" />
     </div>

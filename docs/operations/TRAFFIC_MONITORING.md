@@ -2,6 +2,14 @@
 
 Open **Traffic Monitoring** from the administrator dashboard or visit `/dashboard/admin/monitoring`. The page and `GET /api/admin/monitoring/traffic` require the `ADMINISTRATOR` role. The API serves private, non-cacheable responses. Filters accept `range=1h|6h|24h` and `group=all|APPLICATIONS|AUTHENTICATION|DASHBOARD|LIFECYCLE`. The default is one hour across all covered routes.
 
+Choose a metric card to switch the main chart. Select an interval to see its requests, 5xx rate, p95 duration and HTTP 429 count together. The chart supports arrow keys, Home and End, and the interval table exposes the same values. A disabled collector opens a labeled sample view, which uses a fixed fictional period and the same filters. With collection enabled, use **View sample data** and **Back to live** to switch modes.
+
+## Operations tools
+
+- **Run system check** reads PostgreSQL on demand, shows the collector configuration and whether its table exists, and reports the latest daily maintenance run and recoverable notification counts. The reported database duration is for the storage check query. The result reflects the time of the check.
+- **Export live CSV** downloads the current route group and range, including UTC interval and read timestamps. Missing values appear as blank fields. The 5xx rate is a ratio. The p95 limit and overflow flag preserve the chart's latency bucket semantics. The export is available when the live view has observations.
+- **Notification Recovery** opens the existing queue where administrators can requeue failed or dead-letter deliveries. The status counts from the system check open the matching queue filters. **Notification Log** opens delivery history.
+
 ## Coverage
 
 | Route group | Methods and handlers measured |

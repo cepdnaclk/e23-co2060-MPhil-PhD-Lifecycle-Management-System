@@ -155,7 +155,7 @@ export function SupervisorStudentsPanel({
   });
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+    <div className="space-y-4">
       <div className="flex items-center justify-between space-y-2 mb-8">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Student Roster</h2>
@@ -165,16 +165,16 @@ export function SupervisorStudentsPanel({
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[1fr_1fr_auto]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <div className="space-y-2">
-          <Label>Program Type</Label>
+          <Label htmlFor="roster-programme">Program Type</Label>
           <Select
             value={programFilter}
             onValueChange={(value) =>
               setProgramFilter(value as typeof programFilter)
             }
           >
-            <SelectTrigger>
+            <SelectTrigger id="roster-programme">
               <SelectValue placeholder="All programmes" />
             </SelectTrigger>
             <SelectContent>
@@ -186,14 +186,14 @@ export function SupervisorStudentsPanel({
         </div>
 
         <div className="space-y-2">
-          <Label>Registration Status</Label>
+          <Label htmlFor="roster-registration">Registration Status</Label>
           <Select
             value={registrationFilter}
             onValueChange={(value) =>
               setRegistrationFilter(value as typeof registrationFilter)
             }
           >
-            <SelectTrigger>
+            <SelectTrigger id="roster-registration">
               <SelectValue placeholder="All registrations" />
             </SelectTrigger>
             <SelectContent>
@@ -223,7 +223,7 @@ export function SupervisorStudentsPanel({
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table aria-label="Assigned students">
             <TableHeader>
               <TableRow>
                 <TableHead className="px-6">Researcher</TableHead>
@@ -281,7 +281,7 @@ export function SupervisorStudentsPanel({
                           </div>
                           <div className="flex flex-col">
                             <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Latest Proposal</span>
-                            <span className="max-w-[200px] truncate text-sm font-medium">
+                            <span className="max-w-[20ch] whitespace-normal text-sm font-medium">
                               {entry.latestProposal ? entry.latestProposal.title : "No proposal submitted"}
                             </span>
                           </div>

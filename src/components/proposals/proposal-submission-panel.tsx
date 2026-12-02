@@ -320,8 +320,8 @@ export function ProposalSubmissionPanel() {
   const proposal = overview?.proposal ?? null;
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
-      <div className="flex items-center justify-between space-y-2 mb-8">
+    <div className="space-y-4">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Proposals</h2>
           <p className="text-muted-foreground mt-2">
@@ -347,9 +347,9 @@ export function ProposalSubmissionPanel() {
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-[1.1fr_0.9fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
             <div className="space-y-1">
               <CardTitle>
                 {proposal ? "Revise Proposal" : "New Submission"}
@@ -446,7 +446,7 @@ export function ProposalSubmissionPanel() {
         </Card>
 
         <Card className="h-fit">
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
             <div className="space-y-1">
               <CardTitle>History</CardTitle>
               <CardDescription>
@@ -478,12 +478,12 @@ export function ProposalSubmissionPanel() {
                     key={doc.id}
                     className="rounded-md border p-4 space-y-3"
                   >
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Version {doc.version}
                         </p>
-                        <h4 className="mt-1 font-semibold truncate">
+                        <h4 className="mt-1 font-semibold">
                           {doc.fileName}
                         </h4>
                       </div>
@@ -491,7 +491,7 @@ export function ProposalSubmissionPanel() {
                         {doc.isCurrentVersion ? "Latest" : "Archived"}
                       </Badge>
                     </div>
-                    <p className="text-xs text-muted-foreground break-all">
+                    <p className="text-xs text-muted-foreground">
                       {doc.storagePath}
                     </p>
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">

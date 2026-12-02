@@ -246,13 +246,13 @@ export function UserManagementPanel() {
             Review and update access for students, supervisors, examiners, and staff.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor="user-role-filter" className="sr-only">Filter users by role</Label>
           <Select
             value={selectedRole}
             onValueChange={(value) => setSelectedRole(value as AdminManagedRole)}
           >
-            <SelectTrigger id="user-role-filter" className="w-[180px]">
+            <SelectTrigger id="user-role-filter" className="w-44 max-w-full">
               <SelectValue placeholder="Select role" />
             </SelectTrigger>
             <SelectContent>
@@ -360,7 +360,7 @@ export function UserManagementPanel() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateUser} className="space-y-6 py-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
                 <Input
@@ -382,7 +382,7 @@ export function UserManagementPanel() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="create-user-role">System Role</Label>
                 <Select

@@ -229,6 +229,7 @@ export default function HomePage() {
             <a href="https://www.ce.pdn.ac.lk/courses/postgraduate/">Research areas</a>
             <Link href="/apply">Apply online</Link>
             <Link href="/login">Staff and student sign in</Link>
+            <Link href="/help">Help Center</Link>
           </div>
 
           <div className={styles.footerColumn}>
@@ -244,7 +245,7 @@ export default function HomePage() {
             </a>
           </div>
 
-          <address className={styles.footerContact}>
+          <address id="contact" className={styles.footerContact}>
             <h2>Contact</h2>
             <p>
               <MapPin aria-hidden="true" />

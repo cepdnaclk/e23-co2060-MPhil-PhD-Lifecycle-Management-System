@@ -98,7 +98,7 @@ export function SupervisorStudentProfile({
 
   if (isLoading) {
     return (
-      <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+      <div className="space-y-4">
         <div className="text-muted-foreground text-sm">Loading student profile...</div>
       </div>
     );
@@ -106,7 +106,7 @@ export function SupervisorStudentProfile({
 
   if (errorMessage || !student) {
     return (
-      <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+      <div className="space-y-4">
         <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {errorMessage ?? "Student profile could not be loaded."}
         </div>
@@ -115,7 +115,7 @@ export function SupervisorStudentProfile({
   }
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+    <div className="space-y-4">
       <div className="flex items-center justify-between space-y-2 mb-8">
         <div className="space-y-1">
           <Link
@@ -133,7 +133,7 @@ export function SupervisorStudentProfile({
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
@@ -166,11 +166,11 @@ export function SupervisorStudentProfile({
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7 mt-4">
-        <Card className="col-span-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <Card className="min-w-0 lg:col-span-3">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
+              <FileText className="h-5 w-5 shrink-0" />
               Research Proposals
             </CardTitle>
             <CardDescription>
@@ -178,16 +178,16 @@ export function SupervisorStudentProfile({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button asChild className="w-full">
+            <Button asChild className="h-auto min-h-10 w-full whitespace-normal text-center">
               <Link href="/dashboard/supervisor/applications">View Proposal Work</Link>
             </Button>
           </CardContent>
         </Card>
 
-        <Card className="col-span-4">
+        <Card className="min-w-0 lg:col-span-4">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5" />
+              <BookOpen className="h-5 w-5 shrink-0" />
               Progress Reports
             </CardTitle>
             <CardDescription>
@@ -195,7 +195,7 @@ export function SupervisorStudentProfile({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button asChild className="w-full">
+            <Button asChild className="h-auto min-h-10 w-full whitespace-normal text-center">
               <Link href="/dashboard/supervisor/progress-reports">Open Progress Reports</Link>
             </Button>
           </CardContent>
