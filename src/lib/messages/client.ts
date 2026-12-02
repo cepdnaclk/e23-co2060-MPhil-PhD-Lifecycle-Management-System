@@ -43,13 +43,16 @@ export function useMessagingChanges(viewerId: string, onSessionEnd: () => void) 
       controller = request;
       try {
         while (!request.signal.aborted) {
-          const query = cursor === undefined ? "" : `?after=${cursor}&wait=1`;
+          const initial = cursor === undefined;
+          const query = initial ? "" : `?after=${cursor}&wait=1`;
           const page = await messageFetch<ChangePage>(`/changes${query}`, viewerId, { signal: request.signal });
           if (request.signal.aborted) return;
           cursor = page.revision;
           failures = 0;
           if (page.reset || page.changes.length) {
-            window.dispatchEvent(new CustomEvent(MESSAGES_CHANGE_EVENT, { detail: page }));
+            if (!initial || page.changes.length) {
+              window.dispatchEvent(new CustomEvent(MESSAGES_CHANGE_EVENT, { detail: page }));
+            }
             window.dispatchEvent(new Event(MESSAGES_REFRESH_EVENT));
           }
         }

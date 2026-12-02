@@ -124,7 +124,7 @@ export function DashboardHelpControls() {
             <CircleHelp aria-hidden="true" size={22} />
           </Link>
         </TooltipTrigger>
-        <TooltipContent side="top">Help</TooltipContent>
+        <TooltipContent side="right">Help</TooltipContent>
       </Tooltip>
       <Dialog open={open} onOpenChange={changeOpen}>
         <Tooltip>
@@ -135,7 +135,7 @@ export function DashboardHelpControls() {
               </button>
             </DialogTrigger>
           </TooltipTrigger>
-          <TooltipContent side="top">AI Assistant</TooltipContent>
+          <TooltipContent side="right">AI Assistant</TooltipContent>
         </Tooltip>
         <DialogContent className={styles.dialog}>
           <DialogHeader>

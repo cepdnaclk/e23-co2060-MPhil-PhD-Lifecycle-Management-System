@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const GET = messageRoute(async (request, { auth }) => {
   const params = request.nextUrl.searchParams;
   const scope = groupScopeInput.parse(params.get("scope"));
-  const name = recipientSearch.parse(params.get("name"));
+  const query = params.get("name");
+  const name = query === null ? undefined : recipientSearch.parse(query);
   const id = params.get("conversationId");
   return NextResponse.json({ recipients: await findGroupCandidates(auth, scope, name, id === null ? undefined : conversationId(id)) });
 });

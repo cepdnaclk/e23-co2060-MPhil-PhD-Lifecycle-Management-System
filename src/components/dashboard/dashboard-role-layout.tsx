@@ -261,16 +261,15 @@ export function DashboardRoleLayout({
       </Sidebar>
       <DashboardSidebarScrim pinned={sidebarPinned} />
       <DashboardHelpControls key={role} />
-      <a
+      {!isActive(MESSAGE_PAGE_PATH) && <a
         href={MESSAGE_PAGE_PATH}
-        aria-current={isActive(MESSAGE_PAGE_PATH) ? "page" : undefined}
         title="Messages"
         className={styles.messagesControl}
       >
         <MessageSquare aria-hidden="true" size={22} />
         <span className="sr-only">Messages</span>
         <DashboardMessagesBadge />
-      </a>
+      </a>}
       <SidebarInset
         id="dashboard-content"
         tabIndex={-1}

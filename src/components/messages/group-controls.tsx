@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { ChevronRight, UsersRound, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -10,6 +11,7 @@ import { messageFetch, MESSAGES_REFRESH_EVENT } from "@/lib/messages/client";
 import type { ConversationSummary, GroupDetails, GroupScope, MessageGroup, MessageRecipient } from "@/lib/messages/contract";
 import type { AppUserRole } from "@/types/auth";
 import { fileUrl, uploadMessageFile } from "./attachments";
+import { PeoplePicker } from "./people-picker";
 
 export const groupLabels: Record<GroupScope, string> = {
   SUPERVISION: "Supervision",
@@ -35,117 +37,82 @@ function Fields({ value, onChange }: { value: GroupFields; onChange: (value: Gro
   );
 }
 
-function Candidates({ viewerId, handleError, scope, conversationId, excluded, onPick, disabled }: Controls & {
-  scope: GroupScope; conversationId?: string; excluded?: string[]; onPick: (recipient: MessageRecipient) => void; disabled: boolean;
-}) {
-  const field = useId();
-  const [name, setName] = useState("");
-  const [results, setResults] = useState<MessageRecipient[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function find() {
-    if (name.trim().length < 3 || busy || disabled) return;
-    const query = new URLSearchParams({ scope, name: name.trim() });
-    if (conversationId) query.set("conversationId", conversationId);
-    setBusy(true);
-    setError("");
-    try {
-      const { recipients } = await messageFetch<{ recipients: MessageRecipient[] }>(`/groups?${query}`, viewerId);
-      setResults(recipients);
-    } catch (caught) {
-      setError(handleError(caught, "Could not find eligible members."));
-    } finally {
-      setBusy(false);
-    }
-  }
-  const available = results?.filter((recipient) => !excluded?.includes(recipient.id));
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={field} className="text-sm font-medium">Find eligible members</label>
-      <div className="flex gap-2">
-        <Input id={field} type="search" autoComplete="off" maxLength={80} placeholder="Start of display name" value={name}
-          disabled={busy || disabled}
-          onChange={(event) => { setName(event.target.value); setResults(null); }}
-          onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void find(); } }} />
-        <Button type="button" variant="outline" disabled={busy || disabled || name.trim().length < 3} onClick={() => void find()}>Search</Button>
-      </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {busy && <p role="status" className="text-sm text-muted-foreground">Searching…</p>}
-      {available?.length === 0 && <p role="status" className="text-sm text-muted-foreground">No eligible members found.</p>}
-      {available && available.length > 0 && <ul className="max-h-48 divide-y overflow-auto rounded-md border">
-        {available.map((recipient) => <li key={recipient.id}>
-          <Button type="button" variant="ghost" className="h-auto w-full justify-start whitespace-normal text-left" disabled={disabled} onClick={() => onPick(recipient)}>
-            Add {recipient.displayName}
-          </Button>
-        </li>)}
-      </ul>}
-    </div>
-  );
+
+export function canCreateChatGroup(role: AppUserRole) {
+  return role === "SUPERVISOR" || role === "ADMINISTRATOR" || role === "HOD";
 }
 
-export function NewGroup({ viewerRole, viewerId, handleError, onCreate }: Controls & {
-  viewerRole: AppUserRole; onCreate: (conversation: ConversationSummary) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  if (viewerRole !== "SUPERVISOR" && viewerRole !== "ADMINISTRATOR" && viewerRole !== "HOD") return null;
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm" variant="outline">New group</Button></DialogTrigger>
-      <DialogContent>
-        <DialogHeader><DialogTitle>New group</DialogTitle><DialogDescription>Choose the group type and invite eligible members.</DialogDescription></DialogHeader>
-        {open && <CreateGroupForm viewerRole={viewerRole} viewerId={viewerId} handleError={handleError} onCreate={(conversation) => { setOpen(false); onCreate(conversation); }} />}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function CreateGroupForm({ viewerRole, viewerId, handleError, onCreate }: Controls & {
-  viewerRole: AppUserRole; onCreate: (conversation: ConversationSummary) => void;
+export function CreateGroupForm({ viewerRole, viewerId, handleError, onCreate, onBack, onSubmitting }: Controls & {
+  viewerRole: AppUserRole; onCreate: (conversation: ConversationSummary) => void; onBack: () => void; onSubmitting: (busy: boolean) => void;
 }) {
   const [scope, setScope] = useState<GroupScope>(viewerRole === "SUPERVISOR" ? "SUPERVISION" : "COMMITTEE");
   const [fields, setFields] = useState<GroupFields>({ name: "", description: "" });
   const [members, setMembers] = useState<MessageRecipient[]>([]);
+  const [details, setDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const toggleMember = (member: MessageRecipient) => setMembers((current) => current.some(({ id }) => id === member.id)
+    ? current.filter(({ id }) => id !== member.id) : [...current, member]);
+
   async function create(event: FormEvent) {
     event.preventDefault();
     if (busy || !fields.name.trim() || !members.length) return;
     setBusy(true);
+    onSubmitting(true);
     setError("");
     try {
       const conversation = await messageFetch<ConversationSummary>("/groups", viewerId, {
         method: "POST", body: JSON.stringify({ ...fields, scope, memberIds: members.map(({ id }) => id) }),
       });
-      window.dispatchEvent(new Event(MESSAGES_REFRESH_EVENT));
       onCreate(conversation);
     } catch (caught) {
       setError(handleError(caught, "Could not create the group."));
     } finally {
       setBusy(false);
+      onSubmitting(false);
     }
   }
+
+  if (!details) return (
+    <div className="space-y-3">
+      {viewerRole !== "SUPERVISOR" && <label className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">Group type
+        <select className="rounded-lg border bg-background px-3 py-2" value={scope} onChange={(event) => { setScope(event.target.value as GroupScope); setMembers([]); }}>
+          <option value="COMMITTEE">Staff committee</option>
+          <option value="COHORT">Cohort</option>
+        </select>
+      </label>}
+      <p className="text-sm text-muted-foreground">
+        {scope === "SUPERVISION" ? "Choose students assigned to you or eligible staff."
+          : scope === "COMMITTEE" ? "Choose staff members for this committee." : "Choose active students or staff for this cohort."}
+      </p>
+      {members.length > 0 && <ul className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" aria-label="Selected members">
+        {members.map((member) => <li key={member.id}>
+          <button type="button" aria-label={"Remove " + member.displayName} onClick={() => toggleMember(member)}
+            className="flex max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/15">
+            <span className="break-all">{member.displayName}</span><X size={13} aria-hidden />
+          </button>
+        </li>)}
+      </ul>}
+      <PeoplePicker key={scope} endpoint={"/groups?scope=" + scope} viewerId={viewerId} handleError={handleError}
+        selected={members} disabled={members.length >= 49} onPick={toggleMember} />
+      <div className="flex items-center justify-between gap-2 border-t pt-3">
+        <Button type="button" variant="ghost" onClick={onBack}>Back</Button>
+        <Button type="button" disabled={!members.length} onClick={() => { setError(""); setDetails(true); }}>
+          Next ({members.length})<ChevronRight size={16} aria-hidden />
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
-    <form className="space-y-3" onSubmit={(event) => void create(event)}>
-      <fieldset disabled={busy} className="space-y-3">
-        <label className="block text-sm font-medium">Group type
-          <select className="block w-full rounded-md border bg-background p-2" value={scope} onChange={(event) => { setScope(event.target.value as GroupScope); setMembers([]); }}>
-            {(viewerRole === "SUPERVISOR" ? ["SUPERVISION"] as const : ["COMMITTEE", "COHORT"] as const)
-              .map((value) => <option key={value} value={value}>{groupLabels[value]}</option>)}
-          </select>
-        </label>
-        <Fields value={fields} onChange={setFields} />
-        <Candidates key={scope} viewerId={viewerId} handleError={handleError} scope={scope} excluded={members.map(({ id }) => id)}
-          disabled={busy || members.length >= 49} onPick={(member) => setMembers((current) => [...current, member])} />
-        {members.length > 0 && <ul className="flex flex-wrap gap-2" aria-label="Selected members">
-          {members.map((member) => <li key={member.id}>
-            <Button type="button" size="sm" variant="outline" onClick={() => setMembers((current) => current.filter(({ id }) => id !== member.id))}>
-              Remove {member.displayName}
-            </Button>
-          </li>)}
-        </ul>}
-      </fieldset>
-      <Button type="submit" disabled={busy || !fields.name.trim() || !members.length}>{busy ? "Creating…" : "Create group"}</Button>
+    <form className="space-y-4" onSubmit={(event) => void create(event)}>
+      <p className="text-sm text-muted-foreground">{groupLabels[scope]} · {members.length} {members.length === 1 ? "member selected" : "members selected"}</p>
+      <fieldset disabled={busy}><Fields value={fields} onChange={setFields} /></fieldset>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <div className="flex flex-wrap justify-between gap-2 border-t pt-3">
+        <Button type="button" variant="ghost" disabled={busy} onClick={() => setDetails(false)}>Back</Button>
+        <Button type="submit" disabled={busy || !fields.name.trim()}>{busy ? "Creating…" : "Create group"}</Button>
+      </div>
     </form>
   );
 }
@@ -202,7 +169,7 @@ export function GroupSettings({ group, id, viewerId, handleError, onLeave, files
   const mayTransfer = owner === viewerId || Boolean(details?.group.canManage && !details?.members.some(({ id: memberId }) => memberId === owner));
   return (
     <Dialog onOpenChange={(visible) => { if (visible) void open(); }}>
-      <DialogTrigger asChild><Button type="button" size="sm" variant="outline">Group info</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-9 rounded-full" aria-label="Group info" title="Group info"><UsersRound aria-hidden /></Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>{group.name}</DialogTitle><DialogDescription>{groupLabels[group.scope]} group</DialogDescription></DialogHeader>
         {!details && busy && <p role="status" className="text-sm">Loading group details…</p>}
@@ -226,8 +193,8 @@ export function GroupSettings({ group, id, viewerId, handleError, onLeave, files
                 </label>}
                 <Button type="submit" size="sm" disabled={busy || !fields.name.trim()}>Save details</Button>
               </form>
-              <Candidates viewerId={viewerId} handleError={handleError} scope={group.scope} conversationId={id}
-                excluded={details.members.map((member) => member.id)} disabled={busy} onPick={(member) => void change({ action: "add", userId: member.id })} />
+              <PeoplePicker key={details.members.map((member) => member.id).join(",")} viewerId={viewerId} handleError={handleError}
+                endpoint={"/groups?scope=" + group.scope + "&conversationId=" + encodeURIComponent(id)} unavailable={details.members.map((member) => member.id)} disabled={busy} onPick={(member) => void change({ action: "add", userId: member.id })} />
             </>
           ) : details.group.description && <p className="whitespace-pre-wrap text-sm">{details.group.description}</p>}
           <ul className="max-h-64 divide-y overflow-auto rounded-md border" aria-label="Group members">

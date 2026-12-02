@@ -1,6 +1,6 @@
 # Academic messaging implementation and release report
 
-The Messages workspace supports private direct conversations and invitation-only academic groups. Existing direct conversations and messages keep their identifiers, dates and read positions. The floating Messages shortcut remains the entry point for all five dashboard roles.
+The Messages workspace supports private direct conversations and invitation-only academic groups. Existing direct conversations and messages keep their identifiers, dates and read positions. The floating Messages shortcut opens the workspace from all five dashboards and hides while Messages is open.
 
 ## User workflows and permissions
 
@@ -13,9 +13,9 @@ The Messages workspace supports private direct conversations and invitation-only
 
 Role and active account checks use the session and current database records. Groups cap membership at 50. Owners appoint managers, transfer ownership and send announcements. Managers invite and remove eligible members and manage group details. Existing membership starts at the recorded join sequence. A new supervision assignment requires a fresh invitation. A person who leaves or is removed loses history, search and attachment access.
 
-- Inbox search and recipient discovery use official display names. A conversation preview and date show current activity. Pin, mute, archive, restore and mark unread are per account. The dashboard shortcut reflects unread state and the notification sheet can open a conversation through a fresh authorization check.
+- Inbox search and recipient discovery use official display names. A conversation preview and date show current activity. Pin, mute, archive, restore and mark unread are per account. The dashboard shortcut reflects unread state and the notification sheet can open a conversation through a fresh authorization check. Established direct contacts can see recent activity in the Messages workspace through expiring presence records. Opening a thread resumes its first unread message or the last scroll position from the current workspace visit.
 - Threads provide paged history, dates and read markers, reply jumps, copy, reactions, 15-minute edits and unsend, and Hide for me. Forwarding is limited to the author's own unwithdrawn direct text. Search is scoped to the open thread and can filter by sender, date, documents, images, voice notes and links.
-- Uploads use a 4 MiB per-file cap, a 12 MiB message cap and a maximum of five files. Accepted formats are PDF, DOCX, XLSX, PPTX, plain UTF-8 text, JPEG and PNG. The picker supports transfer progress, cancellation, retry, drag and drop and pasted images. Group managers can change the group image. Voice using WebM/Opus or Ogg/Opus is opt-in and uses the same checked file pipeline.
+- Uploads use a 4 MiB per-file cap, a 12 MiB message cap and a maximum of five files. Accepted formats are PDF, DOCX, XLSX, PPTX, plain UTF-8 text, JPEG and PNG. The picker supports transfer progress, cancellation, retry, drag and drop and pasted images. Photos open in an authenticated viewer with a download action in the conversation. Group managers can change the group image. Voice using WebM/Opus or Ogg/Opus is opt-in and uses the same checked file pipeline. An interrupted recording returns to the record control, and a failed upload can be retried from the composer using the recorded file.
 - Existing PGSMS controls, color tokens and the dashboard shell provide the desktop and compact layouts. Dates, actions, dialogs, file controls and unread markers have text or accessible labels. The thread marks a visible sequence read in an active tab.
 
 ## Architecture
@@ -37,11 +37,36 @@ The storage service accepts bytes through the authenticated app route, validates
 
 ## Screenshots
 
-These production-build captures use synthetic committee fixtures. The compact capture uses a 320 CSS pixel viewport.
+These captures come from the initial production-build rehearsal with synthetic committee fixtures. The compact capture uses a 320 CSS pixel viewport.
 
 - [Desktop in light mode](screenshots/committee-desktop.png)
 - [Desktop in dark mode](screenshots/committee-dark.png)
 - [Compact group thread](screenshots/committee-compact.png)
+
+## Isolated private media rehearsal
+
+The Chromium journey verified scanner rejection, photo preview and byte-for-byte download, blocked nonparticipant access, microphone restriction outside Messages, feedback after denied permission, interruption and cancellation, a failed voice upload followed by retry, and playback, pause, seek and range responses in a second account. The microphone used synthetic Chromium input. The storage and scanner providers were loopback fixtures, and the application used its normal routes and PostgreSQL. Physical devices and live providers remain staging checks.
+
+Use a migrated loopback PostgreSQL test database, the Firebase Auth emulator, and the synthetic account credentials file described in the CI gates. Start the fixtures with `node tests/support/messaging-media-fixtures.mjs <test-cert.pem> <test-key.pem>`. The certificate needs `IP:127.0.0.1` as a subject alternative name. Keep the certificate and key outside tracked files. The fixture stores synthetic files in memory and checks the HTTPS scanner request's payload checksum before returning its scripted decision. [Media fixtures](../../../tests/support/messaging-media-fixtures.mjs)
+
+Set these fixture values before the local `npx next build --webpack` and `npx next start` commands.
+
+| Setting | Fixture value |
+| --- | --- |
+| `SUPABASE_URL` | `http://127.0.0.1:3221` |
+| `SUPABASE_SERVICE_ROLE_KEY` | `local-messaging-fixture-storage` |
+| `SUPABASE_MESSAGING_STORAGE_BUCKET` | `pgsms-messaging-fixture` |
+| `MALWARE_SCANNER_URL` | `https://127.0.0.1:3222/scan` |
+| `MALWARE_SCANNER_TOKEN` | `local-messaging-fixture-scanner` |
+| `NODE_EXTRA_CA_CERTS` | Absolute path to the local `test-cert.pem` |
+| `FILE_SCAN_MODE` | `required` |
+| `MESSAGING_VOICE_ENABLED` | `true` |
+
+Point `PLAYWRIGHT_BASE_URL` to the loopback app, `PGLMS_MESSAGING_AUTH_EMULATOR_ORIGIN` to the loopback Auth emulator, and `PGLMS_E2E_CREDENTIALS_FILE` to the synthetic accounts file. Set `PGLMS_E2E_MESSAGING_MEDIA=true` for the browser run. The opt-in suite uses Chromium's fixture microphone.
+
+```sh
+npx playwright test tests/e2e/direct-messages.spec.ts --project=chromium --workers=1 --grep "previews verified photos"
+```
 
 ## Performance
 
@@ -70,10 +95,10 @@ The first large-history rehearsal exceeded a 25-second request deadline. The que
 
 ## Deployment and operations
 
-1. Confirm the existing migration gate and back up the staging database. Run the ordered Prisma migration deployment against a disposable copy of the target schema. Then deploy code after the schema is in place. The delivery-integrity migration replaces a reply foreign key and is tracked by the populated-deployment approval gate alongside the inherited migrations.
+1. Confirm the existing migration gate and back up the staging database. Run the ordered Prisma migration deployment against a disposable copy of the target schema. Then deploy code after the schema is in place. The delivery-integrity migration replaces a reply foreign key and is tracked by the populated-deployment approval gate alongside the inherited migrations. The presence indicators require the additive presence migration.
 2. Set `MESSAGING_LISTENER_DATABASE_URL` to a direct PostgreSQL or session-mode connection with the required SSL configuration. Check cross-instance delivery, restart recovery and hosting request duration with synthetic accounts. Local loopback can use `DATABASE_URL` for the listener.
 3. Configure `SUPABASE_MESSAGING_STORAGE_BUCKET` as a dedicated private bucket and configure the HTTPS malware scanner and service credentials. Verify successful and rejected uploads, failures, authorization, service logs, private range requests and the scheduled cleanup result in staging.
 4. After media acceptance testing, enable `MESSAGING_VOICE_ENABLED=true` for approved supported browsers. A full navigation into the Messages document applies its microphone policy. Check microphone permissions, interruption, duration, cancellation and screen-reader playback controls on the device matrix before enabling the feature.
 5. Run the browser journey, accessibility and synthetic-load gates for the supported browsers and devices. Monitor transaction errors, rate limits, listener reconnects and queued storage deletion counts. Roll back application deployment first if necessary and retain the additive database changes and group data.
 
-Presence, typing, mentions, notification sounds, waveforms, public groups and conversation calling remain outside the initial release. Production provider validation, native browser zoom, assistive technology and the full concurrent-load acceptance profile require evidence before release.
+Public presence, last seen, typing, mentions, notification sounds, waveforms, public groups and conversation calling remain outside the initial release. Production provider validation, native browser zoom, assistive technology and the full concurrent-load acceptance profile require evidence before release.

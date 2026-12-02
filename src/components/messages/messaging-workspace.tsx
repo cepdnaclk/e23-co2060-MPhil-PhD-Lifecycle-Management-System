@@ -1,30 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import { Search } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Bell, ChevronRight, CirclePlus, MessageCircle, Pin, Search, UsersRound, VolumeX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ACCOUNT_PREFERENCES_EVENT, readAppearanceMarker } from "@/lib/account/appearance";
 import { ACCOUNT_SESSION_STORAGE } from "@/lib/account/client";
 import { messageFetch, MessageRequestError, MESSAGES_REFRESH_EVENT, useMessagePolling, useMessagingChanges } from "@/lib/messages/client";
-import { conversationName, MESSAGE_PAGE_PATH, MESSAGE_SEARCH_MIN, type ConversationPreferences, type ConversationSummary, type InboxPage, type MessageAttachment, type MessageNotice, type MessagePage, type MessageRecipient } from "@/lib/messages/contract";
+import { conversationName, MESSAGE_PAGE_PATH, MESSAGE_SEARCH_MIN, type Conversation, type ConversationPreferences, type ConversationSummary, type InboxPage, type MessageAttachment, type MessageNotice, type MessagePage, type MessageRecipient } from "@/lib/messages/contract";
 import { cn } from "@/lib/utils";
 import type { AppUserRole } from "@/types/auth";
+import { fileUrl } from "./attachments";
+import { ChatAvatar } from "./chat-avatar";
+import { canCreateChatGroup, CreateGroupForm } from "./group-controls";
 import { MessageThread } from "./message-thread";
-import { groupLabels, NewGroup } from "./group-controls";
+import { PeoplePicker } from "./people-picker";
 
-const roleNames: Record<AppUserRole, string> = {
-  STUDENT: "Student",
-  SUPERVISOR: "Supervisor",
-  EXAMINER: "Examiner",
-  ADMINISTRATOR: "Administrator",
-  HOD: "Head of Department",
-};
 const inboxDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
-
+const inboxTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const filters = ["All", "Unread", "Groups", "Archived"] as const;
+type Filter = (typeof filters)[number];
 type ErrorHandler = (error: unknown, fallback: string) => string;
 type MediaOptions = { filesEnabled: boolean; voiceEnabled: boolean };
+type NewChatMode = "people" | "group" | null;
+
+function timeLabel(timestamp: string) {
+  const date = new Date(timestamp);
+  return date.toDateString() === new Date().toDateString() ? inboxTime.format(date) : inboxDate.format(date);
+}
 
 export function MessagingWorkspace({ viewerId, viewerRole, sessionMarker, initialConversation, ...media }: MediaOptions & {
   viewerId: string; viewerRole: AppUserRole; sessionMarker: string; initialConversation?: string;
@@ -58,9 +63,9 @@ export function MessagingWorkspace({ viewerId, viewerRole, sessionMarker, initia
   const endSession = useCallback(() => setSessionEnded(true), []);
 
   return (
-    <div className="mx-auto max-w-6xl py-6 pl-4 pr-11 sm:px-6 sm:py-8">
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight sm:text-3xl">Messages</h1>
-      {sessionEnded ? <p role="status">Your session has changed. <a className="underline" href={`/login?next=${encodeURIComponent(MESSAGE_PAGE_PATH)}`}>Sign in to open Messages.</a></p>
+    <div className="mx-auto w-full max-w-[85rem] py-4 pl-3 pr-[3.5rem] sm:py-6 sm:pl-5 sm:pr-[4.25rem]">
+      <h1 className="mb-3 text-2xl font-semibold tracking-tight sm:mb-4 sm:text-3xl">Messages</h1>
+      {sessionEnded ? <p role="status">Your session has changed. <a className="underline" href={"/login?next=" + encodeURIComponent(MESSAGE_PAGE_PATH)}>Sign in to open Messages.</a></p>
         : <Inbox viewerId={viewerId} viewerRole={viewerRole} handleError={handleError} endSession={endSession} initialConversation={initialConversation} {...media} />}
     </div>
   );
@@ -69,50 +74,76 @@ export function MessagingWorkspace({ viewerId, viewerRole, sessionMarker, initia
 function Inbox({ viewerId, viewerRole, handleError, endSession, initialConversation, ...media }: MediaOptions & {
   viewerId: string; viewerRole: AppUserRole; handleError: ErrorHandler; endSession: () => void; initialConversation?: string;
 }) {
-  const [inbox, setInbox] = useState<InboxPage | null>(null);
-  const [older, setOlder] = useState<InboxPage | null>(null);
+  const [inbox, setInbox] = useState<(InboxPage & { query: string }) | null>(null);
+  const [older, setOlder] = useState<(InboxPage & { query: string }) | null>(null);
   const [error, setError] = useState("");
   const [olderError, setOlderError] = useState("");
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [selected, setSelected] = useState<ConversationSummary | null>(null);
   const [drafts, setDrafts] = useState<Record<string, MessageDraft>>({});
-  const [archive, setArchive] = useState(false);
+  const [filter, setFilter] = useState<Filter>("All");
   const [name, setName] = useState("");
   const [searchName, setSearchName] = useState("");
+  const [dialog, setDialog] = useState<NewChatMode>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState("");
+  const [entryResume, setEntryResume] = useState<number>();
   const [notices, setNotices] = useState<MessageNotice[]>([]);
+  const [onlinePeers, setOnlinePeers] = useState<Set<string> | null>(null);
   const [actionError, setActionError] = useState("");
   const [savingPreferences, setSavingPreferences] = useState(false);
   const lastSource = useRef<HTMLButtonElement | null>(null);
   const focusInbox = useRef(false);
-  const searchInput = useRef<HTMLInputElement>(null);
-  const query = new URLSearchParams({ archived: String(archive) });
+  const addButton = useRef<HTMLButtonElement>(null);
+  const threadArea = useRef<HTMLDivElement>(null);
+  const resume = useRef(new Map<string, number>());
+  const openedChat = useRef(false);
+
+  useEffect(() => {
+    const nameToSearch = name.trim();
+    const timer = setTimeout(() => setSearchName(nameToSearch.length >= MESSAGE_SEARCH_MIN ? nameToSearch : ""), 350);
+    return () => clearTimeout(timer);
+  }, [name]);
+  const query = new URLSearchParams({ archived: String(filter === "Archived"), view: filter.toLowerCase() });
   if (searchName) query.set("name", searchName);
-  const filter = query.toString();
-  const activeFilter = useRef(filter);
-  useLayoutEffect(() => { activeFilter.current = filter; }, [filter]);
+  const queryString = query.toString();
   useMessagingChanges(viewerId, endSession);
+
+  const activity = useCallback(async (signal: AbortSignal) => {
+    try {
+      const result = await messageFetch<{ onlinePeers: string[] }>("/presence", viewerId, { method: "POST", signal });
+      if (!signal.aborted) setOnlinePeers(new Set(result.onlinePeers));
+    } catch (caught) {
+      if (!signal.aborted) { setOnlinePeers(null); handleError(caught, "Could not update online indicators."); }
+      throw caught;
+    }
+  }, [handleError, viewerId]);
+  useMessagePolling(activity, 25_000, false);
 
   const refresh = useCallback(async (signal: AbortSignal) => {
     try {
-      const [page, noticePage] = await Promise.all([
-        messageFetch<InboxPage>(`?${filter}`, viewerId, { signal }),
-        messageFetch<{ notices: MessageNotice[] }>("/notices", viewerId, { signal }),
-      ]);
-      if (signal.aborted || activeFilter.current !== filter) return;
-      setInbox(page);
-      setNotices(noticePage.notices);
-      setError("");
+      const page = await messageFetch<InboxPage>("?" + queryString, viewerId, { signal });
+      if (!signal.aborted) {
+        setInbox({ ...page, query: queryString });
+        setError("");
+      }
     } catch (caught) {
-      if (!signal.aborted) setError(handleError(caught, "Inbox disconnected. Reconnecting…"));
+      if (!signal.aborted) setError(handleError(caught, "Chats disconnected. Reconnecting…"));
       throw caught;
     }
-  }, [viewerId, handleError, filter]);
+  }, [viewerId, handleError, queryString]);
+  const refreshNotices = useCallback(async (signal: AbortSignal) => {
+    const page = await messageFetch<{ notices: MessageNotice[] }>("/notices", viewerId, { signal });
+    if (!signal.aborted) setNotices(page.notices);
+  }, [viewerId]);
   useMessagePolling(refresh, 20_000);
+  useMessagePolling(refreshNotices, 45_000);
 
   const openById = useCallback(async (id: string, signal?: AbortSignal) => {
     try {
-      const thread = await messageFetch<MessagePage>(`/${id}`, viewerId, { signal });
+      const thread = await messageFetch<MessagePage>("/" + id, viewerId, { signal });
       if (!signal?.aborted) {
+        setEntryResume(resume.current.get(id));
         setSelected(thread.group ? { id, group: thread.group } : { id, peer: thread.peer });
         setActionError("");
       }
@@ -131,39 +162,74 @@ function Inbox({ viewerId, viewerRole, handleError, endSession, initialConversat
     if (selected || !focusInbox.current) return;
     focusInbox.current = false;
     if (lastSource.current?.isConnected) lastSource.current.focus();
-    else searchInput.current?.focus();
+    else addButton.current?.focus();
   }, [selected]);
 
-  const cursor = older ? older.older : inbox?.older;
-  const latest = inbox?.conversations ?? [];
-  const conversations = [...latest, ...(older?.conversations ?? []).filter((entry) => !latest.some(({ id }) => id === entry.id))];
-  const selectedConversation = conversations.find((entry) => entry.id === selected?.id);
+  const first = inbox?.query === queryString ? inbox : null;
+  const subsequent = older?.query === queryString ? older : null;
+  const cursor = subsequent ? subsequent.older : first?.older;
+  const latest = first?.conversations ?? [];
+  const conversationList = [...latest, ...(subsequent?.conversations ?? []).filter((entry) => !latest.some(({ id }) => id === entry.id))];
+  const term = name.trim().toLocaleLowerCase();
+  const conversations = term ? conversationList.filter((entry) => conversationName(entry).toLocaleLowerCase().includes(term)) : conversationList;
+  const selectedConversation = conversationList.find((entry) => entry.id === selected?.id);
+
+  function changeFilter(next: Filter) {
+    setFilter(next);
+    setOlder(null);
+    setOlderError("");
+  }
 
   async function loadOlder() {
     if (!cursor || loadingOlder) return;
     setLoadingOlder(true);
     setOlderError("");
     try {
-      const page = await messageFetch<InboxPage>(`?${filter}&before=${encodeURIComponent(cursor)}`, viewerId);
-      if (activeFilter.current !== filter) return;
-      setOlder((current) => ({ conversations: [...new Map([...(current?.conversations ?? []), ...page.conversations].map((item) => [item.id, item])).values()], older: page.older }));
+      const page = await messageFetch<InboxPage>("?" + queryString + "&before=" + encodeURIComponent(cursor), viewerId);
+      setOlder((current) => ({
+        conversations: [...new Map([...(current?.query === queryString ? current.conversations : []), ...page.conversations].map((item) => [item.id, item])).values()],
+        older: page.older, query: queryString,
+      }));
     } catch (caught) {
-      setOlderError(handleError(caught, "Could not load older conversations."));
+      setOlderError(handleError(caught, "Could not load older chats."));
     } finally {
       setLoadingOlder(false);
     }
   }
 
-  function select(conversation: ConversationSummary, source: HTMLButtonElement) {
+  function beginDialog(mode: NewChatMode) {
+    setStartError("");
+    setDialog(mode);
+  }
+
+  function select(conversation: ConversationSummary, source: HTMLButtonElement | null) {
     lastSource.current = source;
+    setEntryResume(resume.current.get(conversation.id));
+    setActionError("");
     setSelected(conversation);
   }
 
-  function changeFilter(nextArchive: boolean, nextName: string) {
-    setArchive(nextArchive);
-    setSearchName(nextName);
-    setInbox(null);
-    setOlder(null);
+  function finishStart(conversation: ConversationSummary) {
+    changeFilter("All");
+    setName("");
+    setSearchName("");
+    openedChat.current = true;
+    setDialog(null);
+    select(conversation, addButton.current);
+    window.dispatchEvent(new Event(MESSAGES_REFRESH_EVENT));
+  }
+
+  async function start(person: MessageRecipient) {
+    if (starting) return;
+    setStarting(true);
+    setStartError("");
+    try {
+      finishStart(await messageFetch<ConversationSummary>("", viewerId, { method: "POST", body: JSON.stringify({ recipientId: person.id }) }));
+    } catch (caught) {
+      setStartError(handleError(caught, "Could not start the chat."));
+    } finally {
+      setStarting(false);
+    }
   }
 
   async function savePreference(change: Partial<ConversationPreferences>) {
@@ -171,9 +237,9 @@ function Inbox({ viewerId, viewerRole, handleError, endSession, initialConversat
     setSavingPreferences(true);
     setActionError("");
     try {
-      await messageFetch(`/${selected.id}/preferences`, viewerId, { method: "PATCH", body: JSON.stringify(change) });
+      await messageFetch("/" + selected.id + "/preferences", viewerId, { method: "PATCH", body: JSON.stringify(change) });
       setOlder(null);
-      if (change.archived !== undefined || change.manualUnread) setSelected(null);
+      if (change.archived !== undefined || change.manualUnread) { focusInbox.current = true; setSelected(null); }
       window.dispatchEvent(new Event(MESSAGES_REFRESH_EVENT));
     } catch (caught) {
       setActionError(handleError(caught, "Could not update the conversation."));
@@ -191,78 +257,130 @@ function Inbox({ viewerId, viewerRole, handleError, endSession, initialConversat
     });
   }, []);
 
+  const remember = useCallback((id: string, sequence: number | null) => {
+    if (sequence !== null) resume.current.set(id, sequence);
+    else resume.current.delete(id);
+  }, []);
+  const selectedOnline = onlinePeers && selected?.peer?.isAvailable && (selectedConversation || "updatedAt" in selected || onlinePeers.has(selected.peer.id))
+    ? onlinePeers.has(selected.peer.id) : undefined;
+
   return (
-    <div className="grid items-start gap-4 [overflow-wrap:anywhere] lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
-      <section className={cn("min-w-0 rounded-xl border bg-card p-4 text-card-foreground", selected && "hidden lg:block")} aria-labelledby="inbox-heading">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="inbox-heading" className="text-lg font-semibold">Inbox</h2>
-          <NewGroup viewerRole={viewerRole} viewerId={viewerId} handleError={handleError} onCreate={setSelected} />
-        </div>
-        <RecipientSearch viewerId={viewerId} handleError={handleError} onSelect={select} inputRef={searchInput} />
-        <form className="mt-3" onSubmit={(event) => { event.preventDefault(); if (name.trim() !== searchName) changeFilter(archive, name.trim()); }}>
-          <label htmlFor="conversation-search" className="text-sm font-medium">Search conversations</label>
-          <div className="mt-1 flex gap-2">
-            <Input id="conversation-search" type="search" value={name} maxLength={80}
-              onChange={(event) => { setName(event.target.value); if (!event.target.value && searchName) changeFilter(archive, ""); }} />
-            <Button type="submit" size="icon" variant="outline" aria-label="Search conversations" disabled={name.trim().length < MESSAGE_SEARCH_MIN}><Search aria-hidden="true" /></Button>
-          </div>
-        </form>
-        <div className="mt-3 flex flex-wrap gap-1" aria-label="Conversation filter" role="group">
-          <Button type="button" size="sm" variant={archive ? "ghost" : "secondary"} aria-pressed={!archive} onClick={() => { if (archive) changeFilter(false, searchName); }}>Active</Button>
-          <Button type="button" size="sm" variant={archive ? "secondary" : "ghost"} aria-pressed={archive} onClick={() => { if (!archive) changeFilter(true, searchName); }}>Archived</Button>
-        </div>
-        {notices.length > 0 && <details className="mt-3 rounded-md border p-2 text-sm">
-          <summary className="cursor-pointer font-medium">Message notices ({notices.length})</summary>
-          <ul className="mt-2 max-h-48 space-y-1 overflow-auto">
-            {notices.map((notice) => <li key={notice.revision}>
-              <Button type="button" variant="ghost" size="sm" className="h-auto flex-wrap justify-start whitespace-normal"
-                onClick={() => void openById(notice.conversationId)}>
-                {notice.kind === "MEMBERSHIP" ? "Group membership update" : "New message"}
-                <time dateTime={notice.createdAt} className="text-xs text-muted-foreground">{new Date(notice.createdAt).toLocaleString()}</time>
+    <div ref={threadArea} className="grid h-[calc(100dvh-11.75rem-var(--dashboard-help-clearance))] min-h-72 grid-rows-[minmax(0,1fr)] gap-3 lg:h-[calc(100dvh-13rem)] lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2.35fr)] xl:gap-4">
+      <section className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm", selected && "hidden lg:flex")} aria-labelledby="inbox-heading">
+        <div className="space-y-3 border-b px-3 py-3.5 sm:px-4">
+          <div className="flex items-center justify-between gap-1">
+            <h2 id="inbox-heading" className="text-lg font-semibold tracking-tight">Chats</h2>
+            <div className="flex items-center gap-1">
+              {notices.length > 0 && <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="relative rounded-full" aria-label="Message notices"><Bell className="size-4" aria-hidden /><span className="absolute right-2 top-2 size-2 rounded-full bg-primary" aria-hidden /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="max-h-72 w-60 overflow-auto">
+                  {notices.map((notice) => <DropdownMenuItem key={notice.revision} onSelect={() => void openById(notice.conversationId)} className="flex flex-col items-start">
+                    <span>{notice.kind === "MEMBERSHIP" ? "Group membership update" : "New message"}</span>
+                    <time dateTime={notice.createdAt} className="text-xs text-muted-foreground">{new Date(notice.createdAt).toLocaleString()}</time>
+                  </DropdownMenuItem>)}
+                </DropdownMenuContent>
+              </DropdownMenu>}
+              <Button ref={addButton} type="button" size="icon" variant="ghost" className="rounded-full text-primary" aria-label="New chat" title="New chat" onClick={() => beginDialog("people")}>
+                <CirclePlus className="size-5" aria-hidden />
               </Button>
-            </li>)}
+            </div>
+          </div>
+          <label className="flex items-center gap-2 rounded-xl border bg-muted/40 px-3 focus-within:border-ring focus-within:ring-1 focus-within:ring-ring">
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="sr-only">Search conversations</span>
+            <input type="search" value={name} maxLength={80} placeholder="Search chats" className="min-h-10 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              onChange={(event) => { setName(event.target.value); setOlder(null); }} />
+          </label>
+          <div className="flex flex-wrap gap-1" aria-label="Conversation filter" role="group">
+            {filters.map((value) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => changeFilter(value)}
+              className={cn("min-h-8 rounded-full px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring", filter === value && "bg-primary/12 font-semibold text-primary")}>{value}</button>)}
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
+          {error && <p role="status" className="p-3 text-sm text-muted-foreground">{error}</p>}
+          {!first && !error && <p role="status" className="p-3 text-sm text-muted-foreground">Loading chats…</p>}
+          {first && conversations.length === 0 && <div className="px-3 py-7 text-center text-sm text-muted-foreground">
+            <p>{term ? "No chats match your search." : filter === "Unread" ? "You’re all caught up." : filter === "Groups" ? "No group chats yet." : filter === "Archived" ? "No archived chats." : "No chats yet."}</p>
+            {filter === "All" && <Button type="button" size="sm" variant="link" className="mt-1" onClick={() => beginDialog("people")}>Find people</Button>}
+          </div>}
+          <ul className="space-y-1" aria-label="Conversations">
+            {conversations.map((conversation) => (
+              <li key={conversation.id}>
+                <ChatRow conversation={conversation} current={selected?.id === conversation.id} online={onlinePeers && conversation.peer?.isAvailable ? onlinePeers.has(conversation.peer.id) : undefined}
+                  onSelect={(source) => select(conversation, source)} />
+              </li>
+            ))}
           </ul>
-        </details>}
-        {error && <p role="status" className="mt-3 text-sm text-muted-foreground">{error}</p>}
-        {!inbox && !error && <p role="status" className="mt-3 text-sm text-muted-foreground">Loading conversations…</p>}
-        {inbox && conversations.length === 0 && <p className="mt-4 text-sm text-muted-foreground">No conversations yet.</p>}
-        <ul className="mt-4 space-y-1" aria-label="Conversations">
-          {conversations.map((conversation) => (
-            <li key={conversation.id}>
-              <button type="button" aria-pressed={selected?.id === conversation.id}
-                className={cn("flex w-full min-w-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", selected?.id === conversation.id && "bg-muted")}
-                onClick={(event) => select(conversation, event.currentTarget)}>
-                <span className="min-w-0">
-                  <span className="block break-words font-medium">{conversationName(conversation)}</span>
-                  <span className="block text-sm text-muted-foreground">
-                    {conversation.peer ? roleNames[conversation.peer.role] : groupLabels[conversation.group.scope]}
-                    {conversation.preferences?.pinned ? " · Pinned" : ""}{conversation.preferences?.muted ? " · Muted" : ""}
-                  </span>
-                  {conversation.preview && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{conversation.preview.text || "Attachment"}</span>}
-                </span>
-                <span className="flex shrink-0 flex-col items-end gap-1">
-                  <time dateTime={conversation.updatedAt} className="text-xs text-muted-foreground">{inboxDate.format(new Date(conversation.updatedAt))}</time>
-                  {(conversation.unreadCount > 0 || conversation.preferences?.manualUnread) &&
-                    <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                      {conversation.unreadCount || "Unread"}{conversation.unreadCount > 0 && <span className="sr-only"> unread</span>}
-                    </span>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {cursor && <Button className="mt-3" variant="outline" size="sm" disabled={loadingOlder} onClick={() => void loadOlder()}>Load older conversations</Button>}
-        {olderError && <p role="alert" className="mt-2 text-sm text-destructive">{olderError}</p>}
-        {actionError && <p role="alert" className="mt-2 text-sm text-destructive">{actionError}</p>}
+          {cursor && <Button type="button" className="mt-2 w-full" variant="ghost" size="sm" disabled={loadingOlder} onClick={() => void loadOlder()}>Load more chats</Button>}
+          {olderError && <p role="alert" className="px-3 text-sm text-destructive">{olderError}</p>}
+          {actionError && !selected && <p role="alert" className="px-3 text-sm text-destructive">{actionError}</p>}
+        </div>
       </section>
+
       {selected ? (
         <MessageThread key={selected.id} conversation={selected} viewerId={viewerId} handleError={handleError}
           {...media}
+          online={selectedOnline} resumeAt={entryResume} remember={remember}
           draft={drafts[selected.id]} updateDraft={updateDraft} preferences={selectedConversation?.preferences}
           savePreference={savePreference} savingPreferences={savingPreferences} actionError={actionError}
           onBack={() => { focusInbox.current = true; setSelected(null); }} />
-      ) : <p className="hidden rounded-xl border bg-card p-6 text-sm text-muted-foreground lg:block">Choose a conversation or find someone to message.</p>}
+      ) : <div className="hidden min-w-0 place-content-center rounded-2xl border bg-card/70 p-6 text-center shadow-sm lg:grid">
+        <span className="mx-auto grid size-16 place-items-center rounded-3xl bg-primary/10 text-primary"><MessageCircle size={29} aria-hidden /></span>
+        <h2 className="mt-4 text-xl font-semibold tracking-tight">Open a chat</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Pick a conversation or start a new one.</p>
+      </div>}
+
+      <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open && !starting) beginDialog(null); }}>
+        <DialogContent className="max-w-md rounded-2xl" onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const destination = openedChat.current ? threadArea.current?.querySelector<HTMLElement>("#conversation-heading") : addButton.current;
+          requestAnimationFrame(() => destination?.focus({ preventScroll: true }));
+          openedChat.current = false;
+        }}>
+          <DialogHeader>
+            <DialogTitle>{dialog === "group" ? "New group" : "New chat"}</DialogTitle>
+            <DialogDescription>{dialog === "group" ? "Choose members, then name the group." : "Find someone to message."}</DialogDescription>
+          </DialogHeader>
+          {dialog === "group" ? <CreateGroupForm viewerRole={viewerRole} viewerId={viewerId} handleError={handleError} onCreate={finishStart} onBack={() => beginDialog("people")} onSubmitting={setStarting} />
+            : dialog === "people" && <div className="space-y-3">
+              {canCreateChatGroup(viewerRole) && <button type="button" disabled={starting} onClick={() => beginDialog("group")} className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-primary/8 px-3 text-left text-sm font-semibold text-primary hover:bg-primary/12 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
+                <UsersRound className="size-5 shrink-0" aria-hidden /><span className="flex-1">New group</span><ChevronRight className="size-4 shrink-0" aria-hidden />
+              </button>}
+              <PeoplePicker endpoint="/recipients" viewerId={viewerId} handleError={handleError} onPick={(person) => void start(person)} disabled={starting} />
+              {startError && <p role="alert" className="text-sm text-destructive">{startError}</p>}
+            </div>}
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+function ChatRow({ conversation, current, online, onSelect }: {
+  conversation: Conversation; current: boolean; online?: boolean; onSelect: (source: HTMLButtonElement) => void;
+}) {
+  const name = conversationName(conversation);
+  const unread = conversation.unreadCount > 0 || conversation.preferences?.manualUnread;
+  const preview = conversation.preview;
+  return (
+    <button type="button" aria-pressed={current}
+      className={cn("group relative flex min-h-[4.25rem] w-full min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring", current && "bg-primary/9 ring-1 ring-inset ring-primary/15")}
+      onClick={(event) => onSelect(event.currentTarget)}>
+      <ChatAvatar name={name} group={Boolean(conversation.group)} photo={conversation.group?.imageId ? fileUrl(conversation.id, conversation.group.imageId) : undefined} online={online} className="size-10 sm:size-11" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-1.5">
+          <span className={cn("min-w-0 flex-1 truncate text-sm font-semibold", unread && "font-bold")}>{name}</span>
+          <time dateTime={conversation.updatedAt} className={cn("shrink-0 whitespace-nowrap text-[11px] text-muted-foreground", unread && "font-semibold text-primary")}>{timeLabel(conversation.updatedAt)}</time>
+        </span>
+        <span className="mt-0.5 flex min-h-5 items-center gap-1.5">
+          <span className={cn("min-w-0 flex-1 truncate text-xs text-muted-foreground", unread && "font-medium text-foreground/85")}>{preview ? preview.text || "Attachment" : "No messages yet"}</span>
+          {conversation.preferences?.pinned && <Pin aria-label="Pinned" className="size-3 shrink-0 text-muted-foreground" />}
+          {conversation.preferences?.muted && <VolumeX aria-label="Muted" className="size-3 shrink-0 text-muted-foreground" />}
+          {unread && <span className="grid min-h-5 min-w-5 shrink-0 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+            {conversation.unreadCount || <span aria-hidden>•</span>}<span className="sr-only">{conversation.unreadCount ? " unread" : "Unread"}</span>
+          </span>}
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -270,78 +388,3 @@ export type MessageDraft = {
   body: string; clientSendId?: string; status?: "sending" | "failed"; error?: string;
   replyTo?: { sequence: number; excerpt: string }; announcement?: boolean; attachments?: MessageAttachment[];
 };
-
-function RecipientSearch({ viewerId, handleError, onSelect, inputRef }: {
-  viewerId: string;
-  handleError: ErrorHandler;
-  onSelect: (conversation: ConversationSummary, source: HTMLButtonElement) => void;
-  inputRef: React.RefObject<HTMLInputElement | null>;
-}) {
-  const [name, setName] = useState("");
-  const [recipients, setRecipients] = useState<MessageRecipient[] | null>(null);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-
-  async function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending || name.trim().length < MESSAGE_SEARCH_MIN) return;
-    setPending(true);
-    setError("");
-    setRecipients(null);
-    try {
-      const query = new URLSearchParams({ name: name.trim() });
-      const result = await messageFetch<{ recipients: MessageRecipient[] }>(`/recipients?${query}`, viewerId);
-      setRecipients(result.recipients);
-    } catch (caught) {
-      setError(handleError(caught, "Could not search for recipients."));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function start(event: MouseEvent<HTMLButtonElement>, recipientId: string) {
-    if (pending) return;
-    const source = event.currentTarget;
-    setPending(true);
-    setError("");
-    try {
-      const conversation = await messageFetch<ConversationSummary>("", viewerId, { method: "POST", body: JSON.stringify({ recipientId }) });
-      onSelect(conversation, source);
-    } catch (caught) {
-      setError(handleError(caught, "Could not open the conversation."));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <div>
-      <form onSubmit={(event) => void search(event)}>
-        <label htmlFor="message-recipient-search" className="text-sm font-medium">Find a recipient</label>
-        <div className="mt-1 flex gap-2">
-          <Input ref={inputRef} id="message-recipient-search" type="search" value={name} className="min-w-0" autoComplete="off"
-            placeholder="Start of display name" aria-describedby="message-search-hint" maxLength={80} readOnly={pending}
-            onChange={(event) => { setName(event.target.value); setRecipients(null); setError(""); }} />
-          <Button type="submit" variant="outline" size="icon" aria-label="Search recipients" disabled={pending || name.trim().length < MESSAGE_SEARCH_MIN}><Search aria-hidden="true" /></Button>
-        </div>
-        <p id="message-search-hint" className="mt-1 text-xs text-muted-foreground">Enter at least {MESSAGE_SEARCH_MIN} characters.</p>
-      </form>
-      {pending && <p role="status" className="mt-2 text-sm text-muted-foreground">Working…</p>}
-      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
-      {recipients?.length === 0 && <p role="status" className="mt-2 text-sm text-muted-foreground">No active recipients found.</p>}
-      {recipients && recipients.length > 0 && (
-        <ul className="mt-2 divide-y rounded-lg border" aria-label="Recipient results">
-          {recipients.map((recipient) => (
-            <li key={recipient.id}>
-              <button type="button" disabled={pending} onClick={(event) => void start(event, recipient.id)}
-                className="block w-full break-words rounded-md px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                <span className="block font-medium">{recipient.displayName}</span>
-                <span className="block text-muted-foreground">{roleNames[recipient.role]}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}

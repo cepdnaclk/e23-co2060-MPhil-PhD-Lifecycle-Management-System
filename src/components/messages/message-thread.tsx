@@ -1,14 +1,17 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowDown, ArrowLeft, Check, CheckCheck, Ellipsis, MessageCircle, Search, Send, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { messageFetch, MessageRequestError, MESSAGES_CHANGE_EVENT, MESSAGES_REFRESH_EVENT, useMessagePolling } from "@/lib/messages/client";
 import { conversationName, MESSAGE_BODY_LIMIT, type ConversationPreferences, type ConversationSummary, type DirectMessage, type GroupDetails, type MessagePage, type MessagingChange } from "@/lib/messages/contract";
 import { cn } from "@/lib/utils";
-import { AttachmentPicker, MessageFile, useAttachmentUpload } from "./attachments";
+import { AttachmentButton, AttachmentQueue, fileUrl, MessageFile, useAttachmentUpload } from "./attachments";
+import { ChatAvatar, chatRoleNames } from "./chat-avatar";
 import { groupLabels, GroupSettings } from "./group-controls";
 import { MessageActions } from "./message-actions";
 import { ThreadSearch } from "./thread-search";
@@ -17,6 +20,7 @@ import type { MessageDraft } from "./messaging-workspace";
 
 const messageTime = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
 const messageDay = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
+const tailThreshold = 30;
 
 function mergeMessages(current: DirectMessage[], incoming: DirectMessage[]) {
   return [...new Map([...current, ...incoming].map((message) => [message.sequence, message])).values()]
@@ -24,7 +28,7 @@ function mergeMessages(current: DirectMessage[], incoming: DirectMessage[]) {
 }
 
 export function MessageThread({ conversation, viewerId, draft, updateDraft, handleError, onBack, preferences: inboxPreferences, savePreference, savingPreferences, actionError,
-  filesEnabled, voiceEnabled }: {
+  filesEnabled, voiceEnabled, online, resumeAt, remember }: {
   conversation: ConversationSummary;
   viewerId: string;
   draft: MessageDraft | undefined;
@@ -37,6 +41,9 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
   actionError: string;
   filesEnabled: boolean;
   voiceEnabled: boolean;
+  online?: boolean;
+  resumeAt?: number;
+  remember: (id: string, sequence: number | null) => void;
 }) {
   const { id } = conversation;
   const endpoint = "/" + id;
@@ -46,9 +53,12 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
   const [older, setOlder] = useState<number | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [failure, setFailure] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [status, setStatus] = useState("Loading messages…");
   const [delivered, setDelivered] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
+  const [moreInWindow, setMoreInWindow] = useState(false);
+  const [loadingNewer, setLoadingNewer] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [peerRead, setPeerRead] = useState(0);
   const [unreadStart, setUnreadStart] = useState<number | null>(null);
@@ -63,10 +73,15 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
   const noticeFrom = useRef<number | null>(null);
   const reading = useRef(false);
   const nearBottom = useRef(true);
+  const lastFollowScrollTop = useRef<number | null>(null);
   const preserveScrollHeight = useRef<number | null>(null);
   const backlog = useRef(false);
   const anchored = useRef(false);
+  const readAnchor = useRef(false);
   const scrollTarget = useRef<number | null>(null);
+  const focusTarget = useRef(false);
+  const resumePoint = useRef<number | null>(resumeAt ?? null);
+  const initialPosition = useRef(true);
   const changes = useRef(new Map<number, MessagingChange["kind"]>());
   const generation = useRef(0);
   const readTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -82,9 +97,13 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
 
   useEffect(() => {
     live.current = true;
-    heading.current?.focus();
-    return () => { live.current = false; clearTimeout(readTimer.current); };
-  }, []);
+    heading.current?.focus({ preventScroll: true });
+    return () => {
+      live.current = false;
+      clearTimeout(readTimer.current);
+      if (!initialPosition.current) remember(id, resumePoint.current);
+    };
+  }, [id, remember]);
 
   const applyMessage = useCallback((sequence: number, replacement: DirectMessage | null) => {
     setMessages((current) => current.flatMap((message) => {
@@ -102,10 +121,12 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
         generation.current += 1;
         tail.current = null;
         anchored.current = false;
+        readAnchor.current = false;
         changes.current.clear();
         setMessages([]);
         setRoster([]);
         setShowLatest(false);
+        setMoreInWindow(false);
       }
       for (const item of detail.changes) {
         if (item.conversationId !== id) continue;
@@ -121,7 +142,7 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
     clearTimeout(readTimer.current);
     readTimer.current = setTimeout(async () => {
       const scrollerElement = scroller.current;
-      if (!scrollerElement || document.hidden || !document.hasFocus() || reading.current || anchored.current || backlog.current) return;
+      if (!scrollerElement || document.hidden || !document.hasFocus() || reading.current || (anchored.current && !readAnchor.current) || backlog.current) return;
       const bounds = scrollerElement.getBoundingClientRect();
       const top = Math.max(0, bounds.top);
       const bottom = Math.min(window.innerHeight, bounds.bottom);
@@ -156,14 +177,19 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
       scrollTarget.current = null;
       if (row) {
         element.scrollTop += row.getBoundingClientRect().top - element.getBoundingClientRect().top - 12;
-        row.focus({ preventScroll: true });
+        if (focusTarget.current) row.focus({ preventScroll: true });
       }
     } else if (preserveScrollHeight.current !== null) {
       element.scrollTop += element.scrollHeight - preserveScrollHeight.current;
       preserveScrollHeight.current = null;
     } else if (nearBottom.current && !anchored.current) {
-      element.scrollTop = element.scrollHeight;
+      // A live update can render after the user scrolls up and before the scroll event arrives.
+      if (lastFollowScrollTop.current === null || lastFollowScrollTop.current - element.scrollTop < tailThreshold) {
+        element.scrollTop = element.scrollHeight;
+        lastFollowScrollTop.current = element.scrollTop;
+      }
     }
+    focusTarget.current = false;
     checkRead();
   }, [messages, checkRead]);
 
@@ -207,12 +233,40 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
         const firstLoad = tail.current === null;
         const page = await messageFetch<MessagePage>(firstLoad || anchored.current ? endpoint : `${endpoint}?after=${tail.current}`, viewerId, { signal });
         if (stale()) return;
+        const target = firstLoad && initialPosition.current ? resumeAt ?? page.firstUnreadSequence : null;
+        const historyWindow = target != null && page.older !== null && target < page.messages[0].sequence
+          ? await messageFetch<{ messages: DirectMessage[]; older: number | null; more: boolean }>(`${endpoint}/search?sequence=${target}`, viewerId, { signal })
+            .catch((error: unknown) => {
+              if (error instanceof MessageRequestError && error.status === 404) return null;
+              throw error;
+            })
+          : null;
+        if (stale()) return;
         setIdentity(page.group ? { id, group: page.group } : { id, peer: page.peer });
         readThrough.current = Math.max(readThrough.current, page.readSequence ?? 0);
         noticeFrom.current = page.firstNoticeSequence ?? null;
         setPeerRead(page.peerReadSequence ?? 0);
         setThreadPreferences(page.preferences);
         setUnreadStart((current) => page.firstUnreadSequence ?? current);
+        if (firstLoad && initialPosition.current) {
+          initialPosition.current = false;
+          if (target != null && (historyWindow || page.messages.some(({ sequence }) => sequence === target))) {
+            scrollTarget.current = target;
+            nearBottom.current = false;
+            resumePoint.current = target;
+          }
+          if (historyWindow) {
+            anchored.current = true;
+            readAnchor.current = true;
+            backlog.current = false;
+            tail.current = historyWindow.messages.at(-1)?.sequence ?? 0;
+            setOlder(historyWindow.older);
+            setMoreInWindow(historyWindow.more);
+            setShowLatest(true);
+            setMessages(historyWindow.messages);
+            break;
+          }
+        }
         if (anchored.current) break;
         if (firstLoad) setOlder(page.older);
         const latest = page.messages.at(-1);
@@ -238,13 +292,18 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
       setStatus(handleError(error, "Messages disconnected. Reconnecting…"));
       throw error;
     }
-  }, [applyMessage, endpoint, viewerId, checkRead, handleError, id, unavailable]);
+  }, [applyMessage, endpoint, viewerId, checkRead, handleError, id, unavailable, resumeAt]);
   useMessagePolling(refresh, 20_000);
 
   function onScroll() {
     const element = scroller.current;
     if (!element) return;
-    nearBottom.current = element.scrollHeight - element.clientHeight - element.scrollTop < 30;
+    nearBottom.current = element.scrollHeight - element.clientHeight - element.scrollTop < tailThreshold;
+    if (nearBottom.current) lastFollowScrollTop.current = element.scrollTop;
+    const top = element.getBoundingClientRect().top;
+    const firstVisible = Array.from(element.querySelectorAll<HTMLElement>("[data-message-sequence]"))
+      .find((row) => row.getBoundingClientRect().bottom > top + 1);
+    resumePoint.current = nearBottom.current && !anchored.current ? null : Number(firstVisible?.dataset.messageSequence) || null;
     setShowLatest(anchored.current || !nearBottom.current);
     checkRead();
   }
@@ -272,7 +331,11 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
       generation.current += 1;
       tail.current = null;
       anchored.current = false;
+      readAnchor.current = false;
+      resumePoint.current = null;
       nearBottom.current = true;
+      lastFollowScrollTop.current = null;
+      setMoreInWindow(false);
       setMessages([]);
       setShowLatest(false);
       window.dispatchEvent(new Event(MESSAGES_REFRESH_EVENT));
@@ -286,15 +349,37 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
     const revision = ++generation.current;
     setFailure("");
     try {
-      const window = await messageFetch<{ messages: DirectMessage[]; older: number | null }>(`${endpoint}/search?sequence=${sequence}`, viewerId);
+      const window = await messageFetch<{ messages: DirectMessage[]; older: number | null; more: boolean }>(`${endpoint}/search?sequence=${sequence}`, viewerId);
       if (revision !== generation.current) return;
       anchored.current = true;
+      readAnchor.current = false;
+      focusTarget.current = true;
       scrollTarget.current = sequence;
+      tail.current = window.messages.at(-1)?.sequence ?? sequence;
       setOlder(window.older);
+      setMoreInWindow(window.more);
       setMessages(window.messages);
       setShowLatest(true);
     } catch (error) {
       setFailure(handleError(error, "Could not open that message."));
+    }
+  }
+
+  async function loadNewer() {
+    if (!anchored.current || loadingNewer || tail.current === null) return;
+    const revision = generation.current;
+    setLoadingNewer(true);
+    setFailure("");
+    try {
+      const page = await messageFetch<MessagePage>(endpoint + "?after=" + tail.current, viewerId);
+      if (revision !== generation.current) return;
+      tail.current = page.messages.at(-1)?.sequence ?? tail.current;
+      setMoreInWindow(page.hasMoreNewer);
+      setMessages((current) => mergeMessages(current, page.messages));
+    } catch (error) {
+      setFailure(handleError(error, "Could not load newer messages."));
+    } finally {
+      setLoadingNewer(false);
     }
   }
 
@@ -313,6 +398,7 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
       if (anchored.current) jumpToLatest();
       else {
         nearBottom.current = true;
+        lastFollowScrollTop.current = null;
         setMessages((current) => mergeMessages(current, [message]));
       }
       setDelivered(true);
@@ -336,125 +422,180 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
     catch (error) { setFailure(handleError(error, "Could not load the group members.")); }
   }
 
+  const title = unavailable ? "Messages" : conversationName(identity);
+  const subtitle = group ? groupLabels[group.scope] : peer?.isAvailable === false ? "Account unavailable"
+    : peer ? [online === undefined ? "" : online ? "Online in Messages" : "Offline in Messages", chatRoleNames[peer.role]].filter(Boolean).join(" · ") : "";
+  const sending = draft?.status === "sending";
+  const ready = !upload.progress && (Boolean(draft?.body.trim()) || files.length > 0) && !sending
+    && (peer?.isAvailable !== false || draft?.status === "failed");
+
   return (
-    <section aria-labelledby="conversation-heading" className="min-w-0 rounded-xl border bg-card text-card-foreground">
-      <header className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-b p-3 sm:flex sm:items-center sm:p-4">
-        <Button type="button" variant="ghost" size="icon" onClick={onBack} aria-label="Back to inbox" className="shrink-0 lg:hidden"><ArrowLeft aria-hidden="true" /></Button>
-        <div className="min-w-0 flex-1">
-          <h2 ref={heading} tabIndex={-1} id="conversation-heading" className="break-words text-lg font-semibold outline-none">{unavailable ? "Messages" : conversationName(identity)}</h2>
-          {!unavailable && group && <p className="text-xs text-muted-foreground">{groupLabels[group.scope]}</p>}
+    <section aria-labelledby="conversation-heading" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
+      <header className="grid shrink-0 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2 border-b px-2 py-2 min-[480px]:flex min-[480px]:py-3 sm:gap-3 sm:px-4">
+        <Button type="button" variant="ghost" size="icon" onClick={onBack} aria-label="Back to inbox" title="Back to chats" className="size-9 shrink-0 rounded-full lg:hidden"><ArrowLeft aria-hidden /></Button>
+        {!unavailable && <ChatAvatar name={title} group={Boolean(group)} photo={group?.imageId ? fileUrl(id, group.imageId) : undefined} online={group ? undefined : online} className="size-9 sm:size-11" />}
+        <div className="col-end-4 min-w-0 flex-1">
+          <h2 ref={heading} tabIndex={-1} id="conversation-heading" title={title} className="truncate text-base font-semibold outline-none sm:text-lg">{title}</h2>
+          {!unavailable && subtitle && <p className="truncate text-xs text-muted-foreground" title={subtitle}>{subtitle}</p>}
         </div>
-        {!unavailable && group && <div className="col-start-2 sm:contents">
-          <GroupSettings group={group} id={id} viewerId={viewerId} handleError={handleError} onLeave={onBack} filesEnabled={filesEnabled} />
+        {!unavailable && <div className="col-span-full flex shrink-0 justify-end gap-0.5 sm:gap-1">
+          {group && <GroupSettings group={group} id={id} viewerId={viewerId} handleError={handleError} onLeave={onBack} filesEnabled={filesEnabled} />}
+          <Dialog open={searchOpen} onOpenChange={(open) => { setSearchOpen(open); if (open) void loadRoster(); }}>
+            <DialogTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-9 rounded-full" aria-label="Search conversation" title="Search conversation"><Search aria-hidden /></Button></DialogTrigger>
+            <DialogContent className="max-h-[85dvh] overflow-y-auto">
+              <DialogHeader><DialogTitle>Search and shared files</DialogTitle><DialogDescription>Find messages or attachments in this chat.</DialogDescription></DialogHeader>
+              <ThreadSearch id={id} viewerId={viewerId} participants={peer ? [peer] : roster} handleError={handleError} onJump={(sequence) => {
+                setSearchOpen(false);
+                return jump(sequence);
+              }} />
+            </DialogContent>
+          </Dialog>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-9 rounded-full" aria-label="Conversation settings" title="Conversation settings"><Ellipsis aria-hidden /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={savingPreferences} onSelect={() => void savePreference({ pinned: !preferences?.pinned })}>{preferences?.pinned ? "Unpin" : "Pin"}</DropdownMenuItem>
+              <DropdownMenuItem disabled={savingPreferences} onSelect={() => void savePreference({ muted: !preferences?.muted })}>{preferences?.muted ? "Unmute" : "Mute"}</DropdownMenuItem>
+              <DropdownMenuItem disabled={savingPreferences} onSelect={() => void savePreference({ archived: !preferences?.archived })}>{preferences?.archived ? "Restore" : "Archive"}</DropdownMenuItem>
+              <DropdownMenuItem disabled={savingPreferences} onSelect={() => void savePreference({ manualUnread: true })}>Mark unread</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>}
       </header>
-      {!unavailable && <>
-        <details className="mx-4 mt-3 rounded-md border p-2">
-          <summary className="cursor-pointer text-sm font-medium">Conversation settings</summary>
-          <div className="mt-2 flex flex-wrap gap-1">
-            <Button type="button" size="sm" variant="ghost" disabled={savingPreferences} onClick={() => void savePreference({ pinned: !preferences?.pinned })}>{preferences?.pinned ? "Unpin" : "Pin"}</Button>
-            <Button type="button" size="sm" variant="ghost" disabled={savingPreferences} onClick={() => void savePreference({ muted: !preferences?.muted })}>{preferences?.muted ? "Unmute" : "Mute"}</Button>
-            <Button type="button" size="sm" variant="ghost" disabled={savingPreferences} onClick={() => void savePreference({ archived: !preferences?.archived })}>{preferences?.archived ? "Restore" : "Archive"}</Button>
-            <Button type="button" size="sm" variant="ghost" disabled={savingPreferences} onClick={() => void savePreference({ manualUnread: true })}>Mark unread</Button>
-          </div>
-          {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
-        </details>
-        <div onFocusCapture={() => void loadRoster()}>
-          <ThreadSearch id={id} viewerId={viewerId} participants={peer ? [peer] : roster} handleError={handleError} onJump={jump} />
-        </div>
-      </>}
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
-        {older !== null && !unavailable && <Button type="button" size="sm" variant="outline" onClick={() => void loadOlder()} disabled={loadingOlder}>Load older messages</Button>}
-        {showLatest && !unavailable && <Button type="button" size="sm" variant="ghost" onClick={jumpToLatest}>Jump to latest</Button>}
-        {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
+
+      {(actionError || failure || status) && <div className="space-y-1 px-4 py-2">
+        {(failure || actionError) && <p role="alert" className="text-sm text-destructive">{failure || actionError}</p>}
         {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
+      </div>}
+      <div className="relative min-h-0 flex-1 bg-muted/30">
+        <div ref={scroller} role="region" aria-label="Message history" tabIndex={0} onScroll={onScroll}
+          className="h-full overflow-y-auto overscroll-contain px-2.5 py-3 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 sm:py-4">
+          {older !== null && !unavailable && <div className="mb-3 text-center"><Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => void loadOlder()} disabled={loadingOlder}>Load older messages</Button></div>}
+          {messages.length === 0 && !status && !unavailable && <div className="grid h-full place-content-center gap-2 text-center text-sm text-muted-foreground">
+            <MessageCircle className="mx-auto size-7 text-primary/65" aria-hidden /><p>No messages yet.</p>
+          </div>}
+          <ol className="space-y-2.5">
+            {messages.map((message, index) => {
+              const mine = message.senderId === viewerId;
+              const previous = messages[index - 1];
+              const day = messageDay.format(new Date(message.createdAt));
+              const firstOfDay = !previous || day !== messageDay.format(new Date(previous.createdAt));
+              const showUnread = unreadStart !== null && message.sequence >= unreadStart && (!previous || previous.sequence < unreadStart);
+              const system = message.kind === "SYSTEM";
+              const sender = message.senderName ?? peer?.displayName ?? "Former member";
+              const showSender = !mine && (firstOfDay || showUnread || previous?.senderId !== message.senderId || previous?.kind === "SYSTEM");
+              const read = message.sequence <= peerRead;
+              return (
+                <Fragment key={message.sequence}>
+                  {firstOfDay && <li className="py-1.5 text-center"><span className="rounded-full border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">{day}</span></li>}
+                  {showUnread && <li className="flex items-center gap-3 py-1.5 text-xs font-semibold text-primary before:h-px before:flex-1 before:bg-primary/20 after:h-px after:flex-1 after:bg-primary/20">Unread messages</li>}
+                  <li data-message-sequence={message.sequence} tabIndex={-1}
+                    className={cn("group/message flex min-w-0 items-start gap-1.5 rounded-xl outline-offset-2 focus:outline-2 focus:outline-ring sm:gap-2",
+                      mine && "flex-row-reverse", system && "justify-center")}>
+                    {system ? (
+                      <p className="max-w-[85%] rounded-full bg-card px-3 py-1 text-center text-xs text-muted-foreground [overflow-wrap:anywhere]">{message.body}</p>
+                    ) : <>
+                      {!mine && (showSender ? <ChatAvatar name={sender} className="mt-0.5 size-7 text-[0.625rem] sm:size-8" /> : <span className="w-7 shrink-0 sm:w-8" aria-hidden />)}
+                      <div className="min-w-0 max-w-[min(85%,42rem)]">
+                        <div className={cn("rounded-2xl border border-transparent px-3 py-2 text-sm",
+                          mine ? "rounded-tr-md bg-primary text-primary-foreground" : "rounded-tl-md border-border/65 bg-card shadow-xs")}>
+                          {showSender && group && <p className="mb-0.5 text-xs font-semibold text-primary [overflow-wrap:anywhere]">{sender}</p>}
+                          {!message.withdrawnAt && message.kind === "ANNOUNCEMENT" && <p className="mb-0.5 text-xs font-semibold opacity-85">Announcement</p>}
+                          {!message.withdrawnAt && message.kind === "FORWARDED" && <p className="mb-0.5 text-xs italic opacity-85">Forwarded</p>}
+                          {!message.withdrawnAt && message.reply && (
+                            message.reply.senderName ? <button type="button" className="mb-1.5 block w-full rounded-md border-l-2 border-current bg-background/12 px-2 py-1 text-left text-xs [overflow-wrap:anywhere] hover:underline"
+                              onClick={() => void jump(message.reply!.sequence)}>{message.reply.senderName} · {message.reply.excerpt || "Open original"}</button>
+                              : <p className="mb-1 border-l-2 px-2 text-xs opacity-75">Original message unavailable</p>
+                          )}
+                          {(message.withdrawnAt || message.body) && <p className={cn("whitespace-pre-wrap [overflow-wrap:anywhere]", message.withdrawnAt && "italic opacity-85")}>{message.withdrawnAt ? "Message unsent" : message.body}</p>}
+                          {message.attachments?.map((file) => <MessageFile key={file.id} id={id} file={file} />)}
+                          <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-1.5 text-[0.625rem] tabular-nums opacity-85">
+                            {message.editedAt && !message.withdrawnAt && <span>Edited</span>}
+                            <time dateTime={message.createdAt}>{messageTime.format(new Date(message.createdAt))}</time>
+                            {mine && !message.withdrawnAt && (peer && read
+                              ? <span className="inline-flex items-center" title="Read"><CheckCheck className="size-3.5" aria-hidden /><span className="sr-only">Read</span></span>
+                              : <span className="inline-flex items-center" title="Sent"><Check className="size-3.5" aria-hidden /><span className="sr-only">Sent</span></span>)}
+                          </div>
+                        </div>
+                        {Boolean(message.reactions?.length) && <ul className={cn("mt-1 flex flex-wrap gap-1 px-0.5", mine && "justify-end")} aria-label="Reactions">
+                          {message.reactions!.map(({ emoji, count, mine }) => <li key={emoji} className={cn("rounded-full border bg-card px-1.5 py-0.5 text-xs tabular-nums", mine && "border-primary/50 bg-primary/10")} title={mine ? "Includes your reaction" : undefined}>{emoji} {count}</li>)}
+                        </ul>}
+                      </div>
+                      <MessageActions id={id} message={message} viewerId={viewerId} direct={Boolean(peer)} handleError={handleError}
+                        onChange={(replacement) => applyMessage(message.sequence, replacement)}
+                        onReply={() => {
+                          if (!draft?.status) {
+                            changeDraft({ replyTo: { sequence: message.sequence, excerpt: (message.body || message.attachments?.[0]?.name || "Message").slice(0, 160) } });
+                            requestAnimationFrame(() => composer.current?.focus());
+                          }
+                        }} />
+                    </>}
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ol>
+          {moreInWindow && !unavailable && <div className="mt-3 pb-8 text-center">
+            <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => void loadNewer()} disabled={loadingNewer}>Load newer messages</Button>
+          </div>}
+        </div>
+        {showLatest && !unavailable && <Button type="button" size="sm" variant="outline" className="absolute right-3 bottom-3 rounded-full bg-card shadow-sm" onClick={jumpToLatest}>
+          <ArrowDown aria-hidden /> Jump to latest
+        </Button>}
       </div>
-      <div ref={scroller} role="region" aria-label="Message history" tabIndex={0} onScroll={onScroll}
-        className="min-h-48 max-h-[55dvh] overflow-y-auto px-4 py-3 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-        {messages.length === 0 && !status && <p className="text-sm text-muted-foreground">No messages yet.</p>}
-        <ol className="space-y-3">
-          {messages.map((message, index) => {
-            const mine = message.senderId === viewerId;
-            const day = messageDay.format(new Date(message.createdAt));
-            const previousDay = index ? messageDay.format(new Date(messages[index - 1].createdAt)) : "";
-            const showUnread = unreadStart !== null && message.sequence >= unreadStart && (!index || messages[index - 1].sequence < unreadStart);
-            return (
-              <Fragment key={message.sequence}>
-                {day !== previousDay && <li className="text-center text-xs font-medium text-muted-foreground">{day}</li>}
-                {showUnread && <li className="border-y py-1 text-center text-xs font-medium text-primary">Unread messages</li>}
-                <li data-message-sequence={message.sequence} tabIndex={-1}
-                  className={cn("w-fit max-w-[96%] rounded-xl bg-muted px-3 py-2 outline-offset-2 focus:outline focus:outline-2 focus:outline-ring sm:max-w-[85%]", mine && "ml-auto bg-primary/10", message.kind === "SYSTEM" && "mx-auto text-center")}>
-                  <div className="mb-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                    <span className="break-words font-medium">{mine ? "You" : message.senderName ?? peer?.displayName}</span>
-                    <time dateTime={message.createdAt}>{messageTime.format(new Date(message.createdAt))}</time>
-                    {message.editedAt && !message.withdrawnAt && <span>Edited</span>}
-                    {mine && peer && !message.withdrawnAt && message.sequence <= peerRead && <span>Read</span>}
-                    <MessageActions id={id} message={message} viewerId={viewerId} direct={Boolean(peer)} handleError={handleError}
-                      onChange={(replacement) => applyMessage(message.sequence, replacement)}
-                      onReply={() => {
-                        if (!draft?.status) {
-                          changeDraft({ replyTo: { sequence: message.sequence, excerpt: (message.body || message.attachments?.[0]?.name || "Message").slice(0, 160) } });
-                          requestAnimationFrame(() => composer.current?.focus());
-                        }
-                      }} />
-                  </div>
-                  {!message.withdrawnAt && message.kind === "ANNOUNCEMENT" && <p className="text-xs font-semibold text-primary">Announcement</p>}
-                  {!message.withdrawnAt && message.kind === "FORWARDED" && <p className="text-xs text-muted-foreground">Forwarded</p>}
-                  {!message.withdrawnAt && message.reply && (
-                    message.reply.senderName ? <button type="button" className="mb-1 block border-l-2 px-2 text-left text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => void jump(message.reply!.sequence)}>{message.reply.senderName} · {message.reply.excerpt || "Open original"}</button>
-                      : <p className="mb-1 border-l-2 px-2 text-xs text-muted-foreground">Original message unavailable</p>
-                  )}
-                  <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{message.withdrawnAt ? "Message unsent" : message.body}</p>
-                  {message.attachments?.map((file) => <MessageFile key={file.id} id={id} file={file} />)}
-                  {Boolean(message.reactions?.length) && <ul className="mt-1 flex flex-wrap gap-1" aria-label="Reactions">
-                    {message.reactions!.map(({ emoji, count, mine }) => <li key={emoji} className={cn("rounded-full border px-1.5 text-xs", mine && "border-primary")} title={mine ? "Includes your reaction" : undefined}>{emoji} {count}</li>)}
-                  </ul>}
-                </li>
-              </Fragment>
-            );
-          })}
-        </ol>
-      </div>
+
       {!unavailable && (
-        <form className="border-t p-4" onSubmit={(event) => { if (upload.progress) event.preventDefault(); else void submit(event); }}
+        <form className="shrink-0 border-t p-2.5 sm:px-4 sm:py-3" onSubmit={(event) => { if (!ready) event.preventDefault(); else void submit(event); }}
           onDragOver={(event) => { if (filesEnabled && event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={(event) => {
             if (!filesEnabled || !event.dataTransfer.files.length) return;
             event.preventDefault();
             void upload.upload(Array.from(event.dataTransfer.files));
           }}>
-          <label htmlFor="direct-message" className="text-sm font-medium">Message</label>
-          {peer?.isAvailable === false && <p className="mt-1 text-sm text-muted-foreground">This account is unavailable for new messages.</p>}
-          {draft?.replyTo && <div className="my-1 flex flex-wrap items-center gap-2 rounded border p-2 text-xs">
-            <span>Replying to {draft.replyTo.excerpt}</span>
-            <Button type="button" variant="ghost" size="sm" disabled={Boolean(draft.status)} onClick={() => changeDraft({ replyTo: undefined })}>Remove reply</Button>
+          {peer?.isAvailable === false && <p className="mb-2 text-xs text-muted-foreground">This account is unavailable for new messages.</p>}
+          {draft?.replyTo && <div className="mb-2 flex items-center gap-2 rounded-lg border-l-2 border-primary bg-muted px-2.5 py-1 text-xs">
+            <span className="min-w-0 flex-1 truncate">Replying to {draft.replyTo.excerpt}</span>
+            <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="Remove reply" title="Remove reply" disabled={Boolean(draft.status)}
+              onClick={() => changeDraft({ replyTo: undefined })}><X aria-hidden /></Button>
           </div>}
-          <Textarea id="direct-message" ref={composer} value={draft?.body ?? ""} maxLength={MESSAGE_BODY_LIMIT} rows={3}
-            readOnly={Boolean(draft?.status) || peer?.isAvailable === false} className="mt-1 resize-y"
-            onChange={(event) => changeDraft({ body: event.target.value })}
-            onPaste={(event) => {
-              const images = Array.from(event.clipboardData.files).filter(({ type }) => ["image/jpeg", "image/png"].includes(type));
-              if (filesEnabled && images.length) { event.preventDefault(); void upload.upload(images); }
-            }} />
-          {filesEnabled && <AttachmentPicker files={files} disabled={composerDisabled} upload={upload}
+          {filesEnabled && <AttachmentQueue files={files} disabled={composerDisabled} upload={upload}
             onRemove={(file) => changeDraft({ attachments: draftRef.current?.attachments?.filter(({ id: fileId }) => fileId !== file.id) })} />}
-          {voiceEnabled && <VoiceNote disabled={composerDisabled || Boolean(upload.progress)} attach={(file) => upload.upload([file])} />}
-          {group?.ownerUserId === viewerId && group.canManage && <label className="mt-2 flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft?.announcement ?? false} disabled={Boolean(draft?.status)} onChange={(event) => changeDraft({ announcement: event.target.checked })} />
+          <div className="flex min-w-0 items-end gap-0.5 sm:gap-1.5">
+            {filesEnabled && <AttachmentButton disabled={composerDisabled} upload={upload} />}
+            <label htmlFor="direct-message" className="sr-only">Message</label>
+            <Textarea id="direct-message" ref={composer} value={draft?.body ?? ""} maxLength={MESSAGE_BODY_LIMIT} rows={1} placeholder="Type a message…"
+              readOnly={composerDisabled} className="max-h-28 min-h-10 min-w-0 flex-1 resize-none rounded-2xl bg-muted/45 px-3"
+              onChange={(event) => changeDraft({ body: event.target.value })}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && !event.currentTarget.readOnly) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              onPaste={(event) => {
+                const images = Array.from(event.clipboardData.files).filter(({ type }) => ["image/jpeg", "image/png"].includes(type));
+                if (filesEnabled && images.length) { event.preventDefault(); void upload.upload(images); }
+              }} />
+            {voiceEnabled && <VoiceNote disabled={composerDisabled || Boolean(upload.progress)} attach={(file) => {
+              if (!composer.current) return;
+              composer.current.focus();
+              void upload.upload([file]);
+            }} />}
+            <Button type="submit" size={draft?.status === "failed" ? "sm" : "icon"} className="size-10 shrink-0 rounded-full data-[size=sm]:w-auto data-[size=sm]:px-3"
+              aria-label={sending ? "Sending…" : draft?.status === "failed" ? "Retry send" : "Send"} title="Send" disabled={!ready}>
+              {draft?.status === "failed" ? "Retry send" : <Send className="size-4" aria-hidden />}
+            </Button>
+          </div>
+          {group?.ownerUserId === viewerId && group.canManage && <label className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <input type="checkbox" className="accent-primary" checked={draft?.announcement ?? false} disabled={Boolean(draft?.status)} onChange={(event) => changeDraft({ announcement: event.target.checked })} />
             Send as announcement
           </label>}
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={Boolean(upload.progress) || (!draft?.body.trim() && !draft?.attachments?.length) || draft?.status === "sending" || (peer?.isAvailable === false && draft?.status !== "failed")}>
-              {draft?.status === "sending" ? "Sending…" : draft?.status === "failed" ? "Retry send" : "Send"}
-            </Button>
-            {draft?.status === "failed" && <Button type="button" variant="outline" onClick={() => {
-              for (const file of files) void upload.remove(file, () => undefined);
-              updateDraft(id, null);
-              composer.current?.focus();
-            }}>Discard draft</Button>}
-            {delivered && <span role="status" className="text-sm text-muted-foreground">Sent</span>}
-          </div>
-          {draft?.error && <p role="alert" className="mt-2 text-sm text-destructive">{draft.error}</p>}
+          {draft?.error && <p role="alert" className="mt-1 text-xs text-destructive">{draft.error}</p>}
+          {draft?.status === "failed" && <Button type="button" size="sm" variant="ghost" onClick={() => {
+            for (const file of files) void upload.remove(file, () => undefined);
+            updateDraft(id, null);
+            composer.current?.focus();
+          }}>Discard draft</Button>}
+          <span role="status" className="sr-only">{sending ? "Sending…" : delivered ? "Sent" : ""}</span>
         </form>
       )}
     </section>

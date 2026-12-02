@@ -4,9 +4,34 @@ import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MESSAGE_ATTACHMENT_FILE_LIMIT, MESSAGE_VOICE_DURATION_SECONDS } from "@/lib/messages/contract";
 
-export function VoiceNote({ disabled, attach }: { disabled: boolean; attach: (file: File) => Promise<boolean | void> }) {
+type VoiceNoteProps = { disabled: boolean; attach: (file: File) => void };
+
+export function VoiceNote({ disabled, attach }: VoiceNoteProps) {
+  const [open, setOpen] = useState(false);
+  const pendingAttachment = useRef<File | null>(null);
+  return <Dialog open={open} onOpenChange={setOpen}>
+    <DialogTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" disabled={disabled}
+      aria-label="Voice note" title="Voice note"><Mic aria-hidden /></Button></DialogTrigger>
+    <DialogContent onCloseAutoFocus={(event) => {
+      const file = pendingAttachment.current;
+      if (!file) return;
+      pendingAttachment.current = null;
+      event.preventDefault();
+      attach(file);
+    }}>
+      <DialogHeader><DialogTitle>Voice note</DialogTitle><DialogDescription>Record and preview a voice note before attaching it.</DialogDescription></DialogHeader>
+      <VoiceRecorder disabled={disabled} attach={(file) => {
+        pendingAttachment.current = file;
+        setOpen(false);
+      }} />
+    </DialogContent>
+  </Dialog>;
+}
+
+function VoiceRecorder({ disabled, attach }: VoiceNoteProps) {
   const [supported, setSupported] = useState(false);
   const [recording, setRecording] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -55,6 +80,7 @@ export function VoiceNote({ disabled, attach }: { disabled: boolean; attach: (fi
       const chunks: Blob[] = [];
       let size = 0;
       active.ondataavailable = ({ data }) => {
+        if (recorder.current !== active || discard.current) return;
         size += data.size;
         if (size > MESSAGE_ATTACHMENT_FILE_LIMIT) {
           discard.current = true;
@@ -63,16 +89,22 @@ export function VoiceNote({ disabled, attach }: { disabled: boolean; attach: (fi
         } else if (data.size) chunks.push(data);
       };
       active.onstop = () => {
+        if (recorder.current !== active) return;
+        const interrupted = !input.active;
         release();
         if (!mounted.current) return;
         setRecording(false);
-        if (!discard.current && size) {
-          const type = active.mimeType.split(";")[0];
-          const file = new File(chunks, `Voice note.${type === "audio/ogg" ? "ogg" : "webm"}`, { type });
-          setPreview({ file, url: URL.createObjectURL(file) });
+        if (discard.current) return;
+        if (interrupted || !size) {
+          setError(interrupted ? "Microphone recording was interrupted. Try again." : "No audio was recorded. Try again.");
+          return;
         }
+        const type = active.mimeType.split(";")[0];
+        const file = new File(chunks, `Voice note.${type === "audio/ogg" ? "ogg" : "webm"}`, { type });
+        setPreview({ file, url: URL.createObjectURL(file) });
       };
       active.onerror = () => {
+        if (recorder.current !== active) return;
         discard.current = true;
         if (active.state === "recording") active.stop();
         release();
@@ -111,12 +143,12 @@ export function VoiceNote({ disabled, attach }: { disabled: boolean; attach: (fi
         <Button type="button" size="sm" variant="ghost" onClick={() => stop(true)}>Cancel recording</Button>
       </div>}
       {preview && <div className="space-y-2">
-        <audio aria-label="Voice note preview" className="max-w-full" controls src={preview.url} />
+        <audio aria-label="Voice note preview" className="max-w-full" controls src={preview.url} onError={() => {
+          setPreview(null);
+          setError("This recording could not be played. Try recording again.");
+        }} />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => {
-            const current = preview;
-            void attach(current.file).then((uploaded) => { if (uploaded) setPreview((item) => item === current ? null : item); });
-          }}>Attach voice note</Button>
+          <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => attach(preview.file)}>Attach voice note</Button>
           <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => setPreview(null)}>Discard recording</Button>
         </div>
       </div>}

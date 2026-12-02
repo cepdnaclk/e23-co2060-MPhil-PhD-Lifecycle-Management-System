@@ -38,7 +38,7 @@ function eligibleCandidates(database: MessagingDatabase, group: GroupContext, fi
   `;
 }
 
-export async function findGroupCandidates(actor: AuthenticatedUserContext, scope: GroupScope, name: string, id?: string) {
+export async function findGroupCandidates(actor: AuthenticatedUserContext, scope: GroupScope, name?: string, id?: string) {
   let context: GroupContext;
   if (id) {
     const access = await requireThread(prisma, actor.userId, id);
@@ -49,8 +49,9 @@ export async function findGroupCandidates(actor: AuthenticatedUserContext, scope
     context = deriveGroupContext(actor, scope);
   }
   await reserveRequest(prisma, actor.userId, "search");
+  const search = name ? Prisma.sql`AND viewer."displayName" ILIKE ${`%${escapeLike(name)}%`}` : Prisma.empty;
   const members = await eligibleCandidates(prisma, context, Prisma.sql`AND viewer."id" <> ${actor.userId}
-    AND viewer."displayName" ILIKE ${`${escapeLike(name)}%`} AND NOT EXISTS (
+    ${search} AND NOT EXISTS (
       SELECT 1 FROM "messaging_memberships" enrolled
       WHERE enrolled."conversationId" = ${id ?? null} AND enrolled."userId" = viewer."id" AND enrolled."endedAt" IS NULL
         AND (g."scope" <> 'SUPERVISION' OR viewer."role" <> 'STUDENT' OR EXISTS (

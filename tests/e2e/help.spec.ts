@@ -28,20 +28,20 @@ async function expectLauncherPosition(page: Page) {
   const first = (await help.boundingBox())!;
   const second = (await assistant.boundingBox())!;
   const messages = (await page.getByRole("link", { name: /^Messages/ }).boundingBox())!;
-  expect(first.x + first.width).toBeLessThan(second.x);
-  expect(first.y).toBe(second.y);
+  expect(first.x).toBe(second.x);
+  expect(first.y + first.height).toBeLessThan(second.y);
   expect(first.width).toBeGreaterThanOrEqual(44);
   expect([first.width, first.height]).toEqual([messages.width, messages.height]);
   expect([second.width, second.height]).toEqual([messages.width, messages.height]);
   expect(first.y).toBeGreaterThan(page.viewportSize()!.height / 2);
-  const bottom = page.viewportSize()!.height - first.y - first.height;
+  const bottom = page.viewportSize()!.height - second.y - second.height;
   const isDev = await row.getAttribute("data-development") !== null;
   expect(bottom).toBeGreaterThanOrEqual(isDev ? 58 : 10);
   if (isDev) {
     const indicator = page.locator("nextjs-portal").getByRole("button", { name: /Open Next\.js Dev Tools/i });
     if (await indicator.isVisible()) {
       const box = (await indicator.boundingBox())!;
-      expect(first.y + first.height).toBeLessThanOrEqual(box.y - 4);
+      expect(second.y + second.height).toBeLessThanOrEqual(box.y - 4);
     }
   }
   return first;
