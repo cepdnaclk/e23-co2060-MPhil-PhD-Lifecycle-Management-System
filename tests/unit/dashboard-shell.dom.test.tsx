@@ -88,13 +88,16 @@ vi.mock("@/components/ui/sidebar", () => {
 });
 
 import { DashboardRoleLayout } from "@/components/dashboard/dashboard-role-layout";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 describe("DashboardRoleLayout", () => {
   it("provides shared navigation, branded ribbons, content, and the compact footer", async () => {
     render(
-      <DashboardRoleLayout role="student">
-        <p>Student workspace</p>
-      </DashboardRoleLayout>,
+      <TooltipProvider>
+        <DashboardRoleLayout role="student">
+          <p>Student workspace</p>
+        </DashboardRoleLayout>
+      </TooltipProvider>,
     );
 
     const shell = document.querySelector("[data-dashboard-shell]");
@@ -114,6 +117,7 @@ describe("DashboardRoleLayout", () => {
       header.getByRole("button", { name: "Notifications" }),
     );
     expect(screen.getByRole("link", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/dashboard/messages");
     expect(screen.getByRole("link", { name: "Skip to dashboard content" })).toHaveAttribute(
       "href",
       "#dashboard-content",

@@ -16,6 +16,9 @@ import {
 } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
+import { readAppearanceMarker } from "@/lib/account/appearance";
+import { messageFetch, useMessagePolling } from "@/lib/messages/client";
+import { MESSAGE_PAGE_PATH, type MessageNotice } from "@/lib/messages/contract";
 
 type DashboardNotification = {
   id: string;
@@ -43,6 +46,37 @@ function formatNotificationDate(value: string | Date) {
 
 function getEventLabel(event: string) {
   return event.replaceAll("_", " ").toLowerCase();
+}
+
+function DashboardMessageNotices() {
+  const [notices, setNotices] = useState<MessageNotice[]>([]);
+  const refresh = useCallback(async (signal: AbortSignal) => {
+    const session = readAppearanceMarker(document.cookie);
+    if (!session) { setNotices([]); return; }
+    try {
+      const payload = await messageFetch<{ notices: MessageNotice[] }>("/notices", undefined, { signal });
+      if (!signal.aborted) setNotices(session === readAppearanceMarker(document.cookie) ? payload.notices.slice(0, 5) : []);
+    } catch (error) {
+      if (!signal.aborted) setNotices([]);
+      throw error;
+    }
+  }, []);
+  useMessagePolling(refresh, 20_000);
+  if (!notices.length) return null;
+  return (
+    <section aria-labelledby="dashboard-message-notices" className="rounded-md border p-3">
+      <h3 id="dashboard-message-notices" className="text-sm font-semibold">Message notices</h3>
+      <ul className="mt-1 divide-y">
+        {notices.map((notice) => <li key={notice.revision}>
+          <a href={`${MESSAGE_PAGE_PATH}?conversation=${encodeURIComponent(notice.conversationId)}`}
+            className="flex flex-wrap items-center justify-between gap-1 rounded px-1 py-2 text-sm underline decoration-transparent hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring">
+            {notice.kind === "MEMBERSHIP" ? "Group membership update" : "New message"}
+            <time dateTime={notice.createdAt} className="text-xs text-muted-foreground">{formatNotificationDate(notice.createdAt)}</time>
+          </a>
+        </li>)}
+      </ul>
+    </section>
+  );
 }
 
 export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactNode }) {
@@ -150,6 +184,7 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
             {isMarkingRead ? "Saving..." : "Mark all read"}
           </Button>
         </SheetHeader>
+        {isOpen && <DashboardMessageNotices />}
 
         {error ? (
           <div className="mt-4 rounded-md bg-destructive/15 p-3 text-sm text-destructive-foreground dark:bg-destructive">

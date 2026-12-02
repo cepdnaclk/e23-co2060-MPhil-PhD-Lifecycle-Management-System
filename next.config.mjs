@@ -49,6 +49,19 @@ const nextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      ...(process.env.MESSAGING_VOICE_ENABLED === "true" ? [{
+        source: "/dashboard/messages",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()",
+          },
+          {
+            key: "Content-Security-Policy-Report-Only",
+            value: contentSecurityPolicyReportOnly + "; media-src 'self' blob:",
+          },
+        ],
+      }] : []),
     ];
   },
 };

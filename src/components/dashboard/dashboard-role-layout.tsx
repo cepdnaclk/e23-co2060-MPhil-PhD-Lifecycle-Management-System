@@ -23,12 +23,14 @@ import {
   UserSearch,
   CalendarDays,
   ClipboardCheck,
+  MessageSquare,
   RotateCcw,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 
 import { DashboardNotificationsMenu } from "@/components/dashboard/dashboard-notifications-menu";
+import { DashboardMessagesBadge } from "@/components/dashboard/dashboard-messages-badge";
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
 import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
 import { SimpleSiteFooter } from "@/components/layout/simple-site-footer";
@@ -39,6 +41,7 @@ import { ACCOUNT_PREFERENCES_EVENT, ACCOUNT_PREFERENCES_STORAGE } from "@/lib/ac
 import { currentAccountAppearance } from "@/lib/account/client";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { buildDashboardPageMeta } from "@/lib/dashboard/page-meta";
+import { MESSAGE_PAGE_PATH } from "@/lib/messages/contract";
 import type { DashboardRole } from "@/types/dashboard";
 import { Button } from "@/components/ui/button";
 import {
@@ -256,6 +259,16 @@ export function DashboardRoleLayout({
         />
       </Sidebar>
       <DashboardSidebarScrim pinned={sidebarPinned} />
+      <a
+        href={MESSAGE_PAGE_PATH}
+        aria-current={isActive(MESSAGE_PAGE_PATH) ? "page" : undefined}
+        title="Messages"
+        className={styles.messagesControl}
+      >
+        <MessageSquare aria-hidden="true" size={22} />
+        <span className="sr-only">Messages</span>
+        <DashboardMessagesBadge />
+      </a>
       <SidebarInset
         id="dashboard-content"
         tabIndex={-1}
