@@ -1,14 +1,18 @@
 import {
   AcademicStatus,
+  CompletionStatus,
+  GraduationStatus,
   MilestoneStatus,
   ProgramType,
   StudyMode,
   UserRole,
 } from "@prisma/client";
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma/client", () => ({
   prisma: {
+    $transaction: vi.fn((queries: Array<Promise<unknown>>) => Promise.all(queries)),
     student: {
       findMany: vi.fn(),
       count: vi.fn(),
@@ -19,10 +23,15 @@ vi.mock("@/lib/prisma/client", () => ({
   },
 }));
 
+vi.mock("@/lib/firebase/auth", () => ({
+  authenticateBearerRequest: vi.fn(),
+}));
+
+import { GET } from "@/app/api/progress-tables/route";
 import {
-  exportDepartmentProgressTable,
   listDepartmentProgressTable,
 } from "@/lib/progress/department-tables";
+import { authenticateBearerRequest } from "@/lib/firebase/auth";
 import { prisma } from "@/lib/prisma/client";
 
 const adminAuth = {
@@ -106,21 +115,37 @@ describe("Department progress tables", () => {
   });
 
   it("exports every filtered row with stable columns and formula neutralization", async () => {
-    const result = await exportDepartmentProgressTable(
-      {
+    vi.mocked(authenticateBearerRequest).mockResolvedValue(adminAuth);
+    const params = new URLSearchParams({
+      programType: ProgramType.MPHIL,
+      studyMode: StudyMode.FULL_TIME,
+      query: "Formula Student",
+      enrollmentYear: "2026",
+      academicStatus: AcademicStatus.ACTIVE,
+      lifecycleStage: "PROGRESS",
+      overdue: "NO_OVERDUE",
+      page: "9",
+      limit: "1",
+      format: "csv",
+    });
+    const response = await GET(new NextRequest(`http://localhost/api/progress-tables?${params}`));
+    const csv = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-export-row-count")).toBe("1");
+    expect(csv).toContain("student_id,student_name,programme,study_mode");
+    expect(csv).toContain("'=Formula Student");
+    expect(csv).toContain(",M1,M2,M3,M4,");
+    expect(prisma.student.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
         programType: ProgramType.MPHIL,
         studyMode: StudyMode.FULL_TIME,
-        page: 9,
-        limit: 1,
-      },
-      adminAuth,
-      new Date("2026-08-01T00:00:00.000Z"),
-    );
-
-    expect(result.rowCount).toBe(1);
-    expect(result.csv).toContain("student_id,student_name,programme,study_mode");
-    expect(result.csv).toContain("'=Formula Student");
-    expect(result.csv).toContain(",M1,M2,M3,M4,");
+        academicStatus: AcademicStatus.ACTIVE,
+        enrollmentDate: { gte: new Date("2026-01-01T00:00:00Z"), lt: new Date("2027-01-01T00:00:00Z") },
+        AND: [{ AND: expect.arrayContaining([{ milestones: { some: { status: { in: ["APPROVED", "WAIVED"] } } } }]) }],
+        milestones: { none: { dueDate: { lt: expect.any(Date) }, status: { notIn: ["APPROVED", "WAIVED"] } } },
+      }),
+    }));
     expect(prisma.student.findMany).toHaveBeenCalledWith(
       expect.not.objectContaining({ skip: expect.anything(), take: expect.anything() }),
     );
@@ -128,9 +153,25 @@ describe("Department progress tables", () => {
       expect.objectContaining({
         data: expect.objectContaining({
           eventType: "progress.table_exported",
-          metadata: expect.objectContaining({ rowCount: 1 }),
+          metadata: expect.objectContaining({ rowCount: 1, query: "Formula Student", overdue: "NO_OVERDUE" }),
         }),
       }),
     );
+  });
+
+  it.each([
+    [GraduationStatus.GRADUATED, "GRADUATED"],
+    [GraduationStatus.NOT_RECORDED, "COMPLETED"],
+  ])("uses recorded lifecycle status %s before milestone progress", async (status, stage) => {
+    vi.mocked(prisma.student.findMany).mockResolvedValue([{
+      ...studentRow,
+      graduationRecord: { status },
+      programmeCompletion: { status: CompletionStatus.COMPLETED },
+    }] as never);
+    const result = await listDepartmentProgressTable(
+      { programType: ProgramType.MPHIL, studyMode: StudyMode.FULL_TIME },
+      adminAuth,
+    );
+    expect(result.rows[0].currentLifecycleStage).toBe(stage);
   });
 });

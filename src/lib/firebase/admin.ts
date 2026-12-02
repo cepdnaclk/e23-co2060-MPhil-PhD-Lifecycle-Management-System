@@ -13,6 +13,7 @@ import {
   SESSION_ABSOLUTE_MAX_AGE_MS,
   SESSION_ABSOLUTE_MAX_AGE_SECONDS,
 } from "@/lib/security/session";
+import { AUTH_COMPLETION_PATHS, buildAppPasswordActionLink, trustedAuthOrigin } from "@/lib/auth/email-actions";
 import { isAppUserRole, type AppUserRole } from "@/types/auth";
 
 const FIREBASE_ADMIN_APP_NAME = "pglms-firebase-admin";
@@ -100,11 +101,14 @@ export async function deleteFirebaseAuthUser(uid: string): Promise<void> {
 export async function generateFirebasePasswordSetupLink(
   email: string,
   actionCodeSettings?: ActionCodeSettings,
+  purpose: "setup" | "reset" = "setup",
 ): Promise<string> {
-  return getFirebaseAdminAuth().generatePasswordResetLink(
+  const origin = trustedAuthOrigin(actionCodeSettings?.url ?? process.env.APP_BASE_URL ?? "http://localhost:3000");
+  const providerLink = await getFirebaseAdminAuth().generatePasswordResetLink(
     email,
-    actionCodeSettings,
+    { ...actionCodeSettings, url: new URL(AUTH_COMPLETION_PATHS[purpose], origin).href },
   );
+  return buildAppPasswordActionLink(providerLink, origin, purpose);
 }
 
 export async function revokeFirebaseRefreshTokens(uid: string): Promise<void> {

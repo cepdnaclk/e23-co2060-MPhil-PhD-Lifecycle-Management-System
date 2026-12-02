@@ -6,6 +6,7 @@ import { signOutUser } from "@/lib/firebase/client";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { Button } from "@/components/ui/button";
 import { getCsrfRequestHeaders, secureFetch } from "@/lib/security/client-request";
+import { AUTH_COMPLETION_PATHS } from "@/lib/auth/email-actions";
 
 export default function LogoutPage() {
   const started = useRef(false);
@@ -22,7 +23,7 @@ export default function LogoutPage() {
       clearBrowserAccountAppearance();
       notifyAccountSessionChanged();
       const passwordChanged = new URLSearchParams(window.location.search).get("passwordChanged") === "1";
-      window.location.replace(passwordChanged ? "/login?reason=password-changed" : "/");
+      window.location.replace(passwordChanged ? AUTH_COMPLETION_PATHS.reset : "/");
     } catch {
       setError(true);
     }

@@ -1,0 +1,29 @@
+# PHASE 10 — SCOPE CONTROL
+
+## 43. Features Generally Outside the Initial Scope
+
+Unless the research establishes a genuine academic requirement, avoid implementing:
+
+- Live video calls.
+- Live voice calls.
+- Stories or status posts.
+- Public social feeds.
+- Public messaging channels.
+- GIF and sticker marketplaces.
+- Payments.
+- Social media integrations.
+- Contact synchronization.
+- Complex chatbot systems.
+- Advanced social engagement features.
+- Disappearing messages.
+- Unnecessary message effects.
+- Complex threaded discussion systems.
+- Enterprise-wide messaging analytics.
+- Unjustified external messaging infrastructure.
+
+Evaluate these exclusions during the audit rather than blindly applying them.
+
+The messaging module should remain focused, lightweight, and maintainable.
+
+---
+

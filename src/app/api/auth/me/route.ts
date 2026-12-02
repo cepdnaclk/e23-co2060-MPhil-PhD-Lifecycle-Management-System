@@ -2,9 +2,10 @@ import { UserRole } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { withAuth } from "@/lib/firebase/with-auth";
+import { withTrafficMetrics } from "@/lib/monitoring/with-traffic-metrics";
 import { prisma } from "@/lib/prisma/client";
 
-export const GET = withAuth(
+const getUser = withAuth(
   async (_request: NextRequest, context) => {
     const user = await prisma.user.findUnique({
       where: { id: context.auth.userId },
@@ -26,3 +27,5 @@ export const GET = withAuth(
     UserRole.HOD,
   ],
 );
+
+export const GET = withTrafficMetrics("AUTHENTICATION", getUser);

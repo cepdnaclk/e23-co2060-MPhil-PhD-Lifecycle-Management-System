@@ -1,0 +1,85 @@
+# PHASE 7 — SECURITY, PRIVACY AND DATA PROTECTION
+
+## 31. Authentication and Authorization
+
+Reuse the application's established authentication system.
+
+Enforce authorization at every relevant backend operation.
+
+Verify:
+
+- Conversation access.
+- Message access.
+- Message creation.
+- Message modification.
+- Message deletion.
+- Group membership.
+- Group management.
+- Reaction permissions.
+- Attachment access.
+- User discovery.
+- Search permissions.
+- Notification access.
+
+Never trust a user identifier, role, group identifier, or conversation identifier supplied by the frontend without validation.
+
+Administrators must not automatically gain unrestricted access to private conversations simply because they hold an administrative role.
+
+Any exceptional institutional access must have an explicitly justified policy and appropriate controls.
+
+## 32. Security Requirements
+
+Protect against relevant vulnerabilities, including:
+
+- Broken access control.
+- Insecure direct object references.
+- Cross-site scripting.
+- Injection attacks.
+- Cross-site request forgery where applicable.
+- Unauthorized file access.
+- Malicious file uploads.
+- Message impersonation.
+- Unauthorized group membership changes.
+- Spam and excessive messaging.
+- Notification abuse.
+- Sensitive data exposure.
+- Race conditions.
+- Session-related vulnerabilities.
+
+Implement appropriate:
+
+- Server-side input validation.
+- Message length limits.
+- File size limits.
+- File type validation.
+- Rate limiting.
+- Secure storage policies.
+- Transport encryption.
+- Safe message rendering.
+- Session handling.
+- Security logging.
+
+Do not claim end-to-end encryption unless it is genuinely implemented and verified.
+
+## 33. Privacy and Academic Data
+
+Academic messages may contain confidential research information, personal information, and institutional documents.
+
+Define appropriate policies for:
+
+- Message visibility.
+- Group history visibility.
+- File access.
+- Message retention.
+- Deleted messages.
+- Deactivated users.
+- Account deletion.
+- Notification previews.
+- Logging and auditing.
+
+Avoid storing message contents, authentication tokens, or sensitive attachment data in unnecessary logs.
+
+Ensure any locally persisted drafts or cached messages are handled securely and cleared appropriately on logout or account switching.
+
+---
+

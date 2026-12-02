@@ -1,0 +1,71 @@
+.controls {
+  --help-bottom: 0.75rem;
+  --help-start: 0.75rem;
+  position: fixed;
+  z-index: 30;
+  inset-inline-start: max(var(--help-start), calc(env(safe-area-inset-left) + 0.5rem));
+  inset-block-end: calc(var(--help-bottom) + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 0.5rem;
+}
+
+.controls[hidden] {
+  display: none;
+}
+
+.controls[data-development] {
+  --help-bottom: 3.75rem;
+}
+
+@media (max-height: 15rem) and (max-width: 27rem) {
+  .controls {
+    --help-bottom: 3.75rem;
+  }
+}
+
+.launcher {
+  display: grid;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--border));
+  border-radius: 50%;
+  background: var(--popover);
+  color: var(--foreground);
+  box-shadow: var(--shadow-lifted, 0 4px 14px rgb(42 16 16 / 24%));
+}
+
+.launcher svg {
+  color: var(--primary);
+}
+
+.launcher:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.launcher:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.dialog {
+  max-block-size: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem);
+}
+
+@media (min-width: 48rem) {
+  .controls {
+    --help-start: calc(var(--sidebar-width-icon) + 1.25rem);
+  }
+
+  .controls[data-sidebar-expanded] {
+    --help-start: calc(var(--sidebar-width) + 1.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    animation: none;
+  }
+}

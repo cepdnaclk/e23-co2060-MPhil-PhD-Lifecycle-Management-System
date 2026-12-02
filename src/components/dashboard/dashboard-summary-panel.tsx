@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { getWorkspaceGreeting } from "@/lib/dashboard/workspace-greeting";
 import type {
   DashboardAttentionItem,
   DashboardJourney,
@@ -20,6 +21,7 @@ import type {
   DashboardStatusTone,
   DashboardSummary,
 } from "@/types/dashboard";
+import styles from "./dashboard-summary-panel.module.css";
 
 const toneClasses: Record<
   DashboardStatusTone,
@@ -117,12 +119,12 @@ function AttentionPanel({ items }: { items: DashboardAttentionItem[] }) {
     >
       <div className="flex items-start justify-between gap-4 px-5 py-5 sm:px-6">
         <div>
-          <h3
+          <h2
             id="dashboard-attention"
             className="text-xl font-semibold tracking-[-0.02em]"
           >
             Needs your attention
-          </h3>
+          </h2>
           <p className="mt-1 text-sm leading-5 text-muted-foreground">
             Work is ordered with the most urgent items first.
           </p>
@@ -163,12 +165,12 @@ function JourneyPanel({ journey }: { journey: DashboardJourney }) {
     >
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
         <div>
-          <h3
+          <h2
             id="dashboard-journey"
             className="text-xl font-semibold tracking-[-0.02em]"
           >
             {journey.title}
-          </h3>
+          </h2>
           <p className="mt-1 text-sm leading-5 text-primary-foreground/75 dark:text-feature-muted">
             {journey.description}
           </p>
@@ -284,12 +286,12 @@ function ContinueWorkPanel({ actions }: { actions: DashboardQuickAction[] }) {
       className="overflow-hidden rounded-2xl border bg-card"
     >
       <div className="px-5 py-5 sm:px-6">
-        <h3
+        <h2
           id="dashboard-continue-work"
           className="text-xl font-semibold tracking-[-0.02em]"
         >
           Continue your work
-        </h3>
+        </h2>
         <p className="mt-1 text-sm leading-5 text-muted-foreground">
           Shortcuts for the work you are most likely to continue next.
         </p>
@@ -313,7 +315,7 @@ export function DashboardEmptyState({ roleLabel }: { roleLabel: string }) {
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <Inbox className="h-5 w-5" aria-hidden="true" />
         </span>
-        <h3 className="mt-5 text-lg font-semibold">Nothing to show yet</h3>
+        <h2 className="mt-5 text-lg font-semibold">Nothing to show yet</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           This {roleLabel} dashboard will populate when workflow data is available.
         </p>
@@ -347,52 +349,90 @@ export function DashboardSkeletonGrid() {
   );
 }
 
-export function DashboardSummaryPanel({ summary }: { summary: DashboardSummary }) {
-  const attentionTotal = summary.attentionItems.reduce((total, item) => {
-    const value = Number.parseInt(item.value, 10);
-    return total + (Number.isNaN(value) ? 0 : value);
-  }, 0);
+function AdminOverviewArtwork({ scene }: { scene: "report" | "archive" }) {
+  const isReport = scene === "report";
+
+  return (
+    <div
+      aria-hidden="true"
+      className={isReport ? styles.reportFrame : styles.archiveFrame}
+    >
+      <div className={isReport ? styles.reportArtwork : styles.archiveArtwork}>
+        <div className={styles.artCanvas}>
+          <div className={styles.artBody} />
+          <div className={styles.artAccents} />
+          {!isReport && <div className={styles.archiveBookmark} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function DashboardSummaryPanel({
+  summary,
+  displayName,
+  greetingFormat,
+}: {
+  summary: DashboardSummary;
+  displayName?: string;
+  greetingFormat?: number;
+}) {
+  const isAdmin = summary.role === "admin";
+  const showArchiveArtwork = isAdmin && summary.cards.length % 2 === 1;
   const primaryAction: DashboardAttentionItem | DashboardQuickAction | undefined =
     summary.attentionItems.length > 0
       ? summary.attentionItems[0]
       : summary.quickActions[0];
+  const actionLink = primaryAction ? (
+    <Link
+      href={primaryAction.href}
+      className={cn(
+        "inline-flex max-w-full items-center gap-3 rounded-full bg-primary-foreground px-5 py-3 text-sm font-semibold text-primary shadow-sm outline-none transition-[background-color,transform] duration-200 hover:bg-accent [[data-motion=on]_&:hover]:scale-[1.02] focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 focus-visible:ring-offset-primary dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary-hover dark:focus-visible:ring-ring dark:focus-visible:ring-offset-feature lg:shrink-0 lg:px-6",
+        !isAdmin && "lg:max-w-[40%]",
+      )}
+    >
+      {"title" in primaryAction ? primaryAction.title : primaryAction.label}
+      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+    </Link>
+  ) : null;
 
   return (
     <div className="flex-1 space-y-8">
-      <section className="relative overflow-hidden rounded-2xl bg-primary px-5 py-7 text-primary-foreground shadow-[0_18px_45px_rgba(77,25,28,0.16)] dark:bg-feature dark:text-feature-foreground dark:shadow-lifted sm:px-8 sm:py-9">
-        <span className="absolute inset-x-0 top-0 h-px bg-[#f2b705] dark:bg-brand-gold" aria-hidden="true" />
-        <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-primary-foreground/70 dark:text-feature-muted">
-              <span>{summary.roleLabel} workspace</span>
-              <span aria-hidden="true">•</span>
-              <span>Refreshes automatically</span>
-            </div>
-            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-5xl">
-              {summary.title}
-            </h2>
-            <p className="mt-3 max-w-[65ch] text-base leading-7 text-primary-foreground/78 dark:text-feature-muted">
-              {summary.subtitle}
+      <section
+        className={cn(
+          "relative flex min-h-[19rem] flex-col justify-center rounded-2xl bg-primary px-5 py-6 text-primary-foreground shadow-[0_18px_45px_rgba(77,25,28,0.16)] max-[374px]:min-h-[22.5rem] min-[560px]:max-sm:min-h-[17.25rem] dark:bg-feature dark:text-feature-foreground dark:shadow-lifted sm:px-8 sm:py-7 lg:min-h-[14.5rem] lg:px-10 xl:px-12",
+          isAdmin ? cn(styles.adminBanner, "py-5 lg:px-8 lg:py-4 xl:px-10") : "overflow-hidden",
+        )}
+      >
+        <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden="true">
+          <span className="absolute inset-x-0 top-0 h-px bg-brand-gold" />
+        </span>
+        {isAdmin && <div className={styles.adminIllustration} aria-hidden="true" />}
+        <div
+          className={isAdmin
+            ? cn(styles.adminContent, "relative flex flex-col gap-3 sm:gap-4 lg:gap-3")
+            : "flex flex-col items-start gap-7 lg:flex-row lg:items-center lg:justify-between lg:gap-10"}
+        >
+          <div className={cn("min-w-0 max-w-4xl", isAdmin ? "space-y-2 sm:space-y-3 lg:space-y-2" : "space-y-3")}>
+            <p className={cn("font-semibold uppercase tracking-wider text-brand-gold", isAdmin ? "text-base" : "text-sm")}>
+              {summary.roleLabel} Workspace
             </p>
-            <p className="mt-5 text-sm font-semibold text-[#f2b705] dark:text-brand-gold">
-              {attentionTotal > 0
-                ? `${attentionTotal} active ${attentionTotal === 1 ? "item" : "items"} highlighted across your workspace.`
-                : "No urgent work is currently recorded."}
-            </p>
+            <h1 className={cn(
+              "whitespace-pre-line text-balance font-semibold tracking-[-0.03em] [overflow-wrap:anywhere]",
+              isAdmin
+                ? "text-[2rem]/tight sm:text-[2.375rem]/tight lg:ml-4 xl:ml-6 xl:text-[2.625rem]/tight"
+                : "text-3xl/tight sm:text-4xl/tight xl:text-[2.5rem]/tight",
+            )}>
+              {getWorkspaceGreeting(summary.lastUpdatedIso, displayName, greetingFormat)}
+            </h1>
           </div>
 
-          {primaryAction ? (
-            <Link
-              href={primaryAction.href}
-              className="inline-flex w-fit items-center gap-3 rounded-full bg-primary-foreground px-5 py-3 text-sm font-semibold text-primary outline-none transition-transform duration-200 [[data-motion=on]_&:hover]:scale-[1.02] focus-visible:ring-2 focus-visible:ring-[#f2b705] focus-visible:ring-offset-2 focus-visible:ring-offset-primary dark:bg-primary dark:text-primary-foreground dark:focus-visible:ring-ring dark:focus-visible:ring-offset-feature"
-            >
-              {"title" in primaryAction ? primaryAction.title : primaryAction.label}
-              <ArrowRight
-                className="h-4 w-4"
-                aria-hidden="true"
-              />
-            </Link>
-          ) : null}
+          {isAdmin ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:gap-y-4">
+              <p className="text-base leading-snug dark:text-feature-muted">{summary.subtitle}</p>
+              {actionLink}
+            </div>
+          ) : actionLink}
         </div>
       </section>
 
@@ -408,7 +448,14 @@ export function DashboardSummaryPanel({ summary }: { summary: DashboardSummary }
                 : "xl:grid-cols-[minmax(0,1.3fr)_minmax(20rem,0.7fr)]",
             )}
           >
-            <AttentionPanel items={summary.attentionItems} />
+            {isAdmin ? (
+              <div className="flex min-w-0 flex-col self-stretch">
+                <AttentionPanel items={summary.attentionItems} />
+                <AdminOverviewArtwork scene="report" />
+              </div>
+            ) : (
+              <AttentionPanel items={summary.attentionItems} />
+            )}
             {summary.journey ? (
               <JourneyPanel journey={summary.journey} />
             ) : (
@@ -422,20 +469,30 @@ export function DashboardSummaryPanel({ summary }: { summary: DashboardSummary }
 
           <section aria-labelledby="dashboard-at-a-glance" className="space-y-3">
             <div>
-              <h3
+              <h2
                 id="dashboard-at-a-glance"
                 className="text-xl font-semibold tracking-[-0.02em]"
               >
                 At a glance
-              </h3>
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Supporting figures from your current PGSMS records.
               </p>
             </div>
-            <div className="grid gap-px overflow-hidden rounded-2xl border bg-border dark:bg-card sm:grid-cols-2 xl:grid-cols-4">
+            <div
+              className={cn(
+                "grid gap-px rounded-2xl border bg-border dark:bg-card sm:grid-cols-2 xl:grid-cols-4",
+                showArchiveArtwork ? styles.archiveGrid : "overflow-hidden",
+              )}
+            >
               {summary.cards.map((card) => (
                 <DashboardKpi key={card.id} card={card} />
               ))}
+              {showArchiveArtwork && (
+                <div className="relative hidden min-w-0 bg-card dark:outline dark:outline-1 dark:outline-border sm:block">
+                  <AdminOverviewArtwork scene="archive" />
+                </div>
+              )}
             </div>
           </section>
         </>

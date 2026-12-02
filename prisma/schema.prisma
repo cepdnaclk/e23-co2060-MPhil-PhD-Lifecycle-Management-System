@@ -15,6 +15,27 @@ enum UserRole {
   HOD
 }
 
+enum TrafficRouteGroup {
+  APPLICATIONS
+  AUTHENTICATION
+  DASHBOARD
+  LIFECYCLE
+}
+
+model TrafficMinute {
+  bucketStart   DateTime          @map("bucket_start") @db.Timestamptz(3)
+  group         TrafficRouteGroup @map("route_group")
+  requests      Int
+  serverErrors  Int               @map("server_errors")
+  rateLimited   Int               @map("rate_limited")
+  latencyCounts Int[]             @map("latency_counts")
+  updatedAt     DateTime          @map("updated_at") @db.Timestamptz(3)
+
+  @@id([bucketStart, group])
+  @@index([updatedAt])
+  @@map("traffic_minutes")
+}
+
 enum ProgramType {
   MPHIL
   PHD
@@ -338,10 +359,234 @@ model User {
   notificationLogs                NotificationLog[]
   lifecycleEvents                 LifecycleAuditEvent[]          @relation("LifecycleAuditActor")
   outboxMessages                  OutboxMessage[]                @relation("OutboxRecipient")
+  directConversationsFirst        DirectConversation[]          @relation("DirectConversationFirst")
+  directConversationsSecond       DirectConversation[]          @relation("DirectConversationSecond")
+  directMessages                  DirectMessage[]
+  messagingMemberships            MessagingMembership[]
+  messagingGroupsOwned            MessagingGroup[]              @relation("MessagingGroupOwner")
+  messagingSupervisionGroups      MessagingGroup[]              @relation("MessagingGroupSupervisor")
+  messagingPreferences            MessagingPreference[]
+  messagingReactions              MessagingReaction[]
+  messagingHiddenMessages         MessagingHiddenMessage[]
+  messagingChangeLog              MessagingChange[]
+  messagingFeed                   MessagingFeed?
+  messagingAttachments            MessagingAttachment[]
   createdAt                       DateTime                       @default(now())
   updatedAt                       DateTime                       @updatedAt
 
   @@map("users")
+}
+
+model DirectConversation {
+  id                 String          @id @default(uuid())
+  firstUserId        String?
+  secondUserId       String?
+  firstReadSequence  Int             @default(0)
+  secondReadSequence Int             @default(0)
+  lastSequence       Int             @default(0)
+  updatedAt          DateTime        @default(now())
+  firstUser          User?           @relation("DirectConversationFirst", fields: [firstUserId], references: [id], onDelete: Cascade)
+  secondUser         User?           @relation("DirectConversationSecond", fields: [secondUserId], references: [id], onDelete: Cascade)
+  messages           DirectMessage[]
+  group              MessagingGroup?
+  memberships        MessagingMembership[]
+  preferences        MessagingPreference[]
+  changes            MessagingChange[]
+  attachments        MessagingAttachment[]
+
+  @@unique([firstUserId, secondUserId])
+  @@index([firstUserId, updatedAt, id])
+  @@index([secondUserId, updatedAt, id])
+  @@map("direct_conversations")
+}
+
+model DirectMessage {
+  conversationId String
+  sequence       Int
+  senderId       String
+  clientSendId   String
+  body           String
+  sendFingerprint String?
+  createdAt      DateTime           @default(now())
+  kind           MessagingMessageKind @default(TEXT)
+  replyToSequence Int?
+  version        Int                @default(1)
+  editedAt       DateTime?
+  withdrawnAt    DateTime?
+  conversation   DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User               @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo        DirectMessage?     @relation("MessagingReplies", fields: [conversationId, replyToSequence], references: [conversationId, sequence], onDelete: SetNull, onUpdate: NoAction)
+  replies        DirectMessage[]    @relation("MessagingReplies")
+  reactions      MessagingReaction[]
+  hiddenBy       MessagingHiddenMessage[]
+  attachments    MessagingAttachment[]
+
+  @@id([conversationId, sequence])
+  @@unique([conversationId, senderId, clientSendId])
+  @@index([conversationId, senderId, sequence])
+  @@index([senderId])
+  @@index([conversationId, replyToSequence])
+  @@map("direct_messages")
+}
+
+enum MessagingGroupScope {
+  SUPERVISION
+  COHORT
+  COMMITTEE
+}
+
+enum MessagingMessageKind {
+  TEXT
+  SYSTEM
+  FORWARDED
+  ANNOUNCEMENT
+}
+
+enum MessagingChangeKind {
+  MESSAGE
+  READ
+  REACTION
+  MEMBERSHIP
+  PREFERENCE
+  HIDDEN
+}
+
+enum MessagingAttachmentState {
+  STAGED
+  VERIFIED
+  LINKED
+  RETIRED
+}
+
+model MessagingGroup {
+  conversationId String             @id
+  ownerUserId    String?
+  supervisorUserId String?
+  scope          MessagingGroupScope
+  name           String
+  description    String?
+  imageId        String?            @unique
+  conversation   DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  owner          User?              @relation("MessagingGroupOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  supervisor     User?              @relation("MessagingGroupSupervisor", fields: [supervisorUserId], references: [id], onDelete: SetNull)
+  image          MessagingAttachment? @relation("MessagingGroupImage", fields: [imageId], references: [id], onDelete: SetNull)
+
+  @@index([ownerUserId])
+  @@index([supervisorUserId])
+  @@map("messaging_groups")
+}
+
+model MessagingMembership {
+  conversationId String
+  userId         String
+  joinedSequence Int                @default(0)
+  readSequence   Int                @default(0)
+  canManage      Boolean            @default(false)
+  scopeAssignmentId String?
+  endedAt        DateTime?
+  conversation   DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId, endedAt, conversationId])
+  @@map("messaging_memberships")
+}
+
+model MessagingPreference {
+  conversationId String
+  userId         String
+  pinnedAt       DateTime?
+  archivedAt     DateTime?
+  muted          Boolean            @default(false)
+  manualUnread   Boolean            @default(false)
+  conversation   DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId, archivedAt, pinnedAt])
+  @@map("messaging_preferences")
+}
+
+model MessagingReaction {
+  conversationId String
+  sequence       Int
+  userId         String
+  emoji          String
+  message        DirectMessage @relation(fields: [conversationId, sequence], references: [conversationId, sequence], onDelete: Cascade)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, sequence, userId])
+  @@index([userId])
+  @@map("messaging_reactions")
+}
+
+model MessagingHiddenMessage {
+  conversationId String
+  sequence       Int
+  userId         String
+  message        DirectMessage @relation(fields: [conversationId, sequence], references: [conversationId, sequence], onDelete: Cascade)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, sequence, userId])
+  @@index([userId])
+  @@map("messaging_hidden_messages")
+}
+
+model MessagingFeed {
+  userId   String @id
+  revision BigInt @default(0)
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("messaging_feeds")
+}
+
+model MessagingChange {
+  userId         String
+  revision       BigInt
+  conversationId String
+  sequence       Int?
+  kind           MessagingChangeKind
+  createdAt      DateTime            @default(now())
+  notify         Boolean             @default(false)
+  seenAt         DateTime?
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation   DirectConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, revision])
+  @@index([conversationId])
+  @@index([userId, notify, seenAt, revision])
+  @@map("messaging_changes")
+}
+
+model MessagingAttachment {
+  id             String                  @id @default(uuid())
+  conversationId String
+  ownerUserId    String?
+  sequence       Int?
+  objectKey      String                  @unique
+  name           String
+  mimeType       String
+  sizeBytes      Int
+  sha256         String?
+  state          MessagingAttachmentState @default(STAGED)
+  createdAt      DateTime                @default(now())
+  conversation   DirectConversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  owner          User?                   @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  message        DirectMessage?           @relation(fields: [conversationId, sequence], references: [conversationId, sequence], onDelete: Cascade)
+  groupImage     MessagingGroup?          @relation("MessagingGroupImage")
+
+  @@index([conversationId, sequence])
+  @@index([ownerUserId])
+  @@index([state, createdAt])
+  @@map("messaging_attachments")
+}
+
+model MessagingStorageDeletion {
+  objectKey String   @id
+  queuedAt  DateTime @default(now())
+
+  @@index([queuedAt])
+  @@map("messaging_storage_deletions")
 }
 
 enum AccountTheme {

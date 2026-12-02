@@ -2,11 +2,14 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Loader } from "@/components/ui/loader";
 import { notifyAccountSessionChanged } from "@/lib/account/client";
 import { isAccountReturnPath, resolveLandingPage } from "@/lib/account/model";
+import { MESSAGE_PAGE_PATH } from "@/lib/messages/contract";
+import { DASHBOARD_HELP_PATH } from "@/lib/help/contract";
 import { loginCredentialsSchema } from "@/lib/auth/schemas";
 import {
   getUserIdTokenResult,
@@ -18,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { PasswordRecovery } from "@/components/auth/password-recovery";
 
 function mapFirebaseErrorMessage(error: unknown): string {
   if (
@@ -137,7 +139,9 @@ export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecover
 
       notifyAccountSessionChanged();
       const next = searchParams?.get("next");
-      router.push(isAccountReturnPath(next) ? next : resolveLandingPage(sessionPayload.role, sessionPayload.landingPage));
+      router.push(next === MESSAGE_PAGE_PATH || next === DASHBOARD_HELP_PATH || isAccountReturnPath(next)
+        ? next
+        : resolveLandingPage(sessionPayload.role, sessionPayload.landingPage));
       router.refresh();
     } catch (error) {
       setErrorMessage(mapFirebaseErrorMessage(error));
@@ -147,8 +151,8 @@ export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecover
 
   if (isSubmitting) {
     return (
-      <div className="fixed inset-0 z-[9999] flex min-h-screen w-full items-center justify-center bg-background">
-        <div className="flex flex-col items-center space-y-5 text-center">
+      <div className="fixed inset-0 z-[9999] flex overflow-y-auto bg-background p-4" role="status">
+        <div className="m-auto flex flex-col items-center space-y-5 text-center">
           <Loader />
           <p className="font-medium text-muted-foreground">
             Signing in...
@@ -160,15 +164,16 @@ export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecover
 
   return (
     <Card className="overflow-hidden border-border/90">
-      <CardContent className="p-6 sm:p-8">
-        <div className="mb-8 flex flex-col items-center justify-center text-center">
+      <CardContent className="p-4 sm:p-8">
+        <div className="mb-6 flex flex-col items-center justify-center text-center sm:mb-8">
           <Image
             src="/uni-logo.png"
             alt="University of Peradeniya"
             width={72}
             height={72}
-            priority
-            className="h-[4.5rem] w-[4.5rem] object-contain"
+            sizes="clamp(2.75rem, 18svh, 4.5rem)"
+            preload
+            className="h-auto w-[clamp(2.75rem,18svh,4.5rem)] object-contain"
           />
           <div className="mt-5 space-y-2">
             <p className="text-sm font-semibold text-primary">
@@ -231,7 +236,7 @@ export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecover
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="h-full w-full bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
+                className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
                 placeholder="Enter your password"
                 data-testid="login-password"
               />
@@ -261,7 +266,16 @@ export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecover
         {searchParams?.get("reason") === "password-changed" && (
           <p className="mt-3 text-sm text-muted-foreground" role="status">Password changed. Sign in with your new password.</p>
         )}
-        {passwordRecoveryEnabled && <div className="mt-2"><PasswordRecovery initialEmail={email} /></div>}
+        {searchParams?.get("reason") === "password-created" && (
+          <p className="mt-3 text-sm text-muted-foreground" role="status">Your password is ready. Sign in to access your account.</p>
+        )}
+        {passwordRecoveryEnabled && (
+          <div className="mt-2">
+            <Button asChild variant="link" className="h-auto px-0 py-2">
+              <Link href="/forgot-password">Forgot password?</Link>
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

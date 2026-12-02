@@ -70,6 +70,26 @@ describe("sendEmail", () => {
     expect(result.success).toBe(true);
   });
 
+  it("rewrites Firebase welcome links in older queued emails at delivery time", async () => {
+    vi.stubEnv("APP_BASE_URL", "https://pgsms.example");
+    try {
+      const sendMail = vi.fn().mockResolvedValue({ messageId: "legacy-welcome" });
+      vi.mocked(nodemailer.createTransport).mockReturnValue({ sendMail } as never);
+      const original = "https://project.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=queued-code";
+      await sendEmail({
+        to: "new@example.com", subject: "Your administrator account is ready",
+        text: `Set your password: ${original}`,
+        html: `<p><a href="${original.replaceAll("&", "&amp;")}">Set your password</a></p>`,
+      });
+      expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({
+        text: "Set your password: https://pgsms.example/set-password?mode=resetPassword&oobCode=queued-code",
+        html: expect.stringContaining('href="https://pgsms.example/set-password?mode=resetPassword&amp;oobCode=queued-code"'),
+      }));
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("writes FAILED to NotificationLog when the SMTP transporter throws", async () => {
     const sendMail = vi.fn().mockRejectedValue(new Error("SMTP unavailable"));
     vi.mocked(nodemailer.createTransport).mockReturnValue({
@@ -183,6 +203,23 @@ describe("sendEmail", () => {
 });
 
 describe("email template safety", () => {
+  it("uses branded account setup and recovery destinations for Firebase-style welcome links", () => {
+    vi.stubEnv("APP_BASE_URL", "https://pgsms.example");
+    try {
+      const template = buildWelcomeAccountTemplate({
+        recipientName: "New Admin", roleLabel: "ADMINISTRATOR",
+        accountSetupUrl: "https://project.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=code&apiKey=key",
+      });
+      expect(template.html).toContain("https://pgsms.example/set-password?mode=resetPassword&amp;oobCode=code");
+      expect(template.html).toContain('href="https://pgsms.example/forgot-password"');
+      expect(template.html).toContain("<strong>Administrator</strong>");
+      expect(template.text).toContain("Your role is Administrator.");
+      expect(template.text).not.toContain("firebaseapp.com");
+      expect(template.text).not.toContain("apiKey");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("escapes user-controlled HTML in proposal notifications", () => {
     const template = buildProposalStatusChangeTemplate({
       studentName: '<img src=x onerror="alert(1)">',

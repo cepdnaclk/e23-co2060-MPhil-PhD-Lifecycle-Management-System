@@ -2,13 +2,14 @@ import { UserRole } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { withAuth } from "@/lib/firebase/with-auth";
+import { withTrafficMetrics } from "@/lib/monitoring/with-traffic-metrics";
 import {
   getStudentProposalOverview,
   ProposalSubmissionError,
   submitResearchProposal,
 } from "@/lib/proposals/submission";
 
-export const GET = withAuth(
+const getProposal = withAuth(
   async (_request: NextRequest, context) => {
     try {
       const overview = await getStudentProposalOverview(context.auth);
@@ -28,7 +29,7 @@ export const GET = withAuth(
   [UserRole.STUDENT],
 );
 
-export const POST = withAuth(
+const createProposal = withAuth(
   async (request: NextRequest, context) => {
     const body = await request.json();
 
@@ -49,3 +50,6 @@ export const POST = withAuth(
   },
   [UserRole.STUDENT],
 );
+
+export const GET = withTrafficMetrics("LIFECYCLE", getProposal);
+export const POST = withTrafficMetrics("LIFECYCLE", createProposal);

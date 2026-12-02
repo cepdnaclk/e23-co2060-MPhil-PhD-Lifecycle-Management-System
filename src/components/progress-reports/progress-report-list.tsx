@@ -229,11 +229,11 @@ export function ProgressReportList() {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {data.milestones.map((milestone) => (
           <Card key={milestone.id}>
             <CardHeader>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <CardTitle>Milestone M{milestone.sequenceNumber}</CardTitle>
                   <CardDescription>
@@ -281,9 +281,9 @@ export function ProgressReportList() {
                   {version.documents.map((document) => (
                     <div
                       key={document.id}
-                      className="flex items-center justify-between gap-3"
+                      className="flex flex-wrap items-start justify-between gap-3"
                     >
-                      <span className="truncate text-sm">{document.fileName}</span>
+                      <span className="min-w-0 text-sm">{document.fileName}</span>
                       <SubmissionDocumentDownloadButton
                         documentId={document.id}
                         fileName={document.fileName}
@@ -358,6 +358,7 @@ export function ProgressReportList() {
               </div>
               <Button
                 type="submit"
+                className="h-auto min-h-10 whitespace-normal"
                 disabled={
                   isSubmitting ||
                   narrative.trim().length < 20 ||

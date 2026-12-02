@@ -21,7 +21,7 @@ export default async function ApplicationSuccessPage({
   return (
     <PublicPageShell primaryHref="/login" primaryLabel="Sign in">
       <main className="flex flex-1 items-center justify-center bg-background px-4 py-8 sm:py-12">
-        <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-border/90 bg-card p-6 text-card-foreground sm:p-8">
+        <div className="w-full min-w-0 max-w-2xl rounded-xl border border-border/90 bg-card p-4 text-card-foreground sm:p-8">
           <header className="border-b border-border pb-6">
             <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-accent">
               <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
@@ -42,7 +42,7 @@ export default async function ApplicationSuccessPage({
           >
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <h2 id="receipt-heading" className="font-semibold">
                   Submission receipt
                 </h2>

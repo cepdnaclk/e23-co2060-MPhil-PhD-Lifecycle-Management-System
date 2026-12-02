@@ -87,7 +87,7 @@ function findZipEndOfCentralDirectory(buffer: Buffer) {
   throw new UploadVerificationError("The ZIP central directory is missing.");
 }
 
-function assertSafeArchivePath(fileName: string) {
+function assertSafeArchivePath(fileName: string, officePackage = false) {
   const normalized = fileName.replace(/\\/g, "/");
   const segments = normalized.split("/");
 
@@ -109,14 +109,14 @@ function assertSafeArchivePath(fileName: string) {
   const extension =
     dotIndex >= 0 ? normalized.slice(dotIndex).toLowerCase() : "";
 
-  if (!ALLOWED_ARCHIVE_EXTENSIONS.has(extension)) {
+  if (!ALLOWED_ARCHIVE_EXTENSIONS.has(extension) && !(officePackage && extension === ".rels")) {
     throw new UploadVerificationError(
       `The ZIP contains a disallowed file type: ${fileName}`,
     );
   }
 }
 
-function assertSafeZip(buffer: Buffer) {
+function assertSafeZip(buffer: Buffer, officeEntries?: Set<string>) {
   const endOffset = findZipEndOfCentralDirectory(buffer);
   const entryCount = buffer.readUInt16LE(endOffset + 10);
   const centralDirectorySize = buffer.readUInt32LE(endOffset + 12);
@@ -173,7 +173,8 @@ function assertSafeZip(buffer: Buffer) {
     const fileName = buffer
       .subarray(offset + 46, offset + 46 + fileNameLength)
       .toString("utf8");
-    assertSafeArchivePath(fileName);
+    assertSafeArchivePath(fileName, Boolean(officeEntries));
+    officeEntries?.add(fileName);
 
     totalUncompressedBytes += uncompressedSize;
     if (totalUncompressedBytes > MAX_ARCHIVE_UNCOMPRESSED_BYTES) {
@@ -197,6 +198,14 @@ function assertSafeZip(buffer: Buffer) {
 
   if (offset !== centralDirectoryOffset + centralDirectorySize) {
     throw new UploadVerificationError("The ZIP central directory size is invalid.");
+  }
+}
+
+export function assertOfficePackage(buffer: Buffer, expectedPart: string) {
+  const entries = new Set<string>();
+  assertSafeZip(buffer, entries);
+  if (!["[Content_Types].xml", "_rels/.rels", expectedPart].every((name) => entries.has(name))) {
+    throw new UploadVerificationError("The Office document does not match its file extension.");
   }
 }
 
@@ -365,6 +374,11 @@ async function assertMalwareScanClean(
   }
 
   return MalwareScanStatus.CLEAN;
+}
+
+export async function scanMessagingFile(buffer: Buffer, fileName: string, checksumSha256: string) {
+  if (isUnscannedUploadMode()) throw new UploadVerificationError("The malware scanner is unavailable.");
+  await assertMalwareScanClean(buffer, { fileName, checksumSha256 });
 }
 
 export type VerifiedUploadFile = {

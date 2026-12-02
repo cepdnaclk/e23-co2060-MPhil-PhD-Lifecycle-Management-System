@@ -1,6 +1,53 @@
 .shell {
   --dashboard-gutter: clamp(0.75rem, 2vw, 2rem);
   --dashboard-rail-width: calc(var(--sidebar-width-icon) + 1.5rem);
+  --scroll-control-inset: max(clamp(0.75rem, 2.5vw, 2.5rem), env(safe-area-inset-right));
+  --scroll-control-bottom: max(clamp(1rem, 10dvh, 6rem), calc(env(safe-area-inset-bottom) + 0.75rem));
+}
+
+.messagesControl {
+  position: fixed;
+  z-index: 40;
+  right: var(--scroll-control-inset);
+  bottom: calc(var(--scroll-control-bottom) + 3.625rem);
+  display: grid;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--primary) 25%, var(--border));
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 5px 16px rgb(42 16 16 / 32%), 0 2px 4px rgb(42 16 16 / 25%);
+}
+
+.messagesControl:hover {
+  background: var(--primary-hover, color-mix(in srgb, var(--primary) 90%, var(--popover)));
+}
+
+.shell :global([data-scroll-control="bottom"]) > a {
+  background: var(--popover);
+  color: var(--foreground);
+}
+
+.shell :global([data-scroll-control="bottom"]) > a:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.messagesControl:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (max-height: 15rem) {
+  .shell {
+    --scroll-control-bottom: max(0.5rem, calc(env(safe-area-inset-bottom) + 0.5rem));
+  }
+
+  .messagesControl {
+    bottom: var(--scroll-control-bottom);
+  }
 }
 
 body:has(.shell) {
@@ -10,7 +57,25 @@ body:has(.shell) {
 
 html:has(.shell) {
   --dashboard-header-height: 5rem;
+  --dashboard-help-clearance: calc(5.25rem + env(safe-area-inset-bottom));
   scroll-padding-top: var(--dashboard-header-height);
+  scroll-padding-bottom: var(--dashboard-help-clearance);
+}
+
+html:has(.shell [data-help-controls][data-development]) {
+  --dashboard-help-clearance: calc(8.25rem + env(safe-area-inset-bottom));
+}
+
+@media (max-height: 15rem) and (max-width: 27rem) {
+  html:has(.shell) {
+    --dashboard-help-clearance: calc(8.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 55rem) {
+  .shell :global([data-simple-site-footer]) {
+    padding-block-end: var(--dashboard-help-clearance);
+  }
 }
 
 .header {

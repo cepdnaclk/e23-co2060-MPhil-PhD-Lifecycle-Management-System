@@ -8,8 +8,9 @@ import {
   createApplicationSubmission,
 } from "@/lib/applications/submission";
 import { createServerErrorResponse } from "@/lib/http/errors";
+import { withTrafficMetrics } from "@/lib/monitoring/with-traffic-metrics";
 
-export async function POST(request: Request) {
+async function submitApplication(request: Request) {
   const body = await request.json();
 
   try {
@@ -38,6 +39,8 @@ export async function POST(request: Request) {
     });
   }
 }
+
+export const POST = withTrafficMetrics("APPLICATIONS", submitApplication);
 
 export const GET = withAuth(
   async (request) => {

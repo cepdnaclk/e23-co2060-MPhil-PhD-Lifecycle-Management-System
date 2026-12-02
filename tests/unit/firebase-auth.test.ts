@@ -12,6 +12,7 @@ vi.mock("firebase-admin/auth", () => ({
 
 import {
   buildSessionCookieOptions,
+  generateFirebasePasswordSetupLink,
   verifyFirebaseToken,
 } from "@/lib/firebase/admin";
 import {
@@ -21,6 +22,53 @@ import {
   hasSessionExpiredByInactivity,
 } from "@/lib/security/session";
 import { getAuth } from "firebase-admin/auth";
+
+describe("password email action links", () => {
+  const settings = { url: "https://pgsms.example/login" };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ["setup", "/set-password"],
+    ["reset", "/reset-password"],
+  ] as const)("routes %s links to the application while preserving the Firebase code", async (purpose, pathname) => {
+    const generate = vi.fn().mockResolvedValue(
+      "https://project.firebaseapp.com/__/auth/action?apiKey=provider-key&mode=resetPassword&oobCode=one%2Btime%2Fcode&continueUrl=https%3A%2F%2Felsewhere.example",
+    );
+    vi.mocked(getAuth).mockReturnValue({ generatePasswordResetLink: generate } as never);
+
+    const link = new URL(await generateFirebasePasswordSetupLink("student@example.com", settings, purpose));
+
+    expect(generate).toHaveBeenCalledWith("student@example.com", {
+      url: `https://pgsms.example/${purpose === "setup" ? "account-ready" : "password-reset-success"}`,
+    });
+    expect(link.origin).toBe("https://pgsms.example");
+    expect(link.pathname).toBe(pathname);
+    expect(link.searchParams.get("mode")).toBe("resetPassword");
+    expect(link.searchParams.get("oobCode")).toBe("one+time/code");
+    expect(link.searchParams.has("continueUrl")).toBe(false);
+  });
+
+  it("uses the setup page for existing account-provisioning callers", async () => {
+    vi.mocked(getAuth).mockReturnValue({
+      generatePasswordResetLink: vi.fn().mockResolvedValue("https://project.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=code"),
+    } as never);
+    expect(await generateFirebasePasswordSetupLink("new@example.com", settings)).toBe(
+      "https://pgsms.example/set-password?mode=resetPassword&oobCode=code",
+    );
+  });
+
+  it("rejects malformed provider links and untrusted application URLs", async () => {
+    const generate = vi.fn().mockResolvedValue("https://project.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=code");
+    vi.mocked(getAuth).mockReturnValue({ generatePasswordResetLink: generate } as never);
+    await expect(generateFirebasePasswordSetupLink("student@example.com", settings)).rejects.toThrow("Unable to generate");
+    generate.mockClear();
+    await expect(generateFirebasePasswordSetupLink("student@example.com", { url: "http://remote.example/login" })).rejects.toThrow("trusted application URL");
+    expect(generate).not.toHaveBeenCalled();
+  });
+});
 
 describe("verifyFirebaseToken", () => {
   beforeEach(() => {

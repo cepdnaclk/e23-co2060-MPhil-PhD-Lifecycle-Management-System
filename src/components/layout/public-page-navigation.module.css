@@ -89,6 +89,23 @@ body:has(.siteHeader) {
     color 200ms ease;
 }
 
+.helpLink {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline: 0.5rem;
+  color: var(--public-ink);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.helpLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .backLink {
   border: 1px solid var(--public-ink);
   background: #ffffff;

@@ -124,7 +124,7 @@ test.describe(
 
       await page.keyboard.press("Tab");
       await expect(
-        page.getByRole("button", { name: "Toggle Sidebar" }),
+        page.getByRole("button", { name: "Open dashboard navigation" }),
       ).toBeFocused();
     });
   },

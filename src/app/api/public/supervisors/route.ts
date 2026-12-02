@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma/client";
+import { withTrafficMetrics } from "@/lib/monitoring/with-traffic-metrics";
 
-export async function GET() {
+async function listSupervisors() {
   const supervisors = await prisma.supervisor.findMany({
     where: {
       user: { isActive: true },
@@ -34,3 +35,5 @@ export async function GET() {
     },
   );
 }
+
+export const GET = withTrafficMetrics("APPLICATIONS", listSupervisors);

@@ -139,14 +139,24 @@ export function ApplicationForm() {
   const lastSavedSnapshotRef = useRef("");
   const latestSnapshotRef = useRef("");
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusStepHeading = useRef(false);
 
   const currentStepLabel = useMemo(() => stepLabels[step], [step]);
+  const selectedSupervisor = supervisors.find(({ id }) => id === formValues.proposedSupervisorId);
   const isNavigationBusy =
     isUploadingDocument ||
     isRemovingDocument ||
     isSubmitting ||
     !draftId ||
     !draftToken;
+
+  useEffect(() => {
+    if (focusStepHeading.current) {
+      focusStepHeading.current = false;
+      stepHeadingRef.current?.focus();
+    }
+  }, [step]);
 
   useEffect(() => {
     let active = true;
@@ -398,6 +408,9 @@ export function ApplicationForm() {
   }
 
   function moveToStep(nextStepIndex: number) {
+    if (nextStepIndex === step) return;
+
+    focusStepHeading.current = true;
     setStep(nextStepIndex);
     setFurthestStep((current) => Math.max(current, nextStepIndex));
   }
@@ -627,7 +640,7 @@ export function ApplicationForm() {
       setIsReviewConfirmed(false);
     }
 
-    setStep(targetStep);
+    moveToStep(targetStep);
   }
 
   function nextStep() {
@@ -655,7 +668,7 @@ export function ApplicationForm() {
     if (step === 0) {
       router.push("/");
     } else {
-      setStep((current) => Math.max(current - 1, 0));
+      moveToStep(step - 1);
     }
   }
 
@@ -718,11 +731,11 @@ export function ApplicationForm() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-      <div className="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,44rem)] lg:justify-center lg:gap-10">
-        <aside className="lg:sticky lg:top-28" aria-label="Application progress">
+    <div className="mx-auto w-full max-w-6xl px-3 py-[clamp(1rem,5svh,2rem)] sm:px-6 sm:py-12 lg:px-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[14rem_minmax(0,44rem)] lg:justify-center lg:gap-10">
+        <aside className="lg:top-28 lg:[@media(min-height:30rem)]:sticky" aria-label="Application progress">
           <p className="mb-3 text-sm font-semibold text-foreground">Application steps</p>
-          <nav className="grid gap-2" aria-label="Application steps" data-step-layout="vertical">
+          <nav className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1" aria-label="Application steps">
             {stepLabels.map((label, index) => {
               const isCurrent = index === step;
               const isCompleted = index < step;
@@ -747,7 +760,7 @@ export function ApplicationForm() {
                       ? `Go to ${label} step`
                       : `${label} step locked until previous sections are completed`
                   }
-                  className={`group flex min-h-16 items-center gap-3 rounded-xl border px-3 py-3 text-left transition-[background-color,border-color,color,transform] duration-200 ${
+                  className={`group flex min-h-14 min-w-0 items-center gap-1.5 rounded-xl border p-2 text-left [overflow-wrap:anywhere] transition-[background-color,border-color,color,transform] duration-200 lg:min-h-16 lg:gap-3 lg:p-3 ${
                     isCurrent
                       ? "border-primary bg-primary text-primary-foreground"
                       : isCompleted
@@ -760,7 +773,7 @@ export function ApplicationForm() {
                   }`}
                 >
                   <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm font-semibold ${
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold lg:size-8 lg:text-sm ${
                       isCurrent
                         ? "border-primary-foreground/40 bg-primary-foreground/10"
                         : "border-border bg-background text-foreground"
@@ -772,7 +785,7 @@ export function ApplicationForm() {
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold">{label}</span>
                     <span
-                      className={`mt-0.5 flex items-center gap-1 text-xs ${
+                      className={`mt-0.5 flex flex-wrap items-center gap-x-1 text-xs ${
                         isCurrent ? "text-primary-foreground/75" : "text-muted-foreground"
                       }`}
                     >
@@ -799,8 +812,8 @@ export function ApplicationForm() {
           </nav>
         </aside>
 
-        <Card className="overflow-hidden border-border/90">
-          <CardContent className="p-6 sm:p-8">
+        <Card className="min-w-0 border-border/90 [overflow-wrap:anywhere]">
+          <CardContent className="p-4 sm:p-8">
             <header className="border-b border-border pb-6">
               <p className="text-sm font-semibold text-primary">Postgraduate application</p>
               <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl">
@@ -838,7 +851,7 @@ export function ApplicationForm() {
                 <p className="text-xs font-semibold text-muted-foreground">
                   Step {step + 1} of {stepLabels.length}
                 </p>
-                <h2 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
+                <h2 ref={stepHeadingRef} tabIndex={-1} className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
                   {currentStepLabel}
                 </h2>
               </div>
@@ -966,12 +979,12 @@ export function ApplicationForm() {
                   updateField("proposedSupervisorId", value)
                 }
               >
-                <SelectTrigger id="proposedSupervisorId" aria-invalid={Boolean(fieldErrors.proposedSupervisorId)} aria-describedby={fieldErrors.proposedSupervisorId ? "proposedSupervisorId-error proposedSupervisor-help" : "proposedSupervisor-help"} className="border-zinc-400 focus-visible:ring-zinc-900 dark:border-input dark:focus-visible:ring-ring">
-                  <SelectValue placeholder="Select a proposed supervisor" />
+                <SelectTrigger id="proposedSupervisorId" aria-invalid={Boolean(fieldErrors.proposedSupervisorId)} aria-describedby={fieldErrors.proposedSupervisorId ? "proposedSupervisorId-error proposedSupervisor-help" : "proposedSupervisor-help"} className="h-auto min-h-9 gap-2 whitespace-normal border-zinc-400 text-left focus-visible:ring-zinc-900 [&>span]:line-clamp-none [&>svg]:shrink-0 dark:border-input dark:focus-visible:ring-ring">
+                  <SelectValue placeholder="Select a proposed supervisor">{selectedSupervisor?.displayName}</SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-w-[var(--radix-select-content-available-width)]">
                   {supervisors.map((supervisor) => (
-                    <SelectItem key={supervisor.id} value={supervisor.id}>
+                    <SelectItem key={supervisor.id} value={supervisor.id} className="[overflow-wrap:anywhere]">
                       {supervisor.displayName}
                       {supervisor.specialization
                         ? ` — ${supervisor.specialization}`
@@ -1035,7 +1048,7 @@ export function ApplicationForm() {
         {step === 2 && (
           <div className="space-y-4">
             <Card>
-              <CardContent className="pt-5 space-y-3">
+              <CardContent className="space-y-3 p-3 sm:p-6">
                 <div>
                   <Label htmlFor="supportingDocuments" className="text-sm font-semibold text-foreground">Upload supporting documents</Label>
                   <p id="supportingDocuments-help" className="mt-1 text-xs text-muted-foreground">
@@ -1046,7 +1059,7 @@ export function ApplicationForm() {
                   id="supportingDocuments"
                   aria-invalid={Boolean(fieldErrors.supportingDocuments)}
                   aria-describedby={fieldErrors.supportingDocuments ? "supportingDocuments-help supportingDocuments-error" : "supportingDocuments-help"}
-                  className="block w-full cursor-pointer text-sm text-foreground file:mr-4 file:cursor-pointer file:rounded-md file:border file:border-border file:bg-background file:px-4 file:py-2 file:text-sm file:font-medium file:text-foreground file:transition-all hover:file:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+                  className="block w-full min-w-0 cursor-pointer text-sm text-foreground file:mr-2 file:cursor-pointer file:rounded-md file:border file:border-border file:bg-background file:px-2 file:py-2 file:text-sm file:font-medium file:text-foreground file:transition-all hover:file:bg-muted disabled:cursor-not-allowed disabled:opacity-60 sm:file:mr-4 sm:file:px-4"
                   type="file"
                   accept="application/pdf,application/zip,application/x-zip-compressed,.pdf,.zip"
                   multiple
@@ -1073,8 +1086,8 @@ export function ApplicationForm() {
               ) : (
                 documents.map((document) => (
                   <Card key={document.storagePath}>
-                    <CardContent className="flex items-center justify-between pt-4 pb-4">
-                      <div>
+                    <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
+                      <div className="min-w-0">
                         <p className="text-sm font-semibold text-foreground">{document.fileName}</p>
                         <p className="mt-0.5 text-xs uppercase tracking-wider text-muted-foreground">
                           {(document.sizeBytes / (1024 * 1024)).toFixed(2)} MB · {document.mimeType.includes("zip") ? "ZIP" : "PDF"}
@@ -1101,7 +1114,7 @@ export function ApplicationForm() {
         {/* Step 4: Review */}
         {step === 3 && (
           <Card>
-            <CardContent className="pt-5 space-y-4">
+            <CardContent className="space-y-4 p-3 sm:p-6">
               <div className="rounded-md border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground dark:bg-muted">
                 Review the application details below carefully. If anything is
                 incorrect, use the step boxes above or the Back button to update
@@ -1146,12 +1159,12 @@ export function ApplicationForm() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Research area</p>
-                  <p className="mt-1 text-sm text-foreground break-all">{formValues.researchArea}</p>
+                  <p className="mt-1 text-sm text-foreground">{formValues.researchArea}</p>
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Proposed supervisor</p>
                   <p className="mt-1 text-sm text-foreground break-words">
-                    {supervisors.find((supervisor) => supervisor.id === formValues.proposedSupervisorId)?.displayName ?? "Selected supervisor"}
+                    {selectedSupervisor?.displayName ?? "Selected supervisor"}
                   </p>
                 </div>
               </div>
@@ -1166,7 +1179,7 @@ export function ApplicationForm() {
 
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Statement</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground break-all">
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground">
                   {formValues.statementOfPurpose}
                 </p>
               </div>
@@ -1175,11 +1188,11 @@ export function ApplicationForm() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Supporting Documents</p>
                 <ul className="mt-1 space-y-1">
                   {documents.map((document) => (
-                    <li key={document.storagePath} className="text-sm text-foreground flex items-center gap-2">
-                      <Badge variant="secondary" className="text-[10px]">
+                    <li key={document.storagePath} className="flex items-start gap-2 text-sm text-foreground">
+                      <Badge variant="secondary" className="shrink-0 text-[10px]">
                         {document.mimeType.includes("zip") ? "ZIP" : "PDF"}
                       </Badge>
-                      {document.fileName}
+                      <span className="min-w-0">{document.fileName}</span>
                     </li>
                   ))}
                 </ul>
@@ -1190,7 +1203,7 @@ export function ApplicationForm() {
                   type="checkbox"
                   checked={isReviewConfirmed}
                   onChange={(event) => setIsReviewConfirmed(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-primary"
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
                 />
                 <span>
                   I have reviewed the application details and confirm they are
@@ -1242,6 +1255,7 @@ export function ApplicationForm() {
               <Button
                 type="submit"
                 size="lg"
+                className="h-auto min-h-11 whitespace-normal px-4 sm:px-8"
                 disabled={isSubmitting || !isReviewConfirmed}
                 aria-describedby={!isReviewConfirmed ? "submission-confirmation-help" : undefined}
               >

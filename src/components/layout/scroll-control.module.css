@@ -1,5 +1,5 @@
 .slot {
-  --control-inset: max(clamp(0.75rem, 2.5vw, 2.5rem), env(safe-area-inset-right));
+  --control-inset: var(--scroll-control-inset, max(clamp(0.75rem, 2.5vw, 2.5rem), env(safe-area-inset-right)));
   display: block;
   flex: none;
   inline-size: var(--control-width, 2.75rem);
@@ -30,7 +30,7 @@
 
 .bottom[data-placement="floating"],
 .bottom[data-placement="hidden"] {
-  bottom: max(clamp(2.75rem, 19dvh, 9rem), env(safe-area-inset-bottom));
+  bottom: var(--scroll-control-bottom, max(clamp(2.75rem, 19dvh, 9rem), env(safe-area-inset-bottom)));
 }
 
 .control[data-placement="hidden"] {
@@ -94,7 +94,7 @@
 @media (max-height: 15rem) {
   .bottom[data-placement="floating"],
   .bottom[data-placement="hidden"] {
-    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    bottom: var(--scroll-control-bottom, max(0.5rem, env(safe-area-inset-bottom)));
     right: calc(var(--control-inset) + 3 * var(--control-gap));
   }
 

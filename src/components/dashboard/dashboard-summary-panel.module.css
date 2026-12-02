@@ -1,0 +1,202 @@
+.adminBanner {
+  container-type: inline-size;
+}
+
+.adminIllustration {
+  display: none;
+  opacity: 0.8;
+}
+
+@container (min-width: 60rem) {
+  .adminContent {
+    padding-inline-end: min(30cqw, 23rem);
+  }
+
+  .adminIllustration {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: -0.75rem;
+    display: block;
+    width: min(34cqw, 24rem);
+    aspect-ratio: 940 / 690;
+    pointer-events: none;
+    transform: translateY(-50%);
+    background: url("/Dashboards/Admin/Overview/light-solid.svg") center / contain no-repeat;
+  }
+
+  :global(.dark) .adminIllustration {
+    background-image: url("/Dashboards/Admin/Overview/dark-solid.svg");
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html[data-motion="on"]) .adminIllustration {
+      background-image: url("/Dashboards/Admin/Overview/light-animated.svg?v=ca790740");
+    }
+
+    :global(.dark[data-motion="on"]) .adminIllustration {
+      background-image: url("/Dashboards/Admin/Overview/dark-animated.svg?v=3f03613a");
+    }
+  }
+}
+
+.reportFrame {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .reportFrame {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    padding-inline: 0.75rem;
+    container-type: size;
+    place-items: center;
+  }
+}
+
+.archiveGrid {
+  overflow: hidden;
+}
+
+.archiveFrame {
+  position: absolute;
+  inset: 0.375rem 0.5rem;
+  display: grid;
+  container-type: size;
+  place-items: center;
+  overflow: hidden;
+}
+
+.reportArtwork,
+.archiveArtwork {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.reportArtwork {
+  --art-source: url("/Dashboards/Admin/Overview/Above%20at%20glance-light.png");
+  /* Closed outlines in source-image coordinates, reused to cut out and move the details. */
+  --accent-outline: 70% 10%, 79.5% 10%, 79.5% 26%, 77% 34%, 73.5% 39%, 70% 30%, 70% 10%;
+  inset-block-start: 0.875rem;
+  width: min(100cqw, calc(100cqh * 2432 / 432));
+  aspect-ratio: 2432 / 432;
+}
+
+.archiveArtwork {
+  --art-source: url("/Dashboards/Admin/Overview/Below%20at%20glance-light.png");
+  --accent-outline: 62% 9%, 68.5% 9%, 68.5% 24%, 63.3% 24%, 62% 16%, 62% 9%;
+  --bookmark-outline: 57.9% 80.1%, 59% 78.3%, 61.5% 78%, 65% 82.8%, 69.1% 83.3%, 69.1% 92%, 59% 92%, 56.8% 86%, 57.9% 80.1%;
+  width: min(100cqw, calc(100cqh * 840 / 630));
+  aspect-ratio: 840 / 630;
+}
+
+@media (min-width: 1280px) {
+  .archiveGrid {
+    isolation: isolate;
+    overflow: visible;
+  }
+
+  /* Preserve the card corners while the archive art crosses the grid border. */
+  .archiveGrid > :first-child {
+    border-start-start-radius: inherit;
+  }
+
+  .archiveGrid > :nth-child(4) {
+    border-start-end-radius: inherit;
+  }
+
+  .archiveGrid > :nth-child(4n + 1):nth-last-child(-n + 4) {
+    border-end-start-radius: inherit;
+  }
+
+  .archiveGrid > :last-child:nth-child(4n) {
+    border-end-end-radius: inherit;
+  }
+
+  .archiveFrame {
+    z-index: 1;
+    inset-block: -2.375rem -1.625rem;
+    inset-inline: -0.125rem 1.125rem;
+    pointer-events: none;
+  }
+}
+
+:global(html.dark) .reportArtwork {
+  --art-source: url("/Dashboards/Admin/Overview/Above%20at%20glance-dark.png");
+}
+
+:global(html.dark) .archiveArtwork {
+  --art-source: url("/Dashboards/Admin/Overview/Below%20at%20glance-dark.png");
+}
+
+.artCanvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Fit the 840 × 630 crop around the visible art inside the 1456 × 720 PNG. */
+.archiveArtwork .artCanvas {
+  inset: -7.62% auto auto -36.67%;
+  width: 173.33%;
+  height: 114.29%;
+}
+
+.artBody,
+.artAccents,
+.archiveBookmark {
+  position: absolute;
+  inset: 0;
+  background: var(--art-source) center / 100% 100% no-repeat;
+}
+
+.artAccents,
+.archiveBookmark {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-motion="on"]) .reportArtwork .artBody {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--accent-outline));
+    animation: report-tug 9s ease-in-out infinite;
+  }
+
+  :global(html[data-motion="on"]) .archiveArtwork .artBody {
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--accent-outline), 0 0, var(--bookmark-outline));
+  }
+
+  :global(html[data-motion="on"]) .artAccents {
+    display: block;
+    clip-path: polygon(var(--accent-outline));
+    animation: ink-drift 11s ease-in-out infinite;
+  }
+
+  :global(html[data-motion="on"]) .archiveArtwork .artAccents {
+    animation-delay: -4s;
+  }
+
+  :global(html[data-motion="on"]) .archiveBookmark {
+    display: block;
+    clip-path: polygon(var(--bookmark-outline));
+    transform-origin: 58% 82%;
+    animation: bookmark-sway 8s ease-in-out -2s infinite;
+  }
+}
+
+@keyframes report-tug {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-1.5%) rotate(-0.2deg) scaleX(1.012); }
+  65% { transform: translateY(0.6%) rotate(0.15deg) scaleX(0.994); }
+}
+
+@keyframes ink-drift {
+  0%, 100% { transform: none; opacity: 1; }
+  45% { transform: translate(0.4%, -1.5%); opacity: 0.62; }
+  70% { opacity: 0.87; }
+}
+
+@keyframes bookmark-sway {
+  0%, 100% { transform: none; }
+  40% { transform: rotate(-3deg); }
+  70% { transform: rotate(1deg); }
+}

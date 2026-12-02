@@ -1,4 +1,6 @@
 import {
+  CompletionStatus,
+  GraduationStatus,
   MilestoneStatus,
   Prisma,
   ProgramType,
@@ -9,6 +11,7 @@ import { z } from "zod";
 
 import { appendLifecycleEvent, LIFECYCLE_EVENT } from "@/lib/audit/lifecycle";
 import { prisma } from "@/lib/prisma/client";
+import { progressGroupFilterSchema, type ProgressGroupFilters } from "@/lib/progress/department-table-filters";
 import type { AuthenticatedUserContext } from "@/types/auth";
 
 export const PROGRESS_TABLES = [
@@ -18,12 +21,13 @@ export const PROGRESS_TABLES = [
   { programType: ProgramType.PHD, studyMode: StudyMode.PART_TIME, milestoneCount: 9 },
 ] as const;
 
-export const progressTableFilterSchema = z.object({
+const PROGRESS_TABLE_PAGE_SIZE = 25;
+
+export const progressTableFilterSchema = progressGroupFilterSchema.extend({
   programType: z.nativeEnum(ProgramType),
   studyMode: z.nativeEnum(StudyMode),
-  query: z.string().trim().max(200).optional(),
   page: z.coerce.number().int().positive().default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
+  limit: z.coerce.number().int().min(1).max(100).default(PROGRESS_TABLE_PAGE_SIZE),
 });
 
 export type ProgressTableFilters = z.infer<typeof progressTableFilterSchema>;
@@ -52,13 +56,27 @@ function assertProgressTableRole(auth: AuthenticatedUserContext) {
 }
 
 function buildWhere(
-  filters: ProgressTableFilters,
+  filters: ProgressGroupFilters & Pick<ProgressTableFilters, "programType" | "studyMode">,
   auth: AuthenticatedUserContext,
+  referenceDate: Date,
 ): Prisma.StudentWhereInput {
+  const year = Number(filters.enrollmentYear);
+  const overdueMilestone = { dueDate: { lt: referenceDate }, status: { notIn: completedStatuses } };
   return {
     programType: filters.programType,
     studyMode: filters.studyMode,
     isArchived: false,
+    academicStatus: filters.academicStatus,
+    ...(filters.enrollmentYear && {
+      enrollmentDate: {
+        gte: new Date(Date.UTC(year, 0, 1)),
+        lt: new Date(Date.UTC(year + 1, 0, 1)),
+      },
+    }),
+    ...(filters.lifecycleStage && { AND: [whereLifecycleStage(filters.lifecycleStage)] }),
+    ...(filters.overdue && {
+      milestones: filters.overdue === "OVERDUE" ? { some: overdueMilestone } : { none: overdueMilestone },
+    }),
     ...(filters.query
       ? {
           OR: [
@@ -87,40 +105,56 @@ function buildWhere(
   };
 }
 
-const completedStatuses = new Set<MilestoneStatus>([
+const completedStatuses: MilestoneStatus[] = [
   MilestoneStatus.APPROVED,
   MilestoneStatus.WAIVED,
-]);
+];
+
+function whereLifecycleStage(stage: NonNullable<ProgressGroupFilters["lifecycleStage"]>): Prisma.StudentWhereInput {
+  const graduation = { status: GraduationStatus.GRADUATED };
+  const completion = { status: CompletionStatus.COMPLETED };
+  const thesis = { isArchived: false };
+  const completedMilestone = { status: { in: completedStatuses } };
+  const beforeGraduation: Prisma.StudentWhereInput = {
+    OR: [{ graduationRecord: { is: null } }, { graduationRecord: { isNot: graduation } }],
+  };
+  const beforeCompletion: Prisma.StudentWhereInput = {
+    OR: [{ programmeCompletion: { is: null } }, { programmeCompletion: { isNot: completion } }],
+  };
+  const beforeExamination: Prisma.StudentWhereInput = { theses: { none: thesis } };
+
+  switch (stage) {
+    case "GRADUATED": return { graduationRecord: { is: graduation } };
+    case "COMPLETED": return { AND: [beforeGraduation, { programmeCompletion: { is: completion } }] };
+    case "THESIS_EXAMINATION": return { AND: [beforeGraduation, beforeCompletion, { theses: { some: thesis } }] };
+    case "PROGRESS": return { AND: [beforeGraduation, beforeCompletion, beforeExamination, { milestones: { some: completedMilestone } }] };
+    case "ADMITTED": return { AND: [beforeGraduation, beforeCompletion, beforeExamination, { milestones: { none: completedMilestone } }] };
+  }
+}
 
 function lifecycleStage(student: {
   graduationRecord: { status: string } | null;
   programmeCompletion: { status: string } | null;
   theses: Array<{ status: string }>;
   milestones: Array<{ status: MilestoneStatus }>;
-}) {
-  if (student.graduationRecord?.status === "RECORDED") return "GRADUATED";
-  if (student.programmeCompletion?.status === "RECORDED") return "COMPLETED";
+}): NonNullable<ProgressGroupFilters["lifecycleStage"]> {
+  if (student.graduationRecord?.status === GraduationStatus.GRADUATED) return "GRADUATED";
+  if (student.programmeCompletion?.status === CompletionStatus.COMPLETED) return "COMPLETED";
   if (student.theses.length > 0) return "THESIS_EXAMINATION";
-  if (student.milestones.some((milestone) => completedStatuses.has(milestone.status))) {
+  if (student.milestones.some((milestone) => completedStatuses.includes(milestone.status))) {
     return "PROGRESS";
   }
   return "ADMITTED";
 }
 
-async function queryRows(
-  filters: ProgressTableFilters,
-  auth: AuthenticatedUserContext,
-  paginate: boolean,
-  referenceDate: Date,
+function findProgressStudents(
+  where: Prisma.StudentWhereInput,
+  pagination?: { skip?: number; take: number },
 ) {
-  assertProgressTableRole(auth);
-  const where = buildWhere(filters, auth);
-  const students = await prisma.student.findMany({
+  return prisma.student.findMany({
     where,
     orderBy: [{ enrollmentDate: "asc" }, { id: "asc" }],
-    ...(paginate
-      ? { skip: (filters.page - 1) * filters.limit, take: filters.limit }
-      : {}),
+    ...pagination,
     select: {
       id: true,
       programType: true,
@@ -154,10 +188,15 @@ async function queryRows(
       graduationRecord: { select: { status: true } },
     },
   });
+}
 
+function buildProgressRows(
+  students: Awaited<ReturnType<typeof findProgressStudents>>,
+  referenceDate: Date,
+) {
   return students.map((student) => {
     const openMilestones = student.milestones.filter(
-      (milestone) => !completedStatuses.has(milestone.status),
+      (milestone) => !completedStatuses.includes(milestone.status),
     );
     return {
       studentId: student.id,
@@ -171,7 +210,7 @@ async function queryRows(
       milestones: Object.fromEntries(
         student.milestones.map((milestone) => [
           `M${milestone.sequenceNumber}`,
-          completedStatuses.has(milestone.status) ? "COMPLETED" : "DUE",
+          completedStatuses.includes(milestone.status) ? "COMPLETED" : "DUE",
         ]),
       ),
       nextDueDate: openMilestones[0]?.dueDate ?? null,
@@ -196,21 +235,48 @@ export async function listDepartmentProgressTable(
       parsed.error.issues[0]?.message ?? "Invalid progress table filters.",
     );
   }
-  const where = buildWhere(parsed.data, auth);
-  const [rows, total] = await Promise.all([
-    queryRows(parsed.data, auth, true, referenceDate),
+  assertProgressTableRole(auth);
+  const { page, limit } = parsed.data;
+  const where = buildWhere(parsed.data, auth, referenceDate);
+  const [students, total] = await prisma.$transaction([
+    findProgressStudents(where, { skip: (page - 1) * limit, take: limit }),
     prisma.student.count({ where }),
   ]);
   return {
     filters: parsed.data,
-    rows,
+    rows: buildProgressRows(students, referenceDate),
     pagination: {
-      page: parsed.data.page,
-      limit: parsed.data.limit,
+      page,
+      limit,
       total,
-      pageCount: Math.ceil(total / parsed.data.limit),
+      pageCount: Math.ceil(total / limit),
     },
   };
+}
+
+export async function listDepartmentProgressTables(
+  filters: ProgressGroupFilters,
+  auth: AuthenticatedUserContext,
+  referenceDate = new Date(),
+) {
+  assertProgressTableRole(auth);
+  const cohortScopes = PROGRESS_TABLES.map((table) => buildWhere({ ...table, ...filters }, auth, referenceDate));
+  // Batch all four cohorts into one connection, including the filtered totals.
+  const [totals, ...studentsByCohort] = await prisma.$transaction([
+    prisma.student.groupBy({
+      by: ["programType", "studyMode"],
+      where: { OR: cohortScopes },
+      _count: { _all: true },
+    }),
+    ...cohortScopes.map((where) => findProgressStudents(where, { take: PROGRESS_TABLE_PAGE_SIZE })),
+  ]);
+  return PROGRESS_TABLES.map((table, index) => ({
+    ...table,
+    rows: buildProgressRows(studentsByCohort[index], referenceDate),
+    totalRows: totals.find((total) =>
+      total.programType === table.programType && total.studyMode === table.studyMode,
+    )?._count._all ?? 0,
+  }));
 }
 
 function csvCell(value: unknown) {
@@ -243,7 +309,9 @@ export async function exportDepartmentProgressTable(
   if (!definition) {
     throw new DepartmentProgressTableError("Unsupported progress table.");
   }
-  const rows = await queryRows(parsed.data, auth, false, referenceDate);
+  assertProgressTableRole(auth);
+  const students = await findProgressStudents(buildWhere(parsed.data, auth, referenceDate));
+  const rows = buildProgressRows(students, referenceDate);
   const milestoneHeaders = Array.from(
     { length: definition.milestoneCount },
     (_, index) => `M${index + 1}`,
@@ -292,6 +360,10 @@ export async function exportDepartmentProgressTable(
     metadata: {
       rowCount: rows.length,
       query: parsed.data.query ?? null,
+      enrollmentYear: parsed.data.enrollmentYear ?? null,
+      academicStatus: parsed.data.academicStatus ?? null,
+      lifecycleStage: parsed.data.lifecycleStage ?? null,
+      overdue: parsed.data.overdue ?? null,
       generatedAt: referenceDate.toISOString(),
     },
   });

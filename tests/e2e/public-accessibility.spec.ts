@@ -62,7 +62,7 @@ test("public application page has no serious or critical accessibility violation
 });
 
 test("login page exposes its public shell and remains accessible", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 256, height: 192 });
   await page.goto("/login");
 
   const navigation = page.getByRole("navigation", { name: "Login page navigation" });
@@ -72,6 +72,16 @@ test("login page exposes its public shell and remains accessible", async ({ page
   await expect(navigation.getByRole("link", { name: "Apply now" })).toHaveAttribute("href", "/apply");
   await expect(page.getByTestId("login-form")).toBeVisible();
   await expect(page.getByRole("contentinfo")).toContainText("© 2026 University of Peradeniya");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(256);
+
+  const password = page.getByLabel("Password", { exact: true });
+  const reveal = page.getByRole("button", { name: "Show password" });
+  await reveal.scrollIntoViewIfNeeded();
+  await expect(reveal).toBeInViewport({ ratio: 1 });
+  await reveal.click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

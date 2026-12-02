@@ -137,9 +137,9 @@ describe("ApplicationForm", () => {
 
     await screen.findByText("Protected draft ready");
     expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Application steps" })).toHaveAttribute(
-      "data-step-layout",
-      "vertical",
+    expect(screen.getByRole("button", { name: "Go to Applicant step" })).toHaveAttribute(
+      "aria-current",
+      "step",
     );
     expect(
       screen

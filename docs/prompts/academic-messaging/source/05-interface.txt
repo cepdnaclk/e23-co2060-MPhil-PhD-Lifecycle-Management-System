@@ -1,0 +1,251 @@
+# PHASE 5 — USER INTERFACE AND USER EXPERIENCE
+
+## 20. Main Interface Structure
+
+Use the supplied screenshot as the initial structural reference.
+
+The preferred desktop layout consists of two primary sections:
+
+1. Conversation navigation panel.
+2. Active conversation panel.
+
+An optional conversation information panel may be introduced when justified.
+
+Integrate this layout within the existing application shell, including its navigation, header, breadcrumbs, page titles, and role-specific layouts.
+
+### Left panel — Conversations
+
+Include appropriate elements such as:
+
+- Messaging section title.
+- New conversation button.
+- Create group action.
+- Conversation search.
+- Conversation filters.
+- Scrollable conversation list.
+- Profile pictures.
+- Group images.
+- Participant or group names.
+- Relevant academic role information.
+- Latest message previews.
+- Latest message timestamps.
+- Unread message badges.
+- Muted and pinned indicators.
+- Selected conversation state.
+- Presence indicators, if implemented.
+
+Ensure conversation items remain readable even when names, message previews, or group names are long.
+
+### Right panel — Active conversation
+
+The conversation header should include:
+
+- Participant or group image.
+- Participant or group name.
+- Relevant role or group information.
+- Presence information, if implemented.
+- Conversation search.
+- Conversation information action.
+- Appropriate conversation menu.
+
+Do not introduce call buttons simply because they appear in the reference screenshot.
+
+The message area should include:
+
+- Incoming and outgoing messages.
+- Message bubbles.
+- Appropriate sender information.
+- Date separators.
+- Message timestamps.
+- Message status indicators.
+- Replies.
+- Reactions.
+- Images and documents.
+- Voice messages.
+- Unread separators.
+- Group activity messages.
+- Loading states.
+- Scroll-to-bottom controls.
+
+### Bottom area — Message composer
+
+Provide a clear and accessible message composer containing:
+
+- Text input.
+- Multiline input support.
+- Attachment button.
+- Emoji button.
+- Voice recording button.
+- Send button.
+- Attachment previews.
+- Reply previews.
+- Edit message state.
+- Upload progress.
+- Appropriate disabled and error states.
+
+The composer must remain easily accessible without unnecessarily reducing the visible conversation area.
+
+## 21. Visual Branding and Design Consistency
+
+This requirement is non-negotiable.
+
+The existing application branding must remain the primary design authority.
+
+Preserve the existing:
+
+- Light mode branding.
+- Dark mode branding.
+- Typography.
+- Colour hierarchy.
+- Component styling.
+- Spacing conventions.
+- Icon style.
+- Border radii.
+- Visual density.
+- Elevation and shadow system.
+- Application navigation patterns.
+
+Do not modify the established global branding to accommodate the messaging system.
+
+Do not directly copy the colours, typography, icons, or decorative styling of the supplied screenshot.
+
+Adapt the structural and interaction patterns to the existing application.
+
+All new components should reuse existing design tokens and shared components wherever possible.
+
+The result should appear as though the messaging system was designed alongside the original application.
+
+## 22. Visual Hierarchy and Information Density
+
+Maintain a clear hierarchy between:
+
+- Conversation names.
+- Message content.
+- Role information.
+- Timestamps.
+- Message previews.
+- Delivery indicators.
+- Unread counters.
+- Secondary actions.
+
+The interface must not feel crowded.
+
+Avoid unnecessary:
+
+- Borders.
+- Dividers.
+- Shadows.
+- Colours.
+- Large icons.
+- Excessive badges.
+- Decorative cards.
+- Permanently visible secondary actions.
+
+Use progressive disclosure for less frequently used functionality.
+
+## 23. Responsive Design and Browser Zoom
+
+The messaging system must work correctly across:
+
+- Large desktop displays.
+- Standard desktop displays.
+- Laptops.
+- Tablets.
+- Mobile phones.
+- Different browser zoom levels.
+
+For smaller screens, transition appropriately from the two-panel layout to a conversation-list view and an individual conversation view.
+
+Ensure:
+
+- No unnecessary horizontal scrolling.
+- No overlapping components.
+- No clipped controls.
+- No broken message bubbles.
+- No inaccessible conversation actions.
+- No disappearing message composer.
+- Proper handling of the mobile keyboard.
+- Correct scrolling behaviour.
+- Readable typography.
+- Appropriate touch target sizes.
+
+Explicitly test browser zoom levels, including 80%, 100%, 125%, 150%, 175%, and 200%.
+
+Do not solve responsive problems by arbitrarily reducing font sizes.
+
+## 24. Interaction Design and Animations
+
+Use subtle, purposeful, smooth animations.
+
+Appropriate examples include:
+
+- Conversation switching.
+- Menu opening and closing.
+- Message arrival.
+- Reaction feedback.
+- Attachment previews.
+- Upload progress.
+- Typing indicators.
+- Voice recording states.
+- Information panel transitions.
+
+Animations must not interfere with message composition, scrolling, or reading.
+
+Avoid unnecessary animation on frequently updated elements.
+
+Respect reduced-motion preferences.
+
+## 25. Empty, Loading and Error States
+
+Design and implement all necessary interface states.
+
+Include:
+
+- No conversations yet.
+- No conversation selected.
+- No messages in a conversation.
+- No search results.
+- No eligible users found.
+- Loading conversations.
+- Loading message history.
+- Failed message retrieval.
+- Failed message delivery.
+- Failed attachment upload.
+- Failed attachment download.
+- Lost internet connection.
+- Reconnecting.
+- Expired authentication session.
+- Insufficient permissions.
+- Unavailable or deactivated users.
+- Deleted conversations.
+- Removed group membership.
+- Microphone permission denied.
+
+Every state should provide appropriate feedback and a meaningful recovery action where possible.
+
+Avoid blank screens, misleading indicators, and generic errors when a more useful explanation can be provided.
+
+## 26. Accessibility
+
+Aim for WCAG 2.2 AA accessibility.
+
+Ensure:
+
+- Keyboard navigation.
+- Visible focus indicators.
+- Appropriate accessible labels.
+- Sufficient colour contrast.
+- Screen reader compatibility.
+- Accessible menus and dialogs.
+- Logical focus management.
+- Accessible notification indicators.
+- Keyboard-accessible message actions.
+- Accessible audio controls.
+- Non-colour-based state indicators.
+- Reduced-motion support.
+- Appropriate handling of live message announcements.
+
+Provide suitable keyboard interactions for sending messages and creating new lines without interfering with input method editors.
+
+---
+

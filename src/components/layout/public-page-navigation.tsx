@@ -6,6 +6,7 @@ import { BrandRibbons } from "@/components/layout/brand-ribbons";
 import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
 import { MotionToggle } from "@/components/motion/motion-toggle";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { PUBLIC_HELP_PATH } from "@/lib/help/contract";
 import logoImage from "../../../images/logo.png";
 
 import styles from "./public-page-navigation.module.css";
@@ -16,6 +17,7 @@ type PublicPageNavigationProps = {
   backLabel?: string;
   primaryHref: string;
   primaryLabel: string;
+  showHelpLink?: boolean;
 };
 
 export function PublicPageNavigation({
@@ -24,12 +26,13 @@ export function PublicPageNavigation({
   backLabel = "Back",
   primaryHref,
   primaryLabel,
+  showHelpLink = true,
 }: PublicPageNavigationProps) {
   return (
     <ScrollAwareHeader className={styles.siteHeader}>
       <nav className={styles.navbar} aria-label={ariaLabel}>
         <Link className={styles.brand} href="/" aria-label="PGSMS home">
-          <Image src={logoImage} alt="" width={42} height={42} priority />
+          <Image src={logoImage} alt="" width={42} height={42} sizes="(max-width: 40rem) 2.25rem, 2.6rem" />
           <span>
             <strong>PGSMS</strong>
             <small>Computer Engineering</small>
@@ -43,6 +46,7 @@ export function PublicPageNavigation({
           <FloatingHeaderControl order={1}>
             <MotionToggle />
           </FloatingHeaderControl>
+          {showHelpLink && <Link className={styles.helpLink} href={PUBLIC_HELP_PATH}>Help</Link>}
           <Link className={styles.backLink} href={backHref}>
             <ArrowLeft aria-hidden="true" />
             {backLabel}

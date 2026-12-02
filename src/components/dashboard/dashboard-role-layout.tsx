@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
+  Activity,
   LogOut,
   Bell,
   LayoutDashboard,
@@ -22,12 +23,15 @@ import {
   UserSearch,
   CalendarDays,
   ClipboardCheck,
+  MessageSquare,
   RotateCcw,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 
 import { DashboardNotificationsMenu } from "@/components/dashboard/dashboard-notifications-menu";
+import { DashboardMessagesBadge } from "@/components/dashboard/dashboard-messages-badge";
+import { DashboardHelpControls } from "@/components/help/dashboard-help-controls";
 import { BrandRibbons } from "@/components/layout/brand-ribbons";
 import { FloatingHeaderControl, ScrollAwareHeader } from "@/components/layout/scroll-aware-header";
 import { SimpleSiteFooter } from "@/components/layout/simple-site-footer";
@@ -38,6 +42,7 @@ import { ACCOUNT_PREFERENCES_EVENT, ACCOUNT_PREFERENCES_STORAGE } from "@/lib/ac
 import { currentAccountAppearance } from "@/lib/account/client";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { buildDashboardPageMeta } from "@/lib/dashboard/page-meta";
+import { MESSAGE_PAGE_PATH } from "@/lib/messages/contract";
 import type { DashboardRole } from "@/types/dashboard";
 import { Button } from "@/components/ui/button";
 import {
@@ -139,11 +144,11 @@ export function DashboardRoleLayout({
               width={42}
               height={42}
               className="h-[2.6rem] w-[2.6rem] shrink-0 object-contain"
-              priority
+              sizes="2.6rem"
             />
             <span className="grid min-w-0 gap-0.5 leading-none">
               <strong className="text-[0.96rem] tracking-[0.04em]">PGSMS</strong>
-              <small className="truncate text-[0.68rem] text-muted-foreground">
+              <small className="text-[0.68rem] text-muted-foreground">
                 Computer Engineering
               </small>
             </span>
@@ -193,11 +198,11 @@ export function DashboardRoleLayout({
         collapsible="icon"
         className={cn("py-0 pl-3 pr-2 [&>[data-sidebar=sidebar]]:rounded-2xl [&>[data-sidebar=sidebar]]:border-primary/15 [&>[data-sidebar=sidebar]]:shadow-[0_20px_55px_rgba(58,32,28,0.16)]", styles.rail)}
       >
+        <SidebarTrigger
+          className="ml-auto mr-2 mt-1 h-9 w-9 shrink-0 rounded-full md:hidden"
+          aria-label="Close dashboard navigation"
+        />
         <SidebarContent className="dashboard-sidebar-scroll py-2 group-data-[collapsible=icon]:overflow-y-auto">
-          <SidebarTrigger
-            className="ml-auto mr-2 mt-1 h-9 w-9 rounded-full md:hidden"
-            aria-label="Close dashboard navigation"
-          />
           <SidebarGroup className="px-2 py-2 md:my-auto md:shrink-0">
             <SidebarGroupLabel className="px-3 font-semibold">
               {heading}
@@ -211,13 +216,13 @@ export function DashboardRoleLayout({
                     tooltip="Overview"
                     className="h-11 gap-3 rounded-xl px-3 data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground"
                   >
-                    <Link
+                    <DashboardNavigationLink
                       href={overviewHref}
                       aria-current={isActive(overviewHref) ? "page" : undefined}
                     >
                       <LayoutDashboard />
                       <span>Overview</span>
-                    </Link>
+                    </DashboardNavigationLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 {navItems.map((item) => (
@@ -228,13 +233,13 @@ export function DashboardRoleLayout({
                       tooltip={item.label}
                       className="h-11 gap-3 rounded-xl px-3 data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground"
                     >
-                      <Link
+                      <DashboardNavigationLink
                         href={item.href}
                         aria-current={isActive(item.href) ? "page" : undefined}
                       >
                         <item.icon />
                         <span>{item.label}</span>
-                      </Link>
+                      </DashboardNavigationLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
@@ -255,6 +260,17 @@ export function DashboardRoleLayout({
         />
       </Sidebar>
       <DashboardSidebarScrim pinned={sidebarPinned} />
+      <DashboardHelpControls key={role} />
+      <a
+        href={MESSAGE_PAGE_PATH}
+        aria-current={isActive(MESSAGE_PAGE_PATH) ? "page" : undefined}
+        title="Messages"
+        className={styles.messagesControl}
+      >
+        <MessageSquare aria-hidden="true" size={22} />
+        <span className="sr-only">Messages</span>
+        <DashboardMessagesBadge />
+      </a>
       <SidebarInset
         id="dashboard-content"
         tabIndex={-1}
@@ -268,6 +284,19 @@ export function DashboardRoleLayout({
         <SimpleSiteFooter className="mt-auto" />
       </SidebarInset>
     </SidebarProvider>
+  );
+}
+
+function DashboardNavigationLink(props: ComponentProps<typeof Link>) {
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  return (
+    <Link
+      {...props}
+      onNavigate={() => {
+        if (isMobile) setOpenMobile(false);
+      }}
+    />
   );
 }
 
@@ -327,6 +356,7 @@ function getNavItems(role: DashboardRole) {
         { href: "/dashboard/admin/documents", label: "Documents", icon: FolderOpen },
         { href: "/dashboard/admin/notification-log", label: "Notification Log", icon: Bell },
         { href: "/dashboard/admin/outbox", label: "Notification Recovery", icon: RotateCcw },
+        { href: "/dashboard/admin/monitoring", label: "Traffic Monitoring", icon: Activity },
       ];
     case "examiner":
       return [

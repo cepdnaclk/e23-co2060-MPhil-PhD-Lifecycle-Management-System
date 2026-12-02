@@ -4,15 +4,17 @@ import { MaintenanceRunStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 import { createServerErrorResponse } from "@/lib/http/errors";
+import { MAINTENANCE_JOB_NAME } from "@/lib/monitoring/operations-contract";
+import { deleteExpiredTraffic } from "@/lib/monitoring/traffic-store";
 import { prisma } from "@/lib/prisma/client";
 import { markOverdueProgressMilestones } from "@/lib/progress-reports/maintenance";
 import { processOutboxBatch } from "@/lib/outbox/service";
 import { cleanupExpiredUploadSessions } from "@/lib/uploads/sessions";
 import { cleanupAccountAvatars } from "@/lib/account/avatar-storage";
+import { cleanupMessageFiles } from "@/lib/messages/attachments";
 
 export const runtime = "nodejs";
 
-const JOB_NAME = "department-maintenance";
 const ROUTE_PATH = "/api/cron/maintenance";
 const MAX_SIGNATURE_AGE_SECONDS = 5 * 60;
 const MINIMUM_CRON_SECRET_BYTES = 32;
@@ -135,7 +137,7 @@ async function executeMaintenance(runKey: string, method: "GET" | "POST") {
   try {
     run = await prisma.maintenanceRun.create({
       data: {
-        jobName: JOB_NAME,
+        jobName: MAINTENANCE_JOB_NAME,
         runKey,
         status: MaintenanceRunStatus.RUNNING,
       },
@@ -154,18 +156,24 @@ async function executeMaintenance(runKey: string, method: "GET" | "POST") {
   }
 
   try {
-    const [overdueProgressMilestones, uploadMaintenance, outboxDelivery, avatarCleanup] =
+    const [overdueProgressMilestones, uploadMaintenance, outboxDelivery, avatarCleanup, trafficRetention, messageFiles] =
       await Promise.all([
         markOverdueProgressMilestones(),
         cleanupExpiredUploadSessions(),
         processOutboxBatch({ workerId: `maintenance:${run.id}` }),
         cleanupAccountAvatars().catch(() => ({ retryRequired: true })),
+        deleteExpiredTraffic()
+          .then(({ count }) => ({ removed: count }))
+          .catch(() => ({ retryRequired: true })),
+        cleanupMessageFiles().catch(() => ({ retryRequired: true })),
       ]);
     const result = {
       overdueProgressMilestones,
       uploadMaintenance,
       outboxDelivery,
+      trafficRetention,
       ...(avatarCleanup ? { avatarCleanup } : {}),
+      ...(messageFiles ? { messageFiles } : {}),
     };
 
     await prisma.maintenanceRun.update({

@@ -50,7 +50,7 @@ export async function deliverPasswordRecovery(email: string, origin: string) {
     where: { email }, select: { isActive: true, firebaseUid: true },
   });
   if (!account?.isActive || !account.firebaseUid) return;
-  const actionLink = await generateFirebasePasswordSetupLink(email, { url: new URL("/login", origin).href });
+  const actionLink = await generateFirebasePasswordSetupLink(email, { url: new URL("/login", origin).href }, "reset");
   const escapedLink = actionLink.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
   const result = await sendEmail({
     to: email,

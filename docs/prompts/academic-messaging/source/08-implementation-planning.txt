@@ -1,0 +1,112 @@
+# PHASE 8 — IMPLEMENTATION PLANNING
+
+## 34. Pre-Implementation Deliverables
+
+Before writing production code, produce a comprehensive audit and implementation proposal containing:
+
+1. Existing application architecture findings.
+2. Existing functionality that can be reused.
+3. Messaging UI/UX research findings.
+4. Component evaluation and selection matrix.
+5. Academic communication use cases.
+6. Role-to-role permission matrix.
+7. Prioritized feature matrix.
+8. Features explicitly excluded.
+9. Proposed interface architecture.
+10. Selected interaction patterns.
+11. Database design.
+12. Real-time communication strategy.
+13. Notification strategy.
+14. Security and privacy strategy.
+15. Performance strategy.
+16. Required dependencies.
+17. Expected files and modules to be created or modified.
+18. Implementation milestones.
+19. Testing strategy.
+20. Risks, limitations, and unresolved decisions.
+
+For every significant architectural or design decision, explain the reasoning.
+
+Do not move directly from the reference screenshot to implementation.
+
+Present the audit and proposed scope for review before proceeding with production implementation.
+
+## 35. Implementation Stages
+
+After the scope and architecture are approved, proceed incrementally.
+
+Recommended sequence:
+
+### Stage 1 — Foundation
+
+- Data model.
+- Authentication integration.
+- Authorization policies.
+- Messaging services.
+- Database and storage configuration.
+
+### Stage 2 — Core messaging
+
+- User discovery.
+- Direct conversations.
+- Message creation and retrieval.
+- Real-time communication.
+- Message lifecycle.
+
+### Stage 3 — Interface
+
+- Messaging navigation.
+- Conversation list.
+- Conversation window.
+- Message composer.
+- Responsive layouts.
+- Light and dark mode integration.
+
+### Stage 4 — Group communication
+
+- Group creation.
+- Member management.
+- Group permissions.
+- Group activity messages.
+
+### Stage 5 — Extended communication
+
+- Attachments.
+- Documents.
+- Images.
+- Voice messages.
+- Replies.
+- Reactions.
+- Editing.
+- Deletion.
+- Forwarding where approved.
+
+### Stage 6 — Notifications and management
+
+- Unread counters.
+- In-app notifications.
+- Conversation management.
+- Search.
+- Presence features where approved.
+
+### Stage 7 — Hardening
+
+- Security improvements.
+- Performance optimization.
+- Accessibility.
+- Failure recovery.
+- Cross-browser compatibility.
+
+### Stage 8 — Validation
+
+- Automated testing.
+- Manual testing.
+- Visual audit.
+- Security audit.
+- Regression testing.
+- Final documentation.
+
+Do not leave incomplete implementations, temporary placeholder actions, fake data, or unimplemented buttons in the final system.
+
+---
+
