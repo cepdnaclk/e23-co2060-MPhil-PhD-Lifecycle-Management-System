@@ -26,6 +26,10 @@ vi.mock("@/lib/account/avatar-storage", () => ({
   cleanupAccountAvatars: vi.fn(),
 }));
 
+vi.mock("@/lib/monitoring/traffic-store", () => ({
+  deleteExpiredTraffic: vi.fn().mockResolvedValue({ count: 3 }),
+}));
+
 vi.mock("@/lib/uploads/sessions", () => ({
   cleanupExpiredUploadSessions: vi.fn().mockResolvedValue({
     expiredSessionCount: 0,
@@ -45,6 +49,7 @@ vi.mock("@/lib/outbox/service", () => ({
 
 import * as cronRoute from "@/app/api/cron/maintenance/route";
 import { cleanupAccountAvatars } from "@/lib/account/avatar-storage";
+import { deleteExpiredTraffic } from "@/lib/monitoring/traffic-store";
 import { prisma } from "@/lib/prisma/client";
 import { markOverdueProgressMilestones } from "@/lib/progress-reports/maintenance";
 
@@ -161,6 +166,7 @@ describe("/api/cron/maintenance", () => {
             deadLettered: 0,
             recoveredStaleLeases: 0,
           },
+          trafficRetention: { removed: 3 },
         },
       }),
     });
@@ -185,6 +191,19 @@ describe("/api/cron/maintenance", () => {
       ok: true,
       avatarCleanup: { removed: 2, pending: 0 },
       overdueProgressMilestones: 4,
+    });
+  });
+
+  it("keeps maintenance running when traffic retention fails", async () => {
+    vi.mocked(deleteExpiredTraffic).mockRejectedValueOnce(new Error("synthetic cleanup failure"));
+
+    const response = await cronRoute.POST(makeSignedRequest());
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      ok: true,
+      overdueProgressMilestones: 4,
+      trafficRetention: { retryRequired: true },
     });
   });
 

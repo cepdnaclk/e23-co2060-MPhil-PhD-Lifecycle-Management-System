@@ -15,6 +15,27 @@ enum UserRole {
   HOD
 }
 
+enum TrafficRouteGroup {
+  APPLICATIONS
+  AUTHENTICATION
+  DASHBOARD
+  LIFECYCLE
+}
+
+model TrafficMinute {
+  bucketStart   DateTime          @map("bucket_start") @db.Timestamptz(3)
+  group         TrafficRouteGroup @map("route_group")
+  requests      Int
+  serverErrors  Int               @map("server_errors")
+  rateLimited   Int               @map("rate_limited")
+  latencyCounts Int[]             @map("latency_counts")
+  updatedAt     DateTime          @map("updated_at") @db.Timestamptz(3)
+
+  @@id([bucketStart, group])
+  @@index([updatedAt])
+  @@map("traffic_minutes")
+}
+
 enum ProgramType {
   MPHIL
   PHD

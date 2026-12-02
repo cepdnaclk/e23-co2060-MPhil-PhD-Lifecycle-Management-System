@@ -6,7 +6,7 @@ import { buildDashboardPageMeta } from "@/lib/dashboard/page-meta";
 import { getDashboardSummaryForUser } from "@/lib/dashboard/summary";
 import { mapAppRoleToDashboardRole, type DashboardRole } from "@/types/dashboard";
 
-export async function getServerDashboardContext(role: DashboardRole) {
+export async function requireServerDashboardRole(role: DashboardRole) {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore
     .getAll()
@@ -28,6 +28,12 @@ export async function getServerDashboardContext(role: DashboardRole) {
   if (actualRole !== role) {
     redirect(`/dashboard/${actualRole}`);
   }
+
+  return auth;
+}
+
+export async function getServerDashboardContext(role: DashboardRole) {
+  const auth = await requireServerDashboardRole(role);
 
   const [summary, meta] = await Promise.all([
     getDashboardSummaryForUser(auth, role),

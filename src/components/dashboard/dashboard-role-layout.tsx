@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
+  Activity,
   LogOut,
   Bell,
   LayoutDashboard,
@@ -327,6 +328,7 @@ function getNavItems(role: DashboardRole) {
         { href: "/dashboard/admin/documents", label: "Documents", icon: FolderOpen },
         { href: "/dashboard/admin/notification-log", label: "Notification Log", icon: Bell },
         { href: "/dashboard/admin/outbox", label: "Notification Recovery", icon: RotateCcw },
+        { href: "/dashboard/admin/monitoring", label: "Traffic Monitoring", icon: Activity },
       ];
     case "examiner":
       return [

@@ -4,6 +4,7 @@ import { MaintenanceRunStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 import { createServerErrorResponse } from "@/lib/http/errors";
+import { deleteExpiredTraffic } from "@/lib/monitoring/traffic-store";
 import { prisma } from "@/lib/prisma/client";
 import { markOverdueProgressMilestones } from "@/lib/progress-reports/maintenance";
 import { processOutboxBatch } from "@/lib/outbox/service";
@@ -154,17 +155,21 @@ async function executeMaintenance(runKey: string, method: "GET" | "POST") {
   }
 
   try {
-    const [overdueProgressMilestones, uploadMaintenance, outboxDelivery, avatarCleanup] =
+    const [overdueProgressMilestones, uploadMaintenance, outboxDelivery, avatarCleanup, trafficRetention] =
       await Promise.all([
         markOverdueProgressMilestones(),
         cleanupExpiredUploadSessions(),
         processOutboxBatch({ workerId: `maintenance:${run.id}` }),
         cleanupAccountAvatars().catch(() => ({ retryRequired: true })),
+        deleteExpiredTraffic()
+          .then(({ count }) => ({ removed: count }))
+          .catch(() => ({ retryRequired: true })),
       ]);
     const result = {
       overdueProgressMilestones,
       uploadMaintenance,
       outboxDelivery,
+      trafficRetention,
       ...(avatarCleanup ? { avatarCleanup } : {}),
     };
 

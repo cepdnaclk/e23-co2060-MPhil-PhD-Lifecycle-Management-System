@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { withAuth } from "@/lib/firebase/with-auth";
+import { withTrafficMetrics } from "@/lib/monitoring/with-traffic-metrics";
 import {
   listStudentMilestones,
   MilestoneProgressError,
@@ -16,7 +17,7 @@ const schema = z.object({
   uploadSessionId: z.string().uuid().optional(),
 });
 
-export const GET = withAuth(
+const getProgress = withAuth(
   async (_request: NextRequest, context) => {
     try {
       return NextResponse.json(await listStudentMilestones(context.auth));
@@ -34,7 +35,7 @@ export const GET = withAuth(
   [UserRole.STUDENT],
 );
 
-export const POST = withAuth(
+const submitProgress = withAuth(
   async (request: NextRequest, context) => {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) {
@@ -65,3 +66,6 @@ export const POST = withAuth(
   },
   [UserRole.STUDENT],
 );
+
+export const GET = withTrafficMetrics("LIFECYCLE", getProgress);
+export const POST = withTrafficMetrics("LIFECYCLE", submitProgress);

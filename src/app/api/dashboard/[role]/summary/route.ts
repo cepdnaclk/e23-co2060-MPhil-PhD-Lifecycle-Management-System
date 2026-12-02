@@ -6,13 +6,14 @@ import {
   DashboardAccessError,
   getDashboardSummaryForUser,
 } from "@/lib/dashboard/summary";
+import { withTrafficMetrics } from "@/lib/monitoring/with-traffic-metrics";
 import { isDashboardRole } from "@/types/dashboard";
 
 type RouteParams = {
   role: string;
 };
 
-export async function GET(
+async function getSummary(
   request: NextRequest,
   context: { params: Promise<RouteParams> },
 ) {
@@ -52,3 +53,5 @@ export async function GET(
     );
   }
 }
+
+export const GET = withTrafficMetrics("DASHBOARD", getSummary);

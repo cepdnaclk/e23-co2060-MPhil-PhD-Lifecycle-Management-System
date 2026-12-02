@@ -15,6 +15,7 @@ import {
   verifyFirebaseToken,
 } from "@/lib/firebase/admin";
 import { createServerErrorResponse } from "@/lib/http/errors";
+import { withTrafficMetrics } from "@/lib/monitoring/with-traffic-metrics";
 import { prisma } from "@/lib/prisma/client";
 import {
   SESSION_ACTIVITY_COOKIE_NAME,
@@ -126,7 +127,7 @@ function requestSecurityErrorResponse(error: unknown) {
   return null;
 }
 
-export async function POST(request: Request) {
+async function createSession(request: Request) {
   try {
     assertSameOriginRequest(request);
   } catch (error) {
@@ -201,7 +202,7 @@ export async function POST(request: Request) {
   }
 }
 
-export async function PATCH(request: Request) {
+async function refreshSession(request: Request) {
   try {
     assertCookieMutationIsTrusted(request);
   } catch (error) {
@@ -264,7 +265,7 @@ export async function PATCH(request: Request) {
   }
 }
 
-export async function DELETE(request: Request) {
+async function deleteSession(request: Request) {
   try {
     assertCookieMutationIsTrusted(request);
   } catch (error) {
@@ -280,3 +281,7 @@ export async function DELETE(request: Request) {
 
   return response;
 }
+
+export const POST = withTrafficMetrics("AUTHENTICATION", createSession);
+export const PATCH = withTrafficMetrics("AUTHENTICATION", refreshSession);
+export const DELETE = withTrafficMetrics("AUTHENTICATION", deleteSession);
