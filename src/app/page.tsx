@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Montserrat } from "next/font/google";
+import localFont from "next/font/local";
 import {
   ArrowRight,
   ExternalLink,
@@ -17,10 +17,11 @@ import DotField from "@/components/ui/dot-field";
 import styles from "./home-page.module.css";
 import logoImage from "../../images/logo.png";
 
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const montserrat = localFont({
+  src: "./fonts/montserrat-latin.woff2",
+  weight: "100 900",
   display: "swap",
+  fallback: ["Arial", "sans-serif"],
 });
 
 const researchAreas = [
