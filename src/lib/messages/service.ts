@@ -39,12 +39,12 @@ export async function reserveRequest(
   if (!reserved.length) throw new MessageError("Too many requests. Try again in a minute.", 429);
 }
 
-export async function findRecipients(userId: string, name: string) {
+export async function findRecipients(userId: string, name?: string) {
   await reserveRequest(prisma, userId, "search");
-  const prefix = `${name.replace(/[\\%_]/g, "\\$&")}%`;
+  const search = name ? Prisma.sql`AND "displayName" ILIKE ${`%${escapeLike(name)}%`}` : Prisma.empty;
   return prisma.$queryRaw<MessageRecipient[]>`
     SELECT "id", "displayName", "role" FROM "users"
-    WHERE "id" <> ${userId} AND "isActive" AND "firebaseUid" IS NOT NULL AND "displayName" ILIKE ${prefix}
+    WHERE "id" <> ${userId} AND "isActive" AND "firebaseUid" IS NOT NULL ${search}
     ORDER BY lower("displayName"), "id" LIMIT 10
   `;
 }
@@ -89,11 +89,16 @@ export const visibleMessage = (userId: string) => Prisma.sql`
   )
 `;
 
-export async function listConversations(userId: string, cursor: InboxCursor | null, archived = false, name?: string) {
+export async function listConversations(userId: string, cursor: InboxCursor | null, archived = false, name?: string, view?: "unread" | "groups") {
   const before = cursor
     ? Prisma.sql`AND (p."pinnedAt" IS NOT NULL, c."updatedAt", c."id") < (${cursor.pinned ?? false}, ${cursor.updatedAt.toISOString()}::timestamp, ${cursor.id})`
     : Prisma.empty;
   const search = name ? Prisma.sql`AND COALESCE(g."name", peer."displayName") ILIKE ${`%${escapeLike(name)}%`}` : Prisma.empty;
+  const filter = view === "groups" ? Prisma.sql`AND g."conversationId" IS NOT NULL`
+    : view === "unread" ? Prisma.sql`AND (p."manualUnread" OR EXISTS (
+      SELECT 1 FROM "direct_messages" d WHERE d."conversationId" = c."id" AND d."senderId" <> ${userId}
+        AND d."sequence" > m."readSequence" AND d."withdrawnAt" IS NULL AND ${visibleMessage(userId)}
+    ))` : Prisma.empty;
   const rows = await prisma.$queryRaw<{
     id: string; updatedAt: Date; peer: ConversationPeer | null; group: MessageGroup | null; unreadCount: number;
     preferences: NonNullable<Conversation["preferences"]>; preview: Conversation["preview"];
@@ -115,7 +120,7 @@ export async function listConversations(userId: string, cursor: InboxCursor | nu
     LEFT JOIN "messaging_preferences" p ON p."userId" = ${userId} AND p."conversationId" = c."id"
     LEFT JOIN "users" peer ON peer."id" = CASE WHEN c."firstUserId" = ${userId} THEN c."secondUserId" ELSE c."firstUserId" END
     WHERE ${activeMember} AND (c."lastSequence" > 0 OR g."conversationId" IS NOT NULL)
-      AND (p."archivedAt" IS NOT NULL) = ${archived} ${search} ${before}
+      AND (p."archivedAt" IS NOT NULL) = ${archived} ${search} ${filter} ${before}
     ORDER BY (p."pinnedAt" IS NOT NULL) DESC, c."updatedAt" DESC, c."id" DESC LIMIT ${PAGE_SIZE + 1}
   `;
   const conversations = rows.slice(0, PAGE_SIZE).map(({ peer, group, ...row }) => ({ ...row, ...(group ? { group } : { peer: peer! }) }));

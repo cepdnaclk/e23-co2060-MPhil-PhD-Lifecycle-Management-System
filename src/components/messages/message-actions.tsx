@@ -93,7 +93,7 @@ export function MessageActions({ id, message, viewerId, direct, handleError, onR
       if (next) { reset(); setOpenedAt(Date.now()); }
       setOpen(next);
     }}>
-      <DialogTrigger asChild><Button type="button" variant="ghost" size="icon" className="ml-auto size-9 shrink-0" aria-label="Message actions"><MoreHorizontal aria-hidden="true" /></Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full text-muted-foreground sm:opacity-65 sm:group-hover/message:opacity-100 sm:focus-visible:opacity-100" aria-label="Message actions" title="Message actions"><MoreHorizontal aria-hidden="true" /></Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Message actions</DialogTitle><DialogDescription>Choose an action for this message.</DialogDescription></DialogHeader>
         {!mode && <div className="space-y-3">

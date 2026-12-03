@@ -1,6 +1,6 @@
 # Help Center and AI Assistant
 
-Applicants can browse `/help` from the application form or sign-in page. Signed-in users have Help and AI Assistant on the role dashboards and in My Account. Help opens `/dashboard/help` with public, shared, and current-role guides.
+Applicants can browse `/help` from the application form or sign-in page. Signed-in users have Help and the sparkle launcher on the role dashboards and in My Account. Help opens `/dashboard/help` with public, shared, and current-role guides. The sparkle opens the shared [character-led workspace guide](CHARACTER_ASSISTANT.md), with replaceable person/environment placeholders, paced dialogue and a full reading view.
 
 ## Maintain the articles
 
@@ -14,7 +14,7 @@ Keep candidate records, uploads, private messages, account details, academic cas
 
 Leave `PGSMS_HELP_AI_PROVIDER` empty for documentation-only fallback. After the Department approves the project and its handling of request data, set `PGSMS_HELP_AI_PROVIDER=openai`, `PGSMS_HELP_AI_MODEL` to the approved model with structured output support, and `PGSMS_HELP_AI_API_KEY` to a server-only credential. The existing `PUBLIC_RATE_LIMIT_SECRET` is also required. The adapter uses the fixed OpenAI Chat Completions endpoint with response storage disabled in the request. Review the provider project’s applicable data controls before enabling it. [OpenAI API reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
-The app sends up to 12 terms drawn from the authorized article vocabulary and up to three short article excerpts. The reply consists of selected article IDs and step numbers. PGSMS validates every selection against the excerpts and current role, then builds the answer and citations from the catalog. The app uses an eight-second timeout and fixed UTC hourly quotas of 10 requests per user and 200 per deployment using the existing PostgreSQL rate-limit table. It stores keyed counters and keeps conversation state in the open panel. In the absence of a usable reply, the panel explains the outcome and displays authorized related articles when available.
+The app sends up to 12 terms drawn from the authorized article vocabulary and up to three short article excerpts. The reply consists of selected article IDs and step numbers. PGSMS validates every selection against the excerpts and current role, then builds the answer and citations from the catalog. The app uses an eight-second timeout and fixed UTC hourly quotas of 10 requests per user and 200 per deployment using the existing PostgreSQL rate-limit table. It stores keyed counters and keeps conversation state in page memory, including across ordinary close/reopen. Account changes and page reloads clear that state. The scene can receive validated sections as NDJSON; raw model tokens are never exposed. In the absence of a usable reply, it explains the outcome and displays authorized related articles when available.
 
 ## Reproduce the checks
 

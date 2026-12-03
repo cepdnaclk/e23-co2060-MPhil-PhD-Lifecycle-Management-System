@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { GET as inbox, POST as start } from "@/app/api/messages/route";
 import { GET as search } from "@/app/api/messages/recipients/route";
+import { POST as presence } from "@/app/api/messages/presence/route";
 import { GET as unread } from "@/app/api/messages/unread/route";
 import { GET as history, PATCH as markRead, POST as send } from "@/app/api/messages/[id]/route";
 import { POST as createGroup } from "@/app/api/messages/groups/route";
@@ -451,5 +452,25 @@ describeWithDatabase("direct messaging with PostgreSQL", () => {
     }
     expect((await send(request(`/${id}`, user, "POST", sendBody("Above the limit")), context(id))).status).toBe(429);
     expect(await data<DirectMessage>(await send(request(`/${id}`, user, "POST", original), context(id)))).toEqual(first);
+  });
+
+  it("only shows active messaging presence to an established direct contact", async () => {
+    const user = await fixture("presence sender", "STUDENT");
+    const contact = await fixture("presence contact", "SUPERVISOR");
+    const outsider = await fixture("presence outsider", "HOD");
+    const heartbeat = async (caller: Fixture) => data<{ onlinePeers: string[] }>(
+      await presence(request("/presence", caller, "POST"), rootContext),
+    );
+    expect((await presence(request("/presence", undefined, "POST"), rootContext)).status).toBe(401);
+    expect((await presence(request("/presence", user, "POST", undefined, false), rootContext)).status).toBe(403);
+    const { id } = await open(user, contact);
+    await heartbeat(contact);
+    expect((await heartbeat(user)).onlinePeers).toEqual([]);
+    await data(await send(request(`/${id}`, user, "POST", sendBody("Synthetic presence chat")), context(id)));
+    expect((await heartbeat(user)).onlinePeers).toEqual([contact.id]);
+    expect((await heartbeat(outsider)).onlinePeers).toEqual([]);
+    await prisma.$executeRaw`UPDATE "messaging_presence" SET "expiresAt" = statement_timestamp() WHERE "userId" = ${contact.id}`;
+    expect((await heartbeat(user)).onlinePeers).toEqual([]);
+    expect((await heartbeat(contact)).onlinePeers).toEqual([user.id]);
   });
 });

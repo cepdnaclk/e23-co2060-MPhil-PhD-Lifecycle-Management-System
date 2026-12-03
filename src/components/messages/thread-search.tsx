@@ -43,9 +43,8 @@ export function ThreadSearch({ id, viewerId, participants, handleError, onJump }
     void search(input);
   }
   return (
-    <details className="mx-4 mt-3 rounded-md border p-2">
-      <summary className="cursor-pointer text-sm font-medium">Search and shared files</summary>
-      <form className="mt-2 space-y-2" onSubmit={submit}>
+    <div>
+      <form className="space-y-3" onSubmit={submit}>
         <label htmlFor={searchId} className="text-sm font-medium">Message text</label>
         <Input id={searchId} name="query" type="search" maxLength={150} minLength={2} />
         <div className="grid gap-2 sm:grid-cols-2">
@@ -80,6 +79,6 @@ export function ThreadSearch({ id, viewerId, participants, handleError, onJump }
         </li>)}
       </ul>}
       {results?.older && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void search(filters, results.older!)}>More results</Button>}
-    </details>
+    </div>
   );
 }

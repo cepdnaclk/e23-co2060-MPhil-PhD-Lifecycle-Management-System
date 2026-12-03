@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { Paperclip } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, FileText, Paperclip } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { getCsrfRequestHeaders } from "@/lib/security/client-request";
 import { messageFetch, MessageRequestError } from "@/lib/messages/client";
 import { MESSAGE_ATTACHMENT_COUNT, MESSAGE_ATTACHMENT_FILE_LIMIT, MESSAGE_ATTACHMENT_TOTAL_LIMIT, MESSAGE_FILE_ACCEPT, MESSAGE_VIEWER_HEADER, type MessageAttachment } from "@/lib/messages/contract";
@@ -36,22 +37,46 @@ export function uploadMessageFile(id: string, viewerId: string, file: File, sign
 export const fileUrl = (id: string, fileId: string) => `/api/messages/${id}/attachments/${fileId}`;
 export const fileSize = (bytes: number) => bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 
+function MessageImage({ url, name, onError }: { url: string; name: string; onError: () => void }) {
+  const [previewFailed, setPreviewFailed] = useState(false);
+  return (
+    <Dialog onOpenChange={(open) => { if (open) setPreviewFailed(false); }}>
+      <DialogTrigger asChild>
+        <button type="button" className="block overflow-hidden rounded-lg bg-background/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={`Open ${name}`}>
+          {/* Fetch the session-protected image directly from the application. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} loading="lazy" decoding="async" className="aspect-[4/3] w-80 max-w-full object-contain" alt="" onError={onError} />
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-w-3xl">
+        <DialogHeader><DialogTitle>{name}</DialogTitle><DialogDescription>Image attachment</DialogDescription></DialogHeader>
+        {previewFailed ? <p role="status" className="text-sm text-muted-foreground">Preview unavailable.</p> : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} className="mx-auto max-h-[65dvh] max-w-full rounded-lg object-contain" alt={name} onError={() => setPreviewFailed(true)} />
+        )}
+        <Button asChild variant="outline" className="justify-self-start">
+          <a href={`${url}?download=1`} aria-label={`Download ${name}`}><Download aria-hidden /> Download image</a>
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function MessageFile({ id, file }: { id: string; file: MessageAttachment }) {
   const url = fileUrl(id, file.id);
-  const [preview, setPreview] = useState(false);
   const [failed, setFailed] = useState(false);
+  const image = file.mimeType.startsWith("image/");
+  const audio = file.mimeType.startsWith("audio/");
   return (
-    <div className="my-1 space-y-1 rounded border p-2 text-xs">
-      {file.mimeType.startsWith("image/") && !failed && <>
-        <Button type="button" size="sm" variant="outline" aria-expanded={preview} onClick={() => setPreview(!preview)}>{preview ? "Hide image" : "Preview image"}</Button>
-        {/* The protected URL must be fetched directly with the user's session. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {preview && <img src={url} className="max-h-64 max-w-full rounded object-contain" alt={file.name} onError={() => setFailed(true)} />}
-      </>}
-      {file.mimeType.startsWith("audio/") && !failed && <audio controls preload="none" className="w-full max-w-64" aria-label={file.name} src={url} onError={() => setFailed(true)} />}
+    <div className="my-1 min-w-0 space-y-1.5 text-xs">
+      {image && !failed && <MessageImage url={url} name={file.name} onError={() => setFailed(true)} />}
+      {audio && !failed && <audio controls preload="none" className="w-64 max-w-full" aria-label={file.name} src={url} onError={() => setFailed(true)} />}
       {failed && <p role="status">Preview unavailable.</p>}
-      <a className="block break-words underline" href={`${url}?download=1`}>Download {file.name}</a>
-      <p className="text-muted-foreground">{fileSize(file.sizeBytes)}</p>
+      <a className="flex min-w-0 items-center gap-2 rounded-lg bg-background/20 px-2 py-1.5 hover:underline" href={`${url}?download=1`} aria-label={`Download ${file.name}`}>
+        <FileText size={16} className="shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{file.name}<small className="block opacity-75">{fileSize(file.sizeBytes)}</small></span>
+        <Download size={15} className="shrink-0" aria-hidden />
+      </a>
     </div>
   );
 }
@@ -93,7 +118,6 @@ export function useAttachmentUpload({ id, viewerId, files, disabled, handleError
           return;
         }
       }
-      return true;
     } finally {
       controller.current = null;
       setProgress(null);
@@ -110,19 +134,24 @@ export function useAttachmentUpload({ id, viewerId, files, disabled, handleError
   return { upload, remove, progress, failed, error, cancel: () => controller.current?.abort(), dismiss: () => { setError(""); setFailed([]); } };
 }
 
-export function AttachmentPicker({ files, disabled, upload, onRemove }: {
+export function AttachmentButton({ disabled, upload }: { disabled: boolean; upload: ReturnType<typeof useAttachmentUpload> }) {
+  const input = useRef<HTMLInputElement>(null);
+  return <>
+    <Button type="button" size="icon" variant="ghost" title="Attach files" aria-label="Attach files" className="size-10 shrink-0 rounded-full"
+      disabled={disabled || Boolean(upload.progress)} onClick={() => input.current?.click()}><Paperclip aria-hidden /></Button>
+    <input ref={input} hidden aria-label="Upload files" type="file" accept={MESSAGE_FILE_ACCEPT} multiple disabled={disabled || Boolean(upload.progress)}
+      onChange={(event) => { void upload.upload(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
+  </>;
+}
+
+export function AttachmentQueue({ files, disabled, upload, onRemove }: {
   files: MessageAttachment[]; disabled: boolean; upload: ReturnType<typeof useAttachmentUpload>;
   onRemove: (file: MessageAttachment) => void;
 }) {
-  const field = useId();
+  if (!files.length && !upload.error && !upload.progress) return null;
   return (
-    <div className="mt-2 space-y-2">
-      <label htmlFor={field} className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-        <Paperclip size={16} aria-hidden="true" /> Attach files
-        <input id={field} type="file" className="sr-only" accept={MESSAGE_FILE_ACCEPT} multiple disabled={disabled || Boolean(upload.progress)}
-          onChange={(event) => { void upload.upload(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
-      </label>
-      {files.length > 0 && <ul className="space-y-1" aria-label="Files ready to send">
+    <div className="mb-2 max-h-32 space-y-2 overflow-y-auto">
+      {files.length > 0 && <ul className="flex flex-wrap gap-1" aria-label="Files ready to send">
         {files.map((file) => <li key={file.id} className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
           <span>{file.name} · {fileSize(file.sizeBytes)}</span>
           <Button type="button" size="sm" variant="ghost" disabled={disabled || Boolean(upload.progress)}

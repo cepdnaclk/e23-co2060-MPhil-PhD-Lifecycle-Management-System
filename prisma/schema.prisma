@@ -371,6 +371,7 @@ model User {
   messagingChangeLog              MessagingChange[]
   messagingFeed                   MessagingFeed?
   messagingAttachments            MessagingAttachment[]
+  messagingPresence               MessagingPresence?
   createdAt                       DateTime                       @default(now())
   updatedAt                       DateTime                       @updatedAt
 
@@ -456,6 +457,14 @@ enum MessagingAttachmentState {
   VERIFIED
   LINKED
   RETIRED
+}
+
+model MessagingPresence {
+  userId    String   @id
+  expiresAt DateTime @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("messaging_presence")
 }
 
 model MessagingGroup {

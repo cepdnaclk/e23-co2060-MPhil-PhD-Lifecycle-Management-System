@@ -1,0 +1,133 @@
+.character {
+  --character-paper: #f4edda;
+  --character-skin: #eadab5;
+  --character-ink: #382e29;
+  --character-hair: #504039;
+  --character-maroon: #9d5058;
+  --character-gold: #bda56a;
+  --character-trousers: #d2c29a;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+  pointer-events: none;
+  contain: style;
+}
+
+:global(.dark) .character {
+  --character-paper: #eee5d0;
+  --character-skin: #e6d2a9;
+  --character-maroon: #a6606e;
+  --character-gold: #d2ba80;
+  --character-trousers: #c2b598;
+}
+
+.body {
+  transform-origin: 152px 301px;
+}
+
+.head {
+  transform-origin: 151px 157px;
+  transform: rotate(var(--head-turn));
+}
+
+.arm {
+  transform-origin: 195px 183px;
+  transform: rotate(var(--arm-turn));
+}
+
+.hand {
+  transform-origin: 278px 165px;
+}
+
+.book {
+  transform-origin: 78px 252px;
+  transform: rotate(var(--book-turn));
+}
+
+.eyes {
+  transform-origin: 152px 111px;
+}
+
+.pupils {
+  transform: translate(var(--gaze-x), var(--gaze-y));
+}
+
+.mouth {
+  transform-origin: 152px 137px;
+}
+
+.thoughtMarks,
+.successMarks {
+  opacity: 0;
+}
+
+.character[data-pose="consider"] .thoughtMarks,
+.character[data-character-state="searching"] .thoughtMarks,
+.character[data-character-state="success"] .successMarks {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-motion="on"]) .character[data-active="true"] :is(.head, .arm, .book, .pupils) {
+    transition: transform 320ms cubic-bezier(0.22, 0.7, 0.2, 1);
+  }
+
+  :global(html[data-motion="on"]) .character[data-active="true"] .body {
+    animation: breathe 7s ease-in-out infinite;
+  }
+
+  :global(html[data-motion="on"]) .character[data-active="true"] .eyes {
+    animation: blink 7.7s ease-in-out 1.5s infinite;
+  }
+
+  :global(html[data-motion="on"]) .character[data-active="true"][data-pose="welcome"] .hand {
+    animation: greeting 1.1s ease-in-out 2;
+  }
+
+  :global(html[data-motion="on"]) .character[data-active="true"][data-pose="explain"] .hand {
+    animation: explain 3.8s ease-in-out infinite;
+  }
+
+  :global(html[data-motion="on"]) .character[data-active="true"][data-character-state="talking"] .mouth,
+  :global(html[data-motion="on"]) .character[data-active="true"][data-character-state="explaining"] .mouth {
+    animation: speak 540ms ease-in-out infinite;
+  }
+
+  :global(html[data-motion="on"]) .character[data-active="true"][data-character-state="searching"] .book {
+    animation: reading 3.8s ease-in-out infinite;
+  }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-1.6px) scaleY(1.007); }
+}
+
+@keyframes blink {
+  0%, 42%, 46%, 100% { transform: scaleY(1); }
+  43.5%, 44.5% { transform: scaleY(0.08); }
+}
+
+@keyframes greeting {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(-9deg); }
+  70% { transform: rotate(5deg); }
+}
+
+@keyframes explain {
+  0%, 100% { transform: rotate(0); }
+  42% { transform: rotate(-5deg); }
+  65% { transform: rotate(1deg); }
+}
+
+@keyframes speak {
+  0%, 100% { transform: scaleY(0.65); }
+  45% { transform: scaleY(1); }
+  75% { transform: scaleY(0.8); }
+}
+
+@keyframes reading {
+  0%, 100% { transform: rotate(var(--book-turn)); }
+  50% { transform: rotate(calc(var(--book-turn) - 3deg)) translateY(-2px); }
+}
