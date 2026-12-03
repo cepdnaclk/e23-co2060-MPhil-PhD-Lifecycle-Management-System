@@ -697,9 +697,8 @@ async function buildExaminerSummary(
 }
 
 async function buildAdminSummary(): Promise<DashboardSummary> {
-  // Keep the metrics on one pooled connection. Parallel count queries can
-  // exhaust a small serverless database pool before the dashboard renders.
-  const [
+  // Get one snapshot of the dashboard metrics in a single database round trip.
+  const [{
     activeStaffAccounts,
     pendingApplications,
     archivedTheses,
@@ -707,60 +706,42 @@ async function buildAdminSummary(): Promise<DashboardSummary> {
     ethicsDocumentSubmissions,
     overdueProgressReports,
     studentsUnderReview,
-  ] =
-    await prisma.$transaction([
-      prisma.user.count({
-        where: {
-          role: {
-            in: [
-              UserRole.SUPERVISOR,
-              UserRole.EXAMINER,
-              UserRole.ADMINISTRATOR,
-            ],
-          },
-          isActive: true,
-        },
-      }),
-      prisma.application.count({
-        where: {
-          isArchived: false,
-          status: {
-            in: [ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW],
-          },
-        },
-      }),
-      prisma.thesis.count({
-        where: {
-          OR: [
-            { isArchived: true },
-            { status: ThesisStatus.ARCHIVED },
-            { status: ThesisStatus.CLOSED },
-          ],
-        },
-      }),
-      prisma.notificationLog.count({
-        where: {
-          deliveryStatus: NotificationDeliveryStatus.FAILED,
-        },
-      }),
-      prisma.ethicsApproval.count({
-        where: {
-          isArchived: false,
-        },
-      }),
-      prisma.progressReport.count({
-        where: {
-          isOverdue: true,
-          isArchived: false,
-        },
-      }),
-      prisma.student.count({
-        where: {
-          academicStatus: AcademicStatus.UNDER_REVIEW,
-          isArchived: false,
-        },
-      }),
-    ]);
+  }] = await prisma.$queryRaw<{
+    activeStaffAccounts: number;
+    pendingApplications: number;
+    archivedTheses: number;
+    failedNotifications: number;
+    ethicsDocumentSubmissions: number;
+    overdueProgressReports: number;
+    studentsUnderReview: number;
+  }[]>`
+    SELECT
+      (SELECT COUNT(*)::int FROM "users"
+       WHERE "isActive" AND "role" IN (
+         ${UserRole.SUPERVISOR}::"UserRole",
+         ${UserRole.EXAMINER}::"UserRole",
+         ${UserRole.ADMINISTRATOR}::"UserRole"
+       )) AS "activeStaffAccounts",
+      (SELECT COUNT(*)::int FROM "applications"
+       WHERE NOT "isArchived" AND "status" IN (
+         ${ApplicationStatus.SUBMITTED}::"ApplicationStatus",
+         ${ApplicationStatus.UNDER_REVIEW}::"ApplicationStatus"
+       )) AS "pendingApplications",
+      (SELECT COUNT(*)::int FROM "theses"
+       WHERE "isArchived" OR "status" IN (
+         ${ThesisStatus.ARCHIVED}::"ThesisStatus",
+         ${ThesisStatus.CLOSED}::"ThesisStatus"
+       )) AS "archivedTheses",
+      (SELECT COUNT(*)::int FROM "notification_logs"
+       WHERE "deliveryStatus" = ${NotificationDeliveryStatus.FAILED}::"NotificationDeliveryStatus") AS "failedNotifications",
+      (SELECT COUNT(*)::int FROM "ethics_approvals"
+       WHERE NOT "isArchived") AS "ethicsDocumentSubmissions",
+      (SELECT COUNT(*)::int FROM "progress_reports"
+       WHERE "isOverdue" AND NOT "isArchived") AS "overdueProgressReports",
+      (SELECT COUNT(*)::int FROM "students"
+       WHERE "academicStatus" = ${AcademicStatus.UNDER_REVIEW}::"AcademicStatus"
+         AND NOT "isArchived") AS "studentsUnderReview"
+  `;
 
   return {
     role: "admin",

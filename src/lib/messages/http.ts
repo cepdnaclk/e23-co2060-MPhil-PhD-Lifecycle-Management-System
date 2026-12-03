@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
@@ -73,6 +74,13 @@ export function messageRoute<TParams = Record<string, string>>(action: Authentic
       }
       if (error instanceof z.ZodError) {
         return NextResponse.json({ error: "Check the values and try again." }, { status: 400 });
+      }
+      // Older databases may still serve the dashboard while messaging migrations are pending.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && (
+        error.code === "P2021" || error.code === "P2022" ||
+        (error.code === "P2010" && (error.meta?.code === "42P01" || error.meta?.code === "42703"))
+      )) {
+        return NextResponse.json({ error: "Messaging is temporarily unavailable." }, { status: 503 });
       }
       console.error("[messages] Request failed.", { method: request.method });
       return NextResponse.json({ error: "Messages are temporarily unavailable. Try again." }, { status: 500 });

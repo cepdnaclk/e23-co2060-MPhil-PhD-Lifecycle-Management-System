@@ -15,30 +15,13 @@ vi.mock("@/lib/firebase/auth", () => ({
 
 vi.mock("@/lib/prisma/client", () => ({
   prisma: {
-    $transaction: vi.fn(async (queries: Array<Promise<unknown>>) => Promise.all(queries)),
+    $queryRaw: vi.fn(),
     progressReport: {
       findMany: vi.fn(),
-      count: vi.fn(),
     },
     student: {
       findMany: vi.fn(),
-      count: vi.fn(),
       update: vi.fn(),
-    },
-    user: {
-      count: vi.fn(),
-    },
-    application: {
-      count: vi.fn(),
-    },
-    thesis: {
-      count: vi.fn(),
-    },
-    notificationLog: {
-      count: vi.fn(),
-    },
-    ethicsApproval: {
-      count: vi.fn(),
     },
   },
 }));
@@ -56,13 +39,15 @@ describe("admin progress monitoring routes", () => {
     vi.clearAllMocks();
     studentsUnderReviewCount = 0;
 
-    vi.mocked(prisma.user.count).mockResolvedValue(6 as never);
-    vi.mocked(prisma.application.count).mockResolvedValue(2 as never);
-    vi.mocked(prisma.thesis.count).mockResolvedValue(1 as never);
-    vi.mocked(prisma.notificationLog.count).mockResolvedValue(0 as never);
-    vi.mocked(prisma.ethicsApproval.count).mockResolvedValue(1 as never);
-    vi.mocked(prisma.progressReport.count).mockResolvedValue(3 as never);
-    vi.mocked(prisma.student.count).mockImplementation(async () => studentsUnderReviewCount as never);
+    vi.mocked(prisma.$queryRaw).mockImplementation(() => Promise.resolve([{
+      activeStaffAccounts: 6,
+      pendingApplications: 2,
+      archivedTheses: 1,
+      failedNotifications: 0,
+      ethicsDocumentSubmissions: 1,
+      overdueProgressReports: 3,
+      studentsUnderReview: studentsUnderReviewCount,
+    }]) as never);
     vi.mocked(prisma.student.update).mockImplementation(
       (async () => {
         studentsUnderReviewCount = 1;
@@ -181,6 +166,6 @@ describe("admin progress monitoring routes", () => {
         value: "3",
       }),
     );
-    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 });
