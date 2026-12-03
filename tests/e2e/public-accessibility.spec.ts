@@ -1,6 +1,27 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+test("landing headline and application button load Montserrat", async ({ page }) => {
+  await page.goto("/");
+
+  const headline = page.getByRole("heading", { level: 1 });
+  const applyNow = page.getByRole("main").getByRole("link", { name: "Apply Now", exact: true });
+  for (const locator of [headline, applyNow]) {
+    const families = await locator.evaluate(async (element) => {
+      const { fontFamily, fontSize, fontWeight } = getComputedStyle(element);
+      const [primaryFamily] = fontFamily.split(",");
+      const faces = await document.fonts.load(
+        `${fontWeight} ${fontSize} ${primaryFamily}`,
+        element.textContent ?? "",
+      );
+      return faces.map((face) => face.family);
+    });
+
+    expect(families[0]).toMatch(/montserrat/i);
+    expect(families[0]).not.toMatch(/fallback/i);
+  }
+});
+
 test("landing content and navigation reflow in a 320 by 180 CSS pixel viewport", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 180 });
   await page.goto("/");
