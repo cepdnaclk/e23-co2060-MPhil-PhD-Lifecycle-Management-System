@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { helpCitation, searchHelp, type HelpViewer } from "./search";
 import { type HelpReply } from "./contract";
+import { isReferentialFollowUp } from "./follow-up";
 
 type Role = NonNullable<HelpViewer>;
 type FallbackReason = Extract<HelpReply, { kind: "related" }>["reason"];
@@ -45,19 +46,23 @@ function unsupportedQuestion(question: string) {
 export async function answerHelpQuestion(
   role: Role,
   question: string,
-  { provider, reserve, signal }: {
+  { provider, reserve, signal, previousQuestion }: {
     provider?: HelpProvider;
     reserve: () => Promise<boolean>;
     signal?: AbortSignal;
+    previousQuestion?: string;
   },
 ): Promise<HelpReply> {
-  const matches = searchHelp(role, question);
+  const inherit = Boolean(previousQuestion && isReferentialFollowUp(question));
+  const unsafe = unsupportedQuestion(question) || Boolean(inherit && previousQuestion && unsupportedQuestion(previousQuestion));
+  const lookup = !unsafe && inherit && previousQuestion ? previousQuestion : question;
+  const matches = searchHelp(role, lookup);
   const cutoff = Math.max(8, Math.ceil((matches[0]?.score ?? 0) * 0.55));
   const ranked = matches.filter(({ score, matchedTerms }) => score >= cutoff && matchedTerms.length).slice(0, 3);
   const articles = ranked.flatMap(({ article }) => helpCitation(role, article.id) ?? []);
   const related = (reason: FallbackReason): HelpReply => ({ kind: "related", reason, articles });
 
-  if (unsupportedQuestion(question) || !ranked.length) return related("unsupported");
+  if (unsafe || !ranked.length) return related("unsupported");
   if (!provider) return related("unavailable");
 
   try {

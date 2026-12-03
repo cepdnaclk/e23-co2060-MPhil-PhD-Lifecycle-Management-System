@@ -49,6 +49,13 @@ const nextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      ...(process.env.NEXT_PUBLIC_PGSMS_HELP_VOICE_ENABLED === "true" ? [{
+        source: "/dashboard/:path*",
+        headers: [{
+          key: "Permissions-Policy",
+          value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()",
+        }],
+      }] : []),
       ...(process.env.MESSAGING_VOICE_ENABLED === "true" ? [{
         source: "/dashboard/messages",
         headers: [

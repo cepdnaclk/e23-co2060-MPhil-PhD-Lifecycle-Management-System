@@ -168,14 +168,14 @@ test.describe("signed-in Help Center and AI Assistant", { tag: "@external" }, ()
     await expectLauncherPosition(page);
     const trigger = row.getByRole("button", { name: "AI Assistant", exact: true });
     await trigger.press("Enter");
-    const dialog = page.getByRole("dialog", { name: "PGSMS AI Assistant" });
+    const dialog = page.getByRole("dialog", { name: "Workspace guide" });
     await expect(dialog).toBeVisible();
     const question = dialog.getByRole("textbox", { name: "Your question" });
     await expect(question).toBeFocused();
     await expect(question).toBeInViewport({ ratio: 1 });
     await question.fill("How do I submit a progress milestone report?");
-    await dialog.getByRole("button", { name: "Ask assistant" }).click();
-    await expect(dialog.getByRole("status")).toContainText(/Related articles|Read guide/);
+    await dialog.getByRole("button", { name: "Send question" }).click();
+    await expect(dialog.getByRole("button", { name: "Read complete response" })).toBeVisible();
     const axe = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(axe.violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
     await page.keyboard.press("Escape");

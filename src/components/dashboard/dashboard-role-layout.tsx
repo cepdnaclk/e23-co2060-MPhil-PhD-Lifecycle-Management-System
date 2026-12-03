@@ -260,7 +260,7 @@ export function DashboardRoleLayout({
         />
       </Sidebar>
       <DashboardSidebarScrim pinned={sidebarPinned} />
-      <DashboardHelpControls key={role} />
+      <DashboardHelpControls key={role} role={role} />
       {!isActive(MESSAGE_PAGE_PATH) && <a
         href={MESSAGE_PAGE_PATH}
         title="Messages"

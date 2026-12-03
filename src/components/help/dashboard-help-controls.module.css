@@ -51,10 +51,6 @@
   outline-offset: 2px;
 }
 
-.dialog {
-  max-block-size: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem);
-}
-
 @media (min-width: 48rem) {
   .controls {
     --help-start: calc(var(--sidebar-width-icon) + 1.25rem);
@@ -62,11 +58,5 @@
 
   .controls[data-sidebar-expanded] {
     --help-start: calc(var(--sidebar-width) + 1.25rem);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dialog {
-    animation: none;
   }
 }
