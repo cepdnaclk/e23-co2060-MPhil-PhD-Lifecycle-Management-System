@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, ExternalLink, FileText, Loader2 } from "lucide-react";
+import { CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
+
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,10 +111,11 @@ export function ProposalApprovalPanel({ proposals }: { proposals: ProposalItem[]
 
   if (proposals.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed p-8 text-center">
-        <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-        <p className="text-muted-foreground">No proposals are awaiting review.</p>
-      </div>
+      <DashboardEmptyState
+        artwork="proposalApproval"
+        title="No proposals are awaiting review."
+        className="rounded-xl border bg-card"
+      />
     );
   }
 
@@ -168,7 +171,7 @@ export function ProposalApprovalPanel({ proposals }: { proposals: ProposalItem[]
             </div>
 
             {errors[proposal.id] && (
-              <p role="alert" className="text-sm text-destructive dark:text-destructive-foreground">
+              <p role="alert" className="text-sm text-destructive-foreground">
                 {errors[proposal.id]}
               </p>
             )}

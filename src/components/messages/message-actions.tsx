@@ -138,7 +138,7 @@ export function MessageActions({ id, message, viewerId, direct, handleError, onR
           <Button type="button" disabled={busy || !destination} onClick={() => void forward()}>Send forward</Button>
         </div>}
         {mode && <Button type="button" variant="ghost" disabled={busy} onClick={reset}>Back to actions</Button>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive-foreground">{error}</p>}
         {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
       </DialogContent>
     </Dialog>

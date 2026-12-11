@@ -63,10 +63,10 @@ export default async function SupervisorApplicationsPage() {
   ]);
 
   return (
-    <div className="space-y-8 p-4 pt-6 md:p-8">
+    <div className="space-y-8">
       <section className="space-y-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Application work</h2>
+          <h1 className="dashboard-page-title">Application work</h1>
           <p className="mt-2 text-muted-foreground">Record consent for applicants who named you as their proposed supervisor.</p>
         </div>
         <h3 className="text-xl font-semibold">Consent requests</h3>

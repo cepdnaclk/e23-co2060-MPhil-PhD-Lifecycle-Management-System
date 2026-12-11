@@ -32,7 +32,7 @@ export function PublicPageNavigation({
     <ScrollAwareHeader className={styles.siteHeader}>
       <nav className={styles.navbar} aria-label={ariaLabel}>
         <Link className={styles.brand} href="/" aria-label="PGSMS home">
-          <Image src={logoImage} alt="" width={42} height={42} sizes="(max-width: 40rem) 2.25rem, 2.6rem" />
+          <Image src={logoImage} alt="" width={42} height={42} sizes="(max-width: 40rem) 2.25rem, 2.6rem" loading="eager" />
           <span>
             <strong>PGSMS</strong>
             <small>Computer Engineering</small>

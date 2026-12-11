@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,7 +97,13 @@ export function HodApplicationDecisionPanel({
           if (pendingDecision) void decide(pendingDecision.id, pendingDecision.decision);
         }}
       />
-      {applications.length === 0 ? <p className="text-muted-foreground">No applications await a decision.</p> : applications.map((application) => {
+      {applications.length === 0 ? (
+        <DashboardEmptyState
+          artwork="admissionDecisions"
+          title="No applications await a decision."
+          className="rounded-xl border bg-card"
+        />
+      ) : applications.map((application) => {
         const reviewsReady =
           application.completedReviews === application.totalReviews;
         const ready =
@@ -281,7 +288,14 @@ export function HodExaminationDecisionPanel({
       />
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Examiner confirmations</h2>
-        {assignments.length === 0 ? <p className="text-muted-foreground">No assignments await confirmation.</p> : assignments.map((assignment) => (
+        {assignments.length === 0 ? (
+          <DashboardEmptyState
+            artwork="examinerConfirmations"
+            title="No assignments await confirmation."
+            compact
+            className="rounded-xl border bg-card"
+          />
+        ) : assignments.map((assignment) => (
           <Card key={assignment.id}><CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
             <div><p className="font-medium">{assignment.thesisTitle}</p><p className="text-sm text-muted-foreground">{assignment.examinerName}</p></div>
             <div className="flex gap-2">
@@ -293,7 +307,14 @@ export function HodExaminationDecisionPanel({
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Viva outcomes</h2>
-        {vivas.length === 0 ? <p className="text-muted-foreground">No vivas are ready for an outcome.</p> : vivas.map((viva) => {
+        {vivas.length === 0 ? (
+          <DashboardEmptyState
+            artwork="vivaOutcomes"
+            title="No vivas are ready for an outcome."
+            compact
+            className="rounded-xl border bg-card"
+          />
+        ) : vivas.map((viva) => {
           const completeEvidenceCount = viva.examinerEvidence.filter(
             (evidence) =>
               Boolean(evidence.report?.document) &&
@@ -412,9 +433,12 @@ export function HodExaminationDecisionPanel({
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Order corrections</h2>
         {correctionVivas.length === 0 ? (
-          <p className="text-muted-foreground">
-            No recorded correction outcomes await an order.
-          </p>
+          <DashboardEmptyState
+            artwork="orderCorrections"
+            title="No recorded correction outcomes await an order."
+            compact
+            className="rounded-xl border bg-card"
+          />
         ) : (
           correctionVivas.map((viva) => {
             const isMajor = viva.outcome === "MAJOR_CORRECTIONS";
@@ -639,7 +663,14 @@ export function HodCompletionDecisionPanel({
             </CardContent>
           </Card>
         ))}
-        {corrections.length === 0 && <p className="text-muted-foreground">No correction orders await closure.</p>}
+        {corrections.length === 0 && (
+          <DashboardEmptyState
+            artwork="correctionCompletion"
+            title="No correction orders await closure."
+            compact
+            className="rounded-xl border bg-card"
+          />
+        )}
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Academic completion</h2>
@@ -700,7 +731,14 @@ export function HodCompletionDecisionPanel({
             </CardContent>
           </Card>
         ))}
-        {students.length === 0 && <p className="text-muted-foreground">No students await academic completion.</p>}
+        {students.length === 0 && (
+          <DashboardEmptyState
+            artwork="academicCompletion"
+            title="No students await academic completion."
+            compact
+            className="rounded-xl border bg-card"
+          />
+        )}
       </section>
     </div>
   );

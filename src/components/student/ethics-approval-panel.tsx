@@ -9,6 +9,7 @@ import {
   ethicsApprovalSubmissionSchema,
   ethicsApprovalUploadRequestSchema,
 } from "@/lib/ethics/schemas";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -304,7 +305,7 @@ export function EthicsApprovalPanel() {
     <div className="space-y-4">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Ethics Approval</h2>
+          <h1 className="dashboard-page-title">Ethics Approval</h1>
           <p className="text-muted-foreground mt-2">
             Declare applicability and submit evidence when formal ethics
             approval is required.
@@ -344,7 +345,7 @@ export function EthicsApprovalPanel() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               {!overview?.canSubmit && overview?.submissionBlockedReason ? (
-                <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm font-medium text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
+                <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
                   {overview.submissionBlockedReason}
                 </div>
               ) : (
@@ -465,12 +466,12 @@ export function EthicsApprovalPanel() {
           </CardHeader>
           <CardContent>
             {!overview || overview.approvals.length === 0 ? (
-              <div className="rounded-md border border-dashed p-6 text-center">
-                <p className="text-lg font-semibold">No ethics submissions</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Your ethics approval history will appear here.
-                </p>
-              </div>
+              <DashboardEmptyState
+                artwork="ethicsApproval"
+                title="No ethics submissions"
+                description="Your ethics approval history will appear here."
+                className="rounded-md border border-dashed"
+              />
             ) : (
               <div className="space-y-4">
                 {overview.approvals.map((approval) => (

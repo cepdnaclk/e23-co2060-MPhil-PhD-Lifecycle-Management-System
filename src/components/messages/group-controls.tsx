@@ -108,7 +108,7 @@ export function CreateGroupForm({ viewerRole, viewerId, handleError, onCreate, o
     <form className="space-y-4" onSubmit={(event) => void create(event)}>
       <p className="text-sm text-muted-foreground">{groupLabels[scope]} · {members.length} {members.length === 1 ? "member selected" : "members selected"}</p>
       <fieldset disabled={busy}><Fields value={fields} onChange={setFields} /></fieldset>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive-foreground">{error}</p>}
       <div className="flex flex-wrap justify-between gap-2 border-t pt-3">
         <Button type="button" variant="ghost" disabled={busy} onClick={() => setDetails(false)}>Back</Button>
         <Button type="submit" disabled={busy || !fields.name.trim()}>{busy ? "Creating…" : "Create group"}</Button>
@@ -219,7 +219,7 @@ export function GroupSettings({ group, id, viewerId, handleError, onLeave, files
             <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setConfirmation(null)}>Cancel</Button>
           </div>}
         </div>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive-foreground">{error}</p>}
       </DialogContent>
     </Dialog>
   );

@@ -3,6 +3,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import useSWR from "swr";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { SubmissionDocumentDownloadButton } from "@/components/student/submission-document-download-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -221,6 +222,16 @@ export function ProgressReportList() {
     );
   }
 
+  if (data.milestones.length === 0) {
+    return (
+      <DashboardEmptyState
+        artwork="progressReports"
+        title="No progress report milestones are available."
+        className="rounded-xl border bg-card"
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {message && (
@@ -293,9 +304,11 @@ export function ProgressReportList() {
                 </div>
               ))}
               {!milestone.progressReport && (
-                <p className="text-sm text-muted-foreground">
-                  No version submitted.
-                </p>
+                <DashboardEmptyState
+                  artwork="progressReports"
+                  title="No version submitted."
+                  compact
+                />
               )}
             </CardContent>
           </Card>

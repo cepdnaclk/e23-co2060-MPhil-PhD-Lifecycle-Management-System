@@ -7,6 +7,7 @@ import {
   Card,
   CardContent,
 } from "@/components/ui/card";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -158,7 +159,7 @@ export function SupervisorStudentsPanel({
     <div className="space-y-4">
       <div className="flex items-center justify-between space-y-2 mb-8">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Student Roster</h2>
+          <h1 className="dashboard-page-title">Student Roster</h1>
           <p className="text-muted-foreground mt-2">
             Review assigned students, registrations, and latest proposals.
           </p>
@@ -238,12 +239,6 @@ export function SupervisorStudentsPanel({
                     Loading assigned students...
                   </TableCell>
                 </TableRow>
-              ) : filteredStudents.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
-                    No matches found. Adjust your filters and try again.
-                  </TableCell>
-                </TableRow>
               ) : (
                 filteredStudents.map((entry) => {
                   const registrationLabel = getRegistrationLabel(entry.currentRegistration);
@@ -301,6 +296,12 @@ export function SupervisorStudentsPanel({
               )}
             </TableBody>
           </Table>
+          {!isLoading && !errorMessage && filteredStudents.length === 0 && (
+            <DashboardEmptyState
+              artwork="studentRoster"
+              title="No matches found. Adjust your filters and try again."
+            />
+          )}
         </CardContent>
       </Card>
     </div>

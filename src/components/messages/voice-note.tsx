@@ -152,7 +152,7 @@ function VoiceRecorder({ disabled, attach }: VoiceNoteProps) {
           <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => setPreview(null)}>Discard recording</Button>
         </div>
       </div>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive-foreground">{error}</p>}
     </div>
   );
 }

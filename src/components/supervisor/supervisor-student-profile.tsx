@@ -125,7 +125,7 @@ export function SupervisorStudentProfile({
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Roster
           </Link>
-          <h2 className="text-3xl font-bold tracking-tight">{student.user.displayName}</h2>
+          <h1 className="dashboard-page-title">{student.user.displayName}</h1>
           <p className="text-muted-foreground">
             {student.user.email} · {student.programType} Researcher
             {student.academicStatus === "GRADUATED" ? " · Graduated" : ""}

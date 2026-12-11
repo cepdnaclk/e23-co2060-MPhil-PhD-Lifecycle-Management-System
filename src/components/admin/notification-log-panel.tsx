@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/loader";
 import {
@@ -217,7 +218,7 @@ export function NotificationLogPanel() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Notification Log</h2>
+          <h1 className="dashboard-page-title">Notification Log</h1>
           <p className="text-muted-foreground">
             Review immutable email and in-app notification delivery attempts.
           </p>
@@ -229,7 +230,7 @@ export function NotificationLogPanel() {
       </div>
 
       {errorMessage && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {errorMessage}
         </div>
       )}
@@ -250,7 +251,7 @@ export function NotificationLogPanel() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Failed on this page</CardDescription>
-            <CardTitle className="text-3xl text-destructive dark:text-destructive-foreground">
+            <CardTitle className="text-3xl text-destructive-foreground">
               {currentPageStats.failed}
             </CardTitle>
           </CardHeader>
@@ -265,8 +266,8 @@ export function NotificationLogPanel() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={applyFilters} className="grid gap-4 lg:grid-cols-6">
-            <div className="space-y-2 lg:col-span-2">
+          <form onSubmit={applyFilters} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-2 sm:col-span-2 lg:col-span-1">
               <Label htmlFor="recipientId">Recipient ID</Label>
               <Input
                 id="recipientId"
@@ -358,7 +359,7 @@ export function NotificationLogPanel() {
               />
             </div>
 
-            <div className="flex gap-2 lg:col-span-6">
+            <div className="col-span-full flex flex-wrap gap-2">
               <Button type="submit">
                 <Search className="mr-2 h-4 w-4" />
                 Apply Filters
@@ -428,12 +429,6 @@ export function NotificationLogPanel() {
                     </div>
                   </TableCell>
                 </TableRow>
-              ) : logs.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                    No notification log entries match the current filters.
-                  </TableCell>
-                </TableRow>
               ) : (
                 logs.map((log) => (
                   <TableRow key={log.id}>
@@ -461,6 +456,12 @@ export function NotificationLogPanel() {
               )}
             </TableBody>
           </Table>
+          {!isLoading && !errorMessage && logs.length === 0 && (
+            <DashboardEmptyState
+              artwork="notificationLog"
+              title="No notification log entries match the current filters."
+            />
+          )}
         </CardContent>
       </Card>
     </div>

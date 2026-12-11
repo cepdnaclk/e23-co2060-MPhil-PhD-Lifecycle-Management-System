@@ -41,6 +41,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -154,9 +155,9 @@ export function ExaminerAssignmentPanel({
   );
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-4">
       <div className="flex items-center justify-between space-y-2 mb-8">
-        <h2 className="text-3xl font-bold tracking-tight">Examiner Assignments</h2>
+        <h1 className="dashboard-page-title">Examiner Assignments</h1>
       </div>
 
       {error && (
@@ -171,7 +172,7 @@ export function ExaminerAssignmentPanel({
         </div>
       )}
 
-      <div className="grid gap-10 xl:grid-cols-[1fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:gap-8">
         <div className="space-y-6">
           <div className="flex items-center gap-4">
             <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
@@ -250,9 +251,10 @@ export function ExaminerAssignmentPanel({
           <div className="space-y-4">
             {theses.length === 0 ? (
               <Card>
-                <CardContent className="pt-6 text-center text-muted-foreground">
-                  No submitted or examination-stage theses available.
-                </CardContent>
+                <DashboardEmptyState
+                  artwork="examinerAssignments"
+                  title="No submitted or examination-stage theses available."
+                />
               </Card>
             ) : (
               theses.map((thesis) => (

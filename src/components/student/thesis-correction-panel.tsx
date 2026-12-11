@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { SubmissionDocumentDownloadButton } from "@/components/student/submission-document-download-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -206,11 +207,11 @@ export function ThesisCorrectionPanel({
     order?.status === "ORDERED" || order?.status === "RETURNED";
 
   return (
-    <div className="flex-1 space-y-5 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-5">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">
+        <h1 className="dashboard-page-title">
           Ordered Thesis Corrections
-        </h2>
+        </h1>
         <p className="mt-2 text-muted-foreground">
           Submit evidence against the correction requirement recorded by the
           HOD.
@@ -218,7 +219,7 @@ export function ThesisCorrectionPanel({
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {error}
         </div>
       )}
@@ -230,9 +231,10 @@ export function ThesisCorrectionPanel({
 
       {!order ? (
         <Card>
-          <CardContent className="p-10 text-center text-muted-foreground">
-            No HOD correction order is recorded for your current thesis.
-          </CardContent>
+          <DashboardEmptyState
+            artwork="correctionOrder"
+            title="No HOD correction order is recorded for your current thesis."
+          />
         </Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
@@ -323,9 +325,11 @@ export function ThesisCorrectionPanel({
             </CardHeader>
             <CardContent>
               {order.submissions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No correction package submitted yet.
-                </p>
+                <DashboardEmptyState
+                  artwork="correctionPackage"
+                  title="No correction package submitted yet."
+                  compact
+                />
               ) : (
                 <div className="space-y-4">
                   {order.submissions.map((submission) => (
@@ -342,7 +346,7 @@ export function ThesisCorrectionPanel({
                         {submission.responseSummary}
                       </p>
                       {submission.returnReason && (
-                        <p className="mt-3 rounded bg-destructive/10 p-2 text-sm text-destructive dark:bg-destructive dark:text-destructive-foreground">
+                        <p className="mt-3 rounded bg-destructive/10 p-2 text-sm text-destructive-foreground dark:bg-destructive">
                           Returned: {submission.returnReason}
                         </p>
                       )}

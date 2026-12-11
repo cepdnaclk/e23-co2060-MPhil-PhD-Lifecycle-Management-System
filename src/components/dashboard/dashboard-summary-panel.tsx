@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Circle,
   CircleDot,
-  Inbox,
   Info,
 } from "lucide-react";
 
@@ -21,6 +20,7 @@ import type {
   DashboardStatusTone,
   DashboardSummary,
 } from "@/types/dashboard";
+import { DashboardEmptyState } from "./dashboard-empty-state";
 import styles from "./dashboard-summary-panel.module.css";
 
 const toneClasses: Record<
@@ -111,7 +111,16 @@ function AttentionItemLink({ item }: { item: DashboardAttentionItem }) {
   );
 }
 
-function AttentionPanel({ items }: { items: DashboardAttentionItem[] }) {
+function AttentionPanel({
+  items,
+  isAdmin = false,
+}: {
+  items: DashboardAttentionItem[];
+  isAdmin?: boolean;
+}) {
+  const emptyTitle = "No urgent work recorded";
+  const emptyDescription = "Your overview will highlight new work here when it needs attention.";
+
   return (
     <section
       aria-labelledby="dashboard-attention"
@@ -140,18 +149,25 @@ function AttentionPanel({ items }: { items: DashboardAttentionItem[] }) {
             <AttentionItemLink key={item.id} item={item} />
           ))}
         </div>
-      ) : (
+      ) : isAdmin ? (
         <div className="flex items-center gap-4 border-t bg-emerald-50/70 px-5 py-6 sm:px-6 dark:bg-success-surface">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-success-highlight dark:text-success">
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="font-semibold text-emerald-950 dark:text-success">No urgent work recorded</p>
+            <p className="font-semibold text-emerald-950 dark:text-success">{emptyTitle}</p>
             <p className="mt-1 text-sm text-emerald-900/75 dark:text-success">
-              Your overview will highlight new work here when it needs attention.
+              {emptyDescription}
             </p>
           </div>
         </div>
+      ) : (
+        <DashboardEmptyState
+          artwork="overview"
+          title={emptyTitle}
+          description={emptyDescription}
+          className="border-t"
+        />
       )}
     </section>
   );
@@ -305,21 +321,18 @@ function ContinueWorkPanel({ actions }: { actions: DashboardQuickAction[] }) {
   );
 }
 
-export function DashboardEmptyState({ roleLabel }: { roleLabel: string }) {
+function EmptyOverview({ roleLabel }: { roleLabel: string }) {
   return (
     <div
       data-testid="dashboard-empty-state"
-      className="flex min-h-80 items-center justify-center rounded-2xl border border-dashed bg-card px-6"
+      className="grid min-h-80 place-items-center rounded-2xl border border-dashed bg-card"
     >
-      <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-          <Inbox className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <h2 className="mt-5 text-lg font-semibold">Nothing to show yet</h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          This {roleLabel} dashboard will populate when workflow data is available.
-        </p>
-      </div>
+      <DashboardEmptyState
+        artwork="overview"
+        title="Nothing to show yet"
+        titleAs="h2"
+        description={`This ${roleLabel} dashboard will populate when workflow data is available.`}
+      />
     </div>
   );
 }
@@ -437,7 +450,7 @@ export function DashboardSummaryPanel({
       </section>
 
       {summary.cards.length === 0 ? (
-        <DashboardEmptyState roleLabel={summary.roleLabel} />
+        <EmptyOverview roleLabel={summary.roleLabel} />
       ) : (
         <>
           <div
@@ -450,7 +463,7 @@ export function DashboardSummaryPanel({
           >
             {isAdmin ? (
               <div className="flex min-w-0 flex-col self-stretch">
-                <AttentionPanel items={summary.attentionItems} />
+                <AttentionPanel items={summary.attentionItems} isAdmin />
                 <AdminOverviewArtwork scene="report" />
               </div>
             ) : (

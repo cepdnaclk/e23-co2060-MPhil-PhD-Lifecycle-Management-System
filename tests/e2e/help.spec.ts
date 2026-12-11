@@ -47,6 +47,18 @@ async function expectLauncherPosition(page: Page) {
   return first;
 }
 
+async function expectCompactWorkspaceTools(page: Page) {
+  const header = page.getByRole("navigation", { name: "Dashboard header" });
+  const tools = header.locator(controls);
+  await expect(tools).toHaveCSS("position", "static");
+  await expect(tools.getByRole("link", { name: "Help", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(tools.getByRole("button", { name: "AI Assistant", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(header.getByRole("link", { name: /^Messages/ })).toBeInViewport({ ratio: 1 });
+  const dock = (await tools.boundingBox())!;
+  const content = (await page.locator("#dashboard-content").boundingBox())!;
+  expect(dock.y + dock.height).toBeLessThanOrEqual(content.y);
+}
+
 test.describe("public Help Center", () => {
   test("opens from application and login and finds both public workflows", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
@@ -154,18 +166,17 @@ test.describe("signed-in Help Center and AI Assistant", { tag: "@external" }, ()
     await expect.poll(() => button.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(light);
 
     await page.setViewportSize({ width: 320, height: 200 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expectCompactWorkspaceTools(page);
     await page.evaluate(() => window.scrollTo({ top: 150, behavior: "instant" }));
-    const dock = (await row.boundingBox())!;
-    const scrollLink = page.getByRole("link", { name: "Back to top" });
-    await expect(scrollLink).toBeInViewport();
-    const scrollBox = (await scrollLink.boundingBox())!;
-    expect(dock.y + dock.height).toBeLessThan(scrollBox.y);
+    await expect(page.getByRole("link", { name: "Back to top" })).toBeInViewport();
 
     await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.getByRole("button", { name: "Open dashboard navigation" }).click();
     await expect(row).toBeHidden();
     await page.getByRole("button", { name: "Close dashboard navigation" }).click();
-    await expectLauncherPosition(page);
+    await expectCompactWorkspaceTools(page);
     const trigger = row.getByRole("button", { name: "AI Assistant", exact: true });
     await trigger.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Workspace guide" });

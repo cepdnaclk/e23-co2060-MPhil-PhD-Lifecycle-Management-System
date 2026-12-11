@@ -26,8 +26,8 @@ export default async function HodApplicationsPage() {
   });
 
   return (
-    <div className="space-y-6 p-4 pt-6 md:p-8">
-      <div><h2 className="text-3xl font-bold tracking-tight">Admission decisions</h2><p className="mt-2 text-muted-foreground">Decide after supervisor consent and, when reviews are assigned, after all of them are complete.</p></div>
+    <div className="space-y-6">
+      <div><h1 className="dashboard-page-title">Admission decisions</h1><p className="mt-2 text-muted-foreground">Decide after supervisor consent and, when reviews are assigned, after all of them are complete.</p></div>
       <HodApplicationDecisionPanel applications={applications.map((application) => ({
         ...application,
         programType: application.programType,

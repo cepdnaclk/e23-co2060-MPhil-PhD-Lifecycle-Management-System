@@ -4,6 +4,7 @@ import { secureFetch } from "@/lib/security/client-request";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bell } from "lucide-react";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -198,13 +199,12 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
             ))}
           </div>
         ) : notifications.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
-            <Bell className="h-10 w-10 text-muted-foreground opacity-20" />
-            <p className="mt-4 text-sm font-medium">No notifications yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Workflow alerts will appear here.
-            </p>
-          </div>
+          <DashboardEmptyState
+            artwork="notifications"
+            title="No notifications yet"
+            description="Workflow alerts will appear here."
+            className="flex-1"
+          />
         ) : (
           <div className="mt-2">
             <div className="flex flex-col gap-3">

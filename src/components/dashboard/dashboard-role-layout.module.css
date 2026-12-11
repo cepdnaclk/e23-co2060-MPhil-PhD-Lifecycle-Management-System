@@ -5,20 +5,24 @@
   --scroll-control-bottom: max(clamp(1rem, 10dvh, 6rem), calc(env(safe-area-inset-bottom) + 0.75rem));
 }
 
+.workspaceTools {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
 .messagesControl {
-  position: fixed;
-  z-index: 40;
-  right: var(--scroll-control-inset);
-  bottom: calc(var(--scroll-control-bottom) + 3.625rem);
+  position: relative;
+  flex: none;
   display: grid;
   inline-size: 2.75rem;
   block-size: 2.75rem;
   place-items: center;
-  border: 2px solid color-mix(in srgb, var(--primary) 25%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
   border-radius: 50%;
   background: var(--primary);
   color: var(--primary-foreground);
-  box-shadow: 0 5px 16px rgb(42 16 16 / 32%), 0 2px 4px rgb(42 16 16 / 25%);
 }
 
 .messagesControl:hover {
@@ -44,10 +48,6 @@
   .shell {
     --scroll-control-bottom: max(0.5rem, calc(env(safe-area-inset-bottom) + 0.5rem));
   }
-
-  .messagesControl {
-    bottom: var(--scroll-control-bottom);
-  }
 }
 
 body:has(.shell) {
@@ -57,25 +57,8 @@ body:has(.shell) {
 
 html:has(.shell) {
   --dashboard-header-height: 5rem;
-  --dashboard-help-clearance: calc(8.5rem + env(safe-area-inset-bottom));
   scroll-padding-top: var(--dashboard-header-height);
-  scroll-padding-bottom: var(--dashboard-help-clearance);
-}
-
-html:has(.shell [data-help-controls][data-development]) {
-  --dashboard-help-clearance: calc(11.5rem + env(safe-area-inset-bottom));
-}
-
-@media (max-height: 15rem) and (max-width: 27rem) {
-  html:has(.shell) {
-    --dashboard-help-clearance: calc(11.5rem + env(safe-area-inset-bottom));
-  }
-}
-
-@media (max-width: 55rem) {
-  .shell :global([data-simple-site-footer]) {
-    padding-block-end: var(--dashboard-help-clearance);
-  }
+  scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
 }
 
 .header {
@@ -99,6 +82,12 @@ html:has(.shell [data-help-controls][data-development]) {
   align-items: center;
   gap: 0.25rem 0.75rem;
   padding-block: 0.5rem;
+}
+
+@media (max-width: 34rem) {
+  .brandLink {
+    flex: 1 1 8rem;
+  }
 }
 
 .iconControl {
@@ -127,6 +116,30 @@ html:has(.shell [data-help-controls][data-development]) {
     top: max(calc(var(--dashboard-header-height) + 0.5rem), calc((100dvh - var(--dashboard-rail-height)) / 2));
     bottom: auto;
     height: var(--dashboard-rail-height);
+  }
+}
+
+@media (min-width: 64rem) and (min-height: 29rem) {
+  .workspaceTools {
+    display: contents;
+  }
+
+  .messagesControl {
+    position: fixed;
+    z-index: 40;
+    inset-inline-end: var(--scroll-control-inset);
+    inset-block-end: calc(var(--scroll-control-bottom) + 3.625rem);
+    border-width: 2px;
+    box-shadow: 0 5px 16px rgb(42 16 16 / 32%), 0 2px 4px rgb(42 16 16 / 25%);
+  }
+
+  .content {
+    padding-inline-start: max(calc(var(--dashboard-gutter) + var(--dashboard-rail-width)), calc(var(--sidebar-width-icon) + 4.5rem));
+    padding-inline-end: max(var(--dashboard-gutter), calc(var(--scroll-control-inset) + 3.25rem));
+  }
+
+  .shell[data-sidebar-pinned] .content {
+    padding-inline-start: calc(var(--dashboard-gutter) + var(--sidebar-width) + 3.25rem);
   }
 }
 

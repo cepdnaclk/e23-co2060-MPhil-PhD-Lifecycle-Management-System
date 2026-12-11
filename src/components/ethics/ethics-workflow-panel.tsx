@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -215,10 +216,10 @@ export function EthicsWorkflowPanel({ role }: { role: StaffRole }) {
   }
 
   return (
-    <div className="flex-1 space-y-5 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">{config.title}</h2>
+          <h1 className="dashboard-page-title">{config.title}</h1>
           <p className="mt-2 text-muted-foreground">{config.description}</p>
         </div>
         <Button
@@ -234,7 +235,7 @@ export function EthicsWorkflowPanel({ role }: { role: StaffRole }) {
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {error}
         </div>
       )}
@@ -253,9 +254,10 @@ export function EthicsWorkflowPanel({ role }: { role: StaffRole }) {
         </Card>
       ) : records.length === 0 ? (
         <Card>
-          <CardContent className="p-12 text-center text-muted-foreground">
-            No ethics records are available.
-          </CardContent>
+          <DashboardEmptyState
+            artwork={role === "admin" ? "ethicsDocuments" : "ethicsRecords"}
+            title="No ethics records are available."
+          />
         </Card>
       ) : (
         records.map((record) => {

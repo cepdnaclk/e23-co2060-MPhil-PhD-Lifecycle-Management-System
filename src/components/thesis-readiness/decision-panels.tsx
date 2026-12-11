@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -80,12 +81,14 @@ export function SupervisorReadinessPanel({
           Select a student request, verify every prerequisite, and record your decision.
         </p>
       </div>
-      {error && <p className="text-sm text-destructive dark:text-destructive-foreground">{error}</p>}
+      {error && <p className="text-sm text-destructive-foreground">{error}</p>}
       {requests.length === 0 ? (
-        <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-          No readiness requests await you. The student must open Thesis Submission
-          and click Request readiness before certification can begin.
-        </div>
+        <DashboardEmptyState
+          artwork="thesisReadiness"
+          title="No readiness requests await you."
+          description="The student must open Thesis Submission and click Request readiness before certification can begin."
+          className="rounded-xl border bg-card"
+        />
       ) : (
         requests.map((request) => {
           const allChecked = CHECKLIST_ITEMS.every(
@@ -215,11 +218,14 @@ export function HodReadinessPanel({
           Confirm the primary Supervisor certification before thesis submission.
         </p>
       </div>
-      {error && <p className="text-sm text-destructive dark:text-destructive-foreground">{error}</p>}
+      {error && <p className="text-sm text-destructive-foreground">{error}</p>}
       {requests.length === 0 ? (
-        <p className="text-muted-foreground">
-          No Supervisor-certified requests await HOD approval.
-        </p>
+        <DashboardEmptyState
+          artwork="examinationReadiness"
+          title="No Supervisor-certified requests await HOD approval."
+          compact
+          className="rounded-xl border bg-card"
+        />
       ) : (
         requests.map((request) => (
           <Card key={request.id}>

@@ -164,7 +164,7 @@ export function AttachmentQueue({ files, disabled, upload, onRemove }: {
         <Button type="button" size="sm" variant="ghost" onClick={upload.cancel}>Cancel upload</Button>
       </div>}
       {upload.error && <div className="flex flex-wrap items-center gap-1">
-        <p role="alert" className="text-sm text-destructive">{upload.error}</p>
+        <p role="alert" className="text-sm text-destructive-foreground">{upload.error}</p>
         {upload.failed.length > 0 && <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => void upload.upload(upload.failed)}>Retry upload</Button>}
         <Button type="button" size="sm" variant="ghost" onClick={upload.dismiss}>Dismiss</Button>
       </div>}

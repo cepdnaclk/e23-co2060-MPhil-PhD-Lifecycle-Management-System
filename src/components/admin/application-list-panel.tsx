@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Loader } from "@/components/ui/loader";
 import {
   Card,
@@ -73,12 +74,11 @@ export function ApplicationListPanel() {
   if (applications.length === 0) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle>No pending applications</CardTitle>
-          <CardDescription>
-            There are currently no new applications waiting for review.
-          </CardDescription>
-        </CardHeader>
+        <DashboardEmptyState
+          artwork="applications"
+          title="No pending applications"
+          description="There are currently no new applications waiting for review."
+        />
       </Card>
     );
   }

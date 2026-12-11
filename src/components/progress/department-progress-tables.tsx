@@ -1,5 +1,6 @@
 import { AcademicStatus, ProgramType, StudyMode } from "@prisma/client";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +38,7 @@ export function DepartmentProgressTables({
   tables,
   filters = {},
   tabbed = false,
+  emptyArtwork = "departmentProgress",
 }: {
   tables: Array<{
     programType: ProgramType;
@@ -46,6 +48,7 @@ export function DepartmentProgressTables({
   }>;
   filters?: ProgressGroupFilters;
   tabbed?: boolean;
+  emptyArtwork?: "adminDepartmentProgress" | "departmentProgress";
 }) {
   const groupParams = getProgressGroupSearchParams(filters);
   const hasFilters = groupParams.size > 0;
@@ -120,13 +123,7 @@ export function DepartmentProgressTables({
                 </tr>
               </thead>
               <tbody>
-                {table.rows.length === 0 ? (
-                  <tr>
-                    <td className="p-4 text-muted-foreground" colSpan={(tabbed ? 8 : 7) + milestones.length}>
-                      {hasFilters ? "No students match these filters in this cohort." : "No students in this table."}
-                    </td>
-                  </tr>
-                ) : table.rows.map((row) => (
+                {table.rows.map((row) => (
                   <tr className="border-b" key={row.studentId}>
                     <td className="sticky left-0 bg-background p-2 font-medium">
                       {row.studentName}<span className="block text-xs text-muted-foreground">{row.studentId}</span>
@@ -157,6 +154,13 @@ export function DepartmentProgressTables({
               </tbody>
             </table>
           </CardContent>
+          {table.rows.length === 0 && (
+            <DashboardEmptyState
+              artwork={emptyArtwork}
+              title={hasFilters ? "No students match these filters in this cohort." : "No students in this table."}
+              compact={!tabbed}
+            />
+          )}
         </Card>
       ),
     };

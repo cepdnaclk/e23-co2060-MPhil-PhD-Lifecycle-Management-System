@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { secureFetch } from "@/lib/security/client-request";
-import { CheckCircle2, ExternalLink, FileText, Loader2 } from "lucide-react";
+import { CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
 
 type EvaluationRecord = {
   id: string;
@@ -133,13 +134,12 @@ export function SupervisorProposalEvaluationPanel({
 
   if (proposals.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed p-8 text-center">
-        <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-        <p className="text-muted-foreground">
-          No research proposals to evaluate. Proposals will appear here once your
-          assigned students submit them.
-        </p>
-      </div>
+      <DashboardEmptyState
+        artwork="monitorProposals"
+        title="No research proposals to evaluate."
+        description="Proposals will appear here once your assigned students submit them."
+        className="rounded-xl border bg-card"
+      />
     );
   }
 
@@ -195,7 +195,7 @@ export function SupervisorProposalEvaluationPanel({
                   View Proposal PDF
                 </Button>
                 {downloadErrors[proposal.id] && (
-                  <span className="text-sm text-destructive dark:text-destructive-foreground">
+                  <span className="text-sm text-destructive-foreground">
                     {downloadErrors[proposal.id]}
                   </span>
                 )}
@@ -236,7 +236,7 @@ export function SupervisorProposalEvaluationPanel({
                     disabled={busy === proposal.id}
                   />
                   {errors[proposal.id] && (
-                    <p className="text-sm text-destructive dark:text-destructive-foreground">{errors[proposal.id]}</p>
+                    <p className="text-sm text-destructive-foreground">{errors[proposal.id]}</p>
                   )}
                   <Button
                     id={`submit-evaluation-${proposal.id}`}
