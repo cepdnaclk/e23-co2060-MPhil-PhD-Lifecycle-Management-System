@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { APP_USER_ROLES } from "@/types/auth";
-import { audiences, categories, priorities, repeats, type Draft } from "./contract";
+import { audiences, categories, priorities, repeats, taskCategories, type Draft } from "./contract";
 import { DAY, instant } from "./time";
 
 export class CalendarError extends Error {
@@ -16,7 +16,7 @@ const zone = z.string().min(1).max(80).refine((name) => {
 });
 const minutes = z.int().min(0).max(525600).nullable();
 const draft = z.strictObject({
-  title: text(120).refine(Boolean), description: text(2000), category: z.enum(categories), priority: z.enum(priorities),
+  title: text(120).refine(Boolean), description: text(2000), category: z.enum(categories), taskCategory: z.string().refine((v) => taskCategories.some((category) => category === v)).optional(), priority: z.enum(priorities),
   location: text(180), link: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(1024).refine((url) => {
     const target = new URL(url);
     return !target.username && !target.password;
@@ -35,7 +35,7 @@ export const command = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("progress"), ...version, day: z.union([day, z.literal("")]), done: z.boolean(),
     checked: z.array(z.uuid()).max(40).refine(unique) }),
   z.strictObject({ action: z.literal("watch"), key: z.union([
-    z.string().regex(/^(progress|ethics|viva|correction|expected):[\w-]{1,128}$/),
+    z.string().regex(/^(progress|ethics|viva|correction|expected|target):[\w-]{1,128}$/),
     z.templateLiteral(["item:", z.uuid(), ":", z.union([z.literal("once"), z.iso.date()])]),
   ]), minutes }),
 ]);
@@ -64,5 +64,5 @@ export function prepare(input: Draft) {
       (task && !allDay && +startsAt !== +endsAt) || +endsAt - +startsAt > 32 * DAY)) {
     throw new CalendarError("Check start and end times, including daylight saving changes. Events can span up to 31 days.");
   }
-  return { ...rest, audience, targets, groupId, category, zone, allDay, until, repeat, startsAt: startsAt ?? null, endsAt: endsAt ?? null };
+  return { ...rest, taskCategory: task ? input.taskCategory ?? "General" : null, audience, targets, groupId, category, zone, allDay, until, repeat, startsAt: startsAt ?? null, endsAt: endsAt ?? null };
 }

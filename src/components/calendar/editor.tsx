@@ -5,7 +5,7 @@ import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PeoplePicker } from "@/components/messages/people-picker";
 import { ACCOUNT_ROLE_LABELS } from "@/lib/account/model";
 import { APP_USER_ROLES } from "@/types/auth";
-import { categories, priorities, repeats, type Draft, type Entry, type Group, type Viewer } from "@/lib/calendar/contract";
+import { categories, priorities, repeats, taskCategories, type Draft, type Entry, type Group, type Viewer } from "@/lib/calendar/contract";
 import type { Command } from "@/lib/calendar/schemas";
 import { addDays } from "@/lib/calendar/time";
 import styles from "./planner.module.css";
@@ -71,16 +71,18 @@ export function Editor({ viewer, groups, day, zone, task, item, save, close, bus
     <label>Title<input required autoFocus value={draft.title} placeholder={task ? "What needs doing?" : "Event title"}
       maxLength={120} onChange={(e) => update({ title: e.target.value })} /></label>
     <div className={styles.pair}>
-      {!task && <label>Category<select value={draft.category} onChange={(e) => update({ category: e.target.value as Draft["category"] })}>
+      {task ? <label>Task category<select value={draft.taskCategory ?? "General"} onChange={(e) => update({ taskCategory: e.target.value })}>
+        {taskCategories.map((v) => <option key={v}>{v}</option>)}
+      </select></label> : <label>Category<select value={draft.category} onChange={(e) => update({ category: e.target.value as Draft["category"] })}>
         {categories.filter((v) => v !== "Task").map((v) => <option key={v}>{v}</option>)}
       </select></label>}
       <label>Priority<select value={draft.priority} onChange={(e) => update({ priority: e.target.value as Draft["priority"] })}>
         {priorities.map((v) => <option key={v}>{v}</option>)}
       </select></label>
-      {task && <label className={styles.check}><input type="checkbox" checked={!draft.start}
+    </div>
+    {task && <label className={styles.check}><input type="checkbox" checked={!draft.start}
         onChange={(e) => e.target.checked ? update({ start: null, end: null, repeat: "NONE", until: null, reminder: null })
           : setDates(day, day, true)} />Unscheduled</label>}
-    </div>
     {draft.start && <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className={styles.check}><input type="checkbox" checked={draft.allDay}
@@ -122,7 +124,7 @@ export function Editor({ viewer, groups, day, zone, task, item, save, close, bus
       <Button type="button" variant="outline" disabled={draft.subtasks.length >= 40} onClick={() =>
         update({ subtasks: [...draft.subtasks, { id: crypto.randomUUID(), title: "" }] })}><Plus />Add subtask</Button>
     </fieldset> : <>
-      <label>Audience<select value={draft.audience} disabled={!!item}
+      <label>Audience<select aria-label="Audience" value={draft.audience} disabled={!!item}
         onChange={(e) => { update({ audience: e.target.value as Draft["audience"], groupId: null, targets: [] }); setPeople([]); }}>
         <option value="PRIVATE">Private · only me</option><option value="INVITED">Invite people</option>
         {!!groups.length && <option value="GROUP">Messaging group</option>}
@@ -149,7 +151,7 @@ export function Editor({ viewer, groups, day, zone, task, item, save, close, bus
       </div>}
       <label>Location<input maxLength={180} value={draft.location} onChange={(e) => update({ location: e.target.value })} /></label>
     </>}
-    <label>Meeting or resource link<input type="url" value={draft.link} maxLength={1024} placeholder="https://"
+    <label>Meeting or resource link<input type="url" pattern="https://.*" title="Enter an HTTPS link" value={draft.link} maxLength={1024} placeholder="https://"
       onChange={(e) => update({ link: e.target.value })} /></label>
     <label>Description<textarea value={draft.description} maxLength={2000} rows={2} onChange={(e) => update({ description: e.target.value })} /></label>
     {item && !task && <label className={styles.check}><input type="checkbox" checked={draft.cancelled}

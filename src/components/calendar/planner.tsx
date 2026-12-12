@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { readAppearanceMarker } from "@/lib/account/appearance";
 import { secureFetch } from "@/lib/security/client-request";
-import { sources, type CalendarPage, type Entry, type Viewer } from "@/lib/calendar/contract";
+import { sources, taskCategories, type CalendarPage, type Entry, type Viewer } from "@/lib/calendar/contract";
 import type { Command } from "@/lib/calendar/schemas";
 import { addDays, wall } from "@/lib/calendar/time";
 import { canMove, finished, keyOf, label, moveDraft, sameDay, shiftMonth, shortDay, timeLabel, views, windowFor, type View } from "./dates";
@@ -50,6 +50,7 @@ function CalendarWorkspace({ viewer, session, initial, zone, today, now }: Props
   const [date, setDate] = useState(initial ?? today);
   const [view, setView] = useState<View>("Month");
   const [query, setQuery] = useState("");
+  const [taskCategory, setTaskCategory] = useState("");
   const [source, setSource] = useState("All sources");
   const [filter, setFilter] = useState(filters[0]);
   const [panel, setPanel] = useState<Panel>();
@@ -77,13 +78,21 @@ function CalendarWorkspace({ viewer, session, initial, zone, today, now }: Props
     { refreshInterval: 30_000, dedupingInterval: 1000, errorRetryCount: 2 });
   const entries = (data?.entries ?? []).filter((e) =>
     (source === "All sources" || e.source === source) && matches(e, filter) &&
-    [e.title, e.category, e.attribution, e.description, e.location].join(" ").toLowerCase().includes(query.trim().toLowerCase()) &&
+    (!taskCategory || e.taskCategory === taskCategory) &&
+    [e.title, e.taskCategory, e.category, e.attribution, e.description, e.location].join(" ").toLowerCase().includes(query.trim().toLowerCase()) &&
     (view !== "Tasks" || e.category === "Task") &&
     (view !== "Upcoming" || (!finished(e) && !!e.start && (e.allDay ? e.lastDay >= today : Date.parse(e.end ?? e.start) >= now))));
   const selected = entries.filter((e) => sameDay(e, date));
   const inbox = entries.filter((e) => !e.day);
   const grid = view === "Week" || view === "Month";
-  const restricted = !!query || filter !== filters[0] || source !== "All sources";
+  const restricted = !!taskCategory || !!query || filter !== filters[0] || source !== "All sources";
+
+  useEffect(() => {
+    if (!busy && panel?.item && (error || (data && !data.entries.some((item) => keyOf(item) === keyOf(panel.item!))))) {
+      setPanel(undefined);
+      setFeedback("The item is no longer available.");
+    }
+  }, [busy, data, error, panel]);
 
   function show(value?: Panel) {
     if (!panel && value) returnFocus.current = document.activeElement as HTMLElement;
@@ -111,15 +120,15 @@ function CalendarWorkspace({ viewer, session, initial, zone, today, now }: Props
     } finally { setBusy(false); }
   }
   function change(next: View) {
-    setView(next); setLimit(50); setSource("All sources"); setFilter(filters[0]); setQuery("");
+    setView(next); setTaskCategory(""); setLimit(50); setSource("All sources"); setFilter(filters[0]); setQuery("");
     if (next === "Upcoming") setDate(today);
   }
   function step(n: number) {
     const next = view === "Month" ? shiftMonth(date, n) : addDays(date, n * days.length);
     if (next >= "1901" && next < "2200" && (view !== "Upcoming" || next >= today)) setDate(next);
   }
-  function dayButton(day: string) {
-    return <button type="button" className={styles.dayNumber} aria-label={label(day, { dateStyle: "full" })}
+  function dayButton(day: string, count: number) {
+    return <button type="button" className={styles.dayNumber} aria-label={label(day, { dateStyle: "full" }) + (count ? ", " + count + (count === 1 ? " item" : " items") : "")}
       aria-pressed={date === day} aria-current={day === today ? "date" : undefined} onClick={() => setDate(day)}>
       {Number(day.slice(8))}
     </button>;
@@ -143,8 +152,8 @@ function CalendarWorkspace({ viewer, session, initial, zone, today, now }: Props
         onClick={() => void save(taskProgress(e, e.status !== "Completed"))}>
         {e.status === "Completed" && <Check size={14} />}</button>}
       <button type="button" title={title} aria-label={title} onClick={() => show({ mode: "details", item: e })}>
-        {compact ? <><Icon size={12} /><span>{e.title}</span></> : <>
-          <span className={styles.meta}><Icon size={14} />{e.source} · {e.category}
+        {compact ? <><Icon size={12} /><span>{e.status === "Overdue" && "Overdue · "}{e.title}</span></> : <>
+          <span className={styles.meta}><Icon size={14} />{e.source} · {e.taskCategory ?? e.category}
             {e.repeat !== "NONE" && <Repeat2 size={14} />}
             {e.status !== "Open" && <strong>{e.status}</strong>}
             {e.priority === "High" && !finished(e) && <strong>High</strong>}</span>
@@ -179,7 +188,9 @@ function CalendarWorkspace({ viewer, session, initial, zone, today, now }: Props
       <div className={styles.filters}>
         <label><Search size={16} /><input aria-label="Search this period" type="search" placeholder="Search this period"
           value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-        {view !== "Tasks" && <select aria-label="Filter source" value={source} onChange={(e) => setSource(e.target.value)}>
+        {view === "Tasks" ? <select aria-label="Task category" value={taskCategory} onChange={(e) => setTaskCategory(e.target.value)}>
+          <option value="">All categories</option>{taskCategories.map((category) => <option key={category}>{category}</option>)}
+        </select> : <select aria-label="Filter source" value={source} onChange={(e) => setSource(e.target.value)}>
           {["All sources", ...sources].map((v) => <option key={v}>{v}</option>)}
         </select>}
         <select aria-label="Filter items" value={filter} onChange={(e) => {
@@ -213,12 +224,14 @@ function CalendarWorkspace({ viewer, session, initial, zone, today, now }: Props
           <div className={styles.grid}>
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className={styles.weekday}>{d}</div>)}
             {days.map((day) => {
-              const items = entries.filter((e) => sameDay(e, day));
+              const rank = (e: Entry) => finished(e) ? 4 : e.source === "Academic" ? 0 :
+                e.status === "Overdue" || e.priority === "High" ? 1 : e.category === "Deadline" ? 2 : 3;
+              const items = entries.filter((e) => sameDay(e, day)).sort((a, b) => rank(a) - rank(b));
               const cap = view === "Week" ? 20 : 2;
               return <div key={day} data-selected={day === date} data-outside={view === "Month" && day.slice(0, 7) !== date.slice(0, 7)}
                 className={styles.cell} onDragOver={(e) => { if (drag) e.preventDefault(); }}
                 onDrop={(e) => { e.preventDefault(); moveTo(day); }}>
-                {dayButton(day)}
+                {dayButton(day, items.length)}
                 <div className={styles.cellEntries}>
                   {items.slice(0, cap).map((e) => entryButton(e, true))}
                   {items.length > cap && <button className={styles.more} onClick={() => setDate(day)}>+{items.length - cap} more</button>}
@@ -238,7 +251,7 @@ function CalendarWorkspace({ viewer, session, initial, zone, today, now }: Props
             <h2>{label(date, { day: "numeric", month: "long" })}</h2>
             <CalendarDays size={38} aria-hidden />
           </div>
-          <div className={styles.group}>
+          <div className={styles.group} aria-live="polite">
             <div className={styles.subhead}>Schedule <span>{selected.length}</span></div>
             {selected.length ? selected.map((e) => entryButton(e)) : empty}
             <div className={styles.subhead}>Unscheduled tasks <span>{inbox.length}</span></div>

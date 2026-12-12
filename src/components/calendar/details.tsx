@@ -28,7 +28,7 @@ export function Details({ item, zone, now, edit, save, busy }: {
   return <div className={styles.form}>
     <div className="pr-6">
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-primary">
-        {item.source} · {item.category} · {item.status}{item.priority === "High" && " · High priority"}
+        {item.source} · {item.taskCategory ?? item.category} · {item.status}{item.priority === "High" && " · High priority"}
       </div>
       <DialogTitle className="text-xl">{item.title}</DialogTitle>
       <DialogDescription className="mt-1">{item.attribution}{series && " · Repeats " + item.repeat.toLowerCase()}</DialogDescription>

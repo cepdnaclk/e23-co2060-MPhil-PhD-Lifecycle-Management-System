@@ -42,6 +42,21 @@ describe("DashboardNotificationsMenu", () => {
           ],
         }),
       )
+      .mockResolvedValueOnce(jsonResponse({
+        unreadCount: 2,
+        notifications: [
+          {
+            id: "notif-2", event: "SYSTEM_NOTICE", title: "Calendar reminder",
+            message: "Progress report 1", actionUrl: "/dashboard/calendar?date=2026-05-02",
+            isRead: false, createdAt: "2026-05-02T09:00:00.000Z",
+          },
+          {
+            id: "notif-1", event: "PROGRESS_REPORT_SUBMITTED", title: "Progress report submitted: Q1 2026",
+            message: "Alice has submitted a progress report for Q1 2026.", actionUrl: "https://example.test",
+            isRead: false, createdAt: "2026-05-01T10:00:00.000Z",
+          },
+        ],
+      }))
       .mockResolvedValueOnce(jsonResponse({ success: true }));
 
     vi.stubGlobal("fetch", fetchMock);
@@ -63,6 +78,11 @@ describe("DashboardNotificationsMenu", () => {
 
     await user.click(menuButton);
 
+    expect(await screen.findByRole("link", { name: "Open calendar" })).toHaveAttribute(
+      "href", "/dashboard/calendar?date=2026-05-02",
+    );
+    expect(screen.getByText("Calendar reminder")).toBeInTheDocument();
+
     expect(
       await screen.findByText("Progress report submitted: Q1 2026"),
     ).toBeInTheDocument();
@@ -79,7 +99,7 @@ describe("DashboardNotificationsMenu", () => {
     );
 
     await waitFor(() => {
-      expect(menuButton).not.toHaveTextContent("1");
+      expect(menuButton).not.toHaveTextContent("2");
     });
   });
 });

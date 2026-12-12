@@ -157,7 +157,10 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
   }
 
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+    <Sheet open={isOpen} onOpenChange={(open) => {
+      setIsOpen(open);
+      if (open) void loadNotifications();
+    }}>
       <SheetTrigger asChild>
         {trigger || (
           <Button variant="outline" className="relative" aria-label="Notifications">

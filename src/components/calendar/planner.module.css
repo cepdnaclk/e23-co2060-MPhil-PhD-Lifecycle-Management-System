@@ -32,6 +32,8 @@
 .weekday { background: var(--muted); font-weight: 650; color: var(--muted-foreground); text-align: center; font-size: .75rem; padding-block: .65rem; }
 .cell { min-height: clamp(6.5rem, 11vh, 9rem); background: var(--card); padding: .3rem; }
 .layout[data-week="true"] .cell { min-height: 22rem; }
+.layout[data-week="true"] .chip span { white-space: normal; }
+.layout[data-week="true"] .chip button { min-height: 3.2rem; padding-block: .5rem; }
 .cell[data-outside="true"] { background: color-mix(in srgb, var(--muted) 55%, var(--card)); color: var(--muted-foreground); }
 .cell[data-selected="true"] { box-shadow: inset 0 0 0 2px var(--primary); background: color-mix(in srgb, var(--primary) 4%, var(--card)); }
 .dayNumber { width: 1.95rem; height: 1.95rem; display: grid; place-items: center; font-size: .83rem; font-weight: 550; border-radius: 100%; }
@@ -76,7 +78,8 @@
 .tick { width: 1.25rem; height: 1.25rem; margin-left: .85rem; border-radius: .35rem; border: 1.5px solid var(--ink); display: grid; place-items: center; }
 .tick[aria-checked=true] { background: var(--ink); color: var(--card); }
 .name { font-size: .9rem; color: var(--foreground); font-weight: 620; }
-.meta { font-size: .7rem; font-weight: 600; gap: .35rem; }
+.meta { font-size: .72rem; font-weight: 600; gap: .35rem; }
+.meta strong { border: 1px solid currentColor; padding: .05rem .35rem; border-radius: .3rem; font-size: .68rem; }
 .timing { font-size: .76rem; color: var(--muted-foreground); }
 .textButton { display: inline-flex; align-items: center; gap: .25rem; color: var(--primary); font-size: .8rem; font-weight: 600; min-height: 2.2rem; justify-self: start; }
 .agenda { display: grid; gap: .55rem; grid-template-columns: minmax(0, 1fr); }
@@ -100,7 +103,7 @@
   .head { margin-bottom: 1rem; }
   .tabs, .filters { width: 100%; }
   .tabs button { flex: 1 1 27%; padding: .35rem .4rem; }
-  .filters label { flex: 1 1 12rem; }
+  .filters label { flex: 1 1 100%; }
   .filters input { width: 100%; }
   .filters select { flex: 1 1 7rem; }
   .cellEntries { display: none; }
@@ -111,6 +114,8 @@
   .bar { gap: .4rem; }
   .bar h2 { font-size: 1rem; }
   .picker { min-height: 2.1rem; }
+  .bar { position: relative; }
+  .legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .weekday { font-size: .7rem; }
   .dayNumber { width: min(2.1rem, 100%); }
 }

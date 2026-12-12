@@ -899,6 +899,7 @@ model StudentMilestone {
 
   @@unique([studentId, sequenceNumber])
   @@index([status, dueDate])
+  @@index([dueDate])
   @@map("student_milestones")
 }
 
@@ -1227,6 +1228,7 @@ model Viva {
   updatedAt             DateTime                @updatedAt
   programmeCompletionId String?
 
+  @@index([scheduledDate])
   @@map("vivas")
 }
 
@@ -1274,6 +1276,7 @@ model CorrectionOrder {
   @@index([thesisId, status])
   @@index([originatingThesisVersionId])
   @@index([orderedByHodUserId, createdAt])
+  @@index([dueDate])
   @@map("correction_orders")
 }
 
@@ -1701,6 +1704,7 @@ model CalendarItem {
   groupId         String?
   group           MessagingGroup?   @relation(fields: [groupId], references: [conversationId], onDelete: Cascade)
   category        String
+  taskCategory    String?
   title           String
   description     String
   location        String

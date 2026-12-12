@@ -9,7 +9,7 @@ function asDraft(row: CalendarItem): Draft {
   const { title, description, category, priority, location, link, zone, allDay, repeat, until, reminder,
     cancelled, audience, targets, groupId, subtasks, startsAt, endsAt } = row;
   return {
-    title, description, category: category as Draft["category"], priority: priority as Draft["priority"],
+    title, description, taskCategory: row.category === "Task" ? row.taskCategory ?? "General" : undefined, category: category as Draft["category"], priority: priority as Draft["priority"],
     location, link, zone, allDay, repeat, until, reminder, cancelled, audience, targets, groupId,
     subtasks: subtasks as Draft["subtasks"], start: startsAt && wall(startsAt, zone), end: endsAt && wall(endsAt, zone),
   };
@@ -77,7 +77,7 @@ export async function readCalendar(db: Prisma.TransactionClient, viewer: Viewer,
       const overdue = (row.category === "Task" || row.category === "Deadline") && slot.end && slot.end < now;
       entries.push({
         ...details, id: row.id, occurrence: slot.day, day, lastDay, start: slot.start?.toISOString() ?? null,
-        end: slot.end?.toISOString() ?? null, title: row.title, category: row.category, source, attribution,
+        end: slot.end?.toISOString() ?? null, title: row.title, taskCategory: row.category === "Task" ? row.taskCategory ?? "General" : undefined, category: row.category, source, attribution,
         location: row.location, link: row.link, description: row.description, priority: row.priority, allDay: row.allDay,
         status: row.cancelled ? "Cancelled" : progress?.done ? "Completed" : overdue ? "Overdue" : "Open",
         reminder: row.reminder, repeat: row.repeat, checked: progress?.checked,

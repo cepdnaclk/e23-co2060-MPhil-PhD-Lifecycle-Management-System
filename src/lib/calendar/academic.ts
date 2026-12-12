@@ -77,15 +77,49 @@ export async function academicEntries(db: Prisma.TransactionClient, viewer: View
       add("registration:" + r.id, "Registration started", r.startDate, Section.Programme, r.student);
       if (r.status === "ACTIVE") add("expected:" + r.id, "Expected programme completion", r.expectedCompletionDate, Section.Programme, r.student, "Open", "Target");
     }
+    // Some students have enrolment dates without a Registration.
+    const enrolments = await db.student.findMany({
+        where: { AND: [scope, { registrations: { none: {} }, OR: [dated("enrollmentDate", "enrolment"), dated("expectedCompletionDate", "target")] }] },
+        select: { ...student.select, enrollmentDate: true, expectedCompletionDate: true, academicStatus: true },
+      });
+    for (const s of enrolments) {
+        add("enrolment:" + s.id, "Enrolled", s.enrollmentDate, Section.Programme, s);
+        if (["ACTIVE", "UNDER_REVIEW"].includes(s.academicStatus)) {
+          add("target:" + s.id, "Expected programme completion", s.expectedCompletionDate, Section.Programme, s, "Open", "Target");
+        }
+    }
     if (range) {
       const reports = await db.progressReport.findMany({
-        where: { student: scope, isArchived: false, OR: [{ submittedAt: range }, { approvedAt: range }, { returnedAt: range }] },
-        select: { id: true, student, periodLabel: true, submittedAt: true, approvedAt: true, returnedAt: true },
+        where: { student: scope, isArchived: false, OR: [{ submittedAt: range }, { approvedAt: range },
+          { returnedAt: range }, { versions: { some: { submittedAt: range } } }] },
+        select: { id: true, student, periodLabel: true, submittedAt: true, approvedAt: true, returnedAt: true,
+          currentVersion: true, versions: { where: { submittedAt: range }, select: { id: true, submittedAt: true, versionNumber: true } } },
       });
       for (const r of reports) {
-        add("report:" + r.id, r.periodLabel + " submitted", r.submittedAt, Section.Progress, r.student);
+        if (!r.versions.some((version) => version.versionNumber === r.currentVersion)) {
+          add("report:" + r.id, r.periodLabel + " submitted", r.submittedAt, Section.Progress, r.student);
+        }
+        for (const version of r.versions) {
+          add("report-version:" + version.id, `${r.periodLabel} v${version.versionNumber} submitted`, version.submittedAt, Section.Progress, r.student);
+        }
         add("approved:" + r.id, r.periodLabel + " approved", r.approvedAt, Section.Progress, r.student);
         add("returned:" + r.id, r.periodLabel + " returned", r.returnedAt, Section.Progress, r.student);
+      }
+      const ethicsHistory = await db.ethicsApproval.findMany({
+        where: { student: scope, isArchived: false, OR: [{ studentDeclaredAt: range }, { hodConfirmedAt: range }] },
+        select: { id: true, student, studentDeclaredAt: true, hodConfirmedAt: true },
+      });
+      for (const record of ethicsHistory) {
+        add("declaration:" + record.id, "Ethics declaration submitted", record.studentDeclaredAt, Section.Ethics, record.student);
+        add("confirmation:" + record.id, "Ethics record confirmed", record.hodConfirmedAt, Section.Ethics, record.student);
+      }
+      const readiness = await db.thesisReadinessCertification.findMany({
+        where: { student: scope, OR: [{ certifiedAt: range }, { hodApprovedAt: range }] },
+        select: { id: true, student, certifiedAt: true, hodApprovedAt: true },
+      });
+      for (const record of readiness) {
+        add("certified:" + record.id, "Thesis readiness certified", record.certifiedAt, Section.Thesis, record.student);
+        add("ready:" + record.id, "Examination approved", record.hodApprovedAt, Section.Thesis, record.student);
       }
       const proposals = await db.proposalVersion.findMany({
         where: { submittedAt: range, researchProposal: { student: scope, isArchived: false } },
@@ -120,7 +154,26 @@ export async function academicEntries(db: Prisma.TransactionClient, viewer: View
   });
   for (const o of orders) add("correction:" + o.id, "Thesis corrections", o.dueDate, Section.Corrections, o.thesis.student,
     o.status === "COMPLETION_APPROVED" ? "Completed" : ["ORDERED", "RETURNED"].includes(o.status) ? "Open" : "Submitted", "Deadline");
+  if (range && (dept || role === "SUPERVISOR")) {
+    const applications = await db.applicationProposalVersion.findMany({
+      where: { submittedAt: range, application: { isArchived: false, ...(dept ? {} :
+        { proposedSupervisorUserId: userId, supervisorConsentStatus: "PENDING" }) } },
+      select: { id: true, versionNumber: true, submittedAt: true, applicationId: true, application: { select: { applicantName: true } } },
+    });
+    for (const p of applications) {
+      add("admission:" + p.id, "Application proposal v" + p.versionNumber + " submitted", p.submittedAt, Section.Proposal, p.application.applicantName);
+      if (role === "ADMINISTRATOR") entries[entries.length - 1].link = "/dashboard/admin/applications/" + encodeURIComponent(p.applicationId);
+    }
+  }
   if (exam && range) {
+    const assignments = await db.thesisExaminerAssignment.findMany({
+      where: { ...accepted, thesis: thesisScope, OR: [{ confirmedAt: range }, { submittedAt: range }, { report: { submittedAt: range } }] },
+      select: { id: true, confirmedAt: true, submittedAt: true, report: { select: { submittedAt: true } }, student },
+    });
+    for (const assignment of assignments) {
+      add("examination:" + assignment.id, "Thesis examination assigned", assignment.confirmedAt, Section.Thesis, assignment.student);
+      add("exam-report:" + assignment.id, "Examiner report submitted", assignment.report?.submittedAt ?? assignment.submittedAt, Section.Thesis, assignment.student);
+    }
     const proposals = await db.proposalReviewerAssignment.findMany({
       where: { reviewerUserId: userId, assignedAt: range, status: { in: ["PENDING", "COMPLETED"] }, application: { isArchived: false } },
       select: { id: true, assignedAt: true, status: true, application: { select: { applicantName: true } } },

@@ -21,7 +21,7 @@ async function announce(db: Prisma.TransactionClient, viewer: Viewer, row: Calen
   const label = action === "deleted" || row.cancelled ? "Event cancelled"
     : action === "created" ? row.audience === "INVITED" ? "Calendar invitation" : "New calendar event"
     : previous?.startsAt?.getTime() !== row.startsAt.getTime() ? "Event rescheduled" : "Event updated";
-  if (!(row.cancelled && (previous?.cancelled || action === "created")) && !(row.cancelled && action === "deleted")) {
+  if (!row.cancelled || (action === "updated" && !previous?.cancelled)) {
     await notifyAudience(db, row, label, row.startsAt, viewer.userId);
   }
 }
@@ -54,7 +54,9 @@ export async function mutateCalendar(db: Prisma.TransactionClient, viewer: Viewe
     const { requestId } = input;
     const previous = await db.calendarItem.findUnique({ where: { ownerId_requestId: { ownerId: userId, requestId } } });
     if (previous) return { id: previous.id };
-    const row = await db.calendarItem.create({ data: { ...data, requestId, ownerId: userId, nextFireAt: nextFire(data, now) } });
+    const nextFireAt = nextFire(data, now);
+    if (!data.cancelled && data.reminder !== null && !nextFireAt) throw new CalendarError("Choose a reminder time in the future.");
+    const row = await db.calendarItem.create({ data: { ...data, requestId, ownerId: userId, nextFireAt } });
     await announce(db, viewer, row, "created");
     return { id: row.id };
   }
@@ -86,8 +88,13 @@ export async function mutateCalendar(db: Prisma.TransactionClient, viewer: Viewe
     if (row.category === "Task" && row.repeat !== data.repeat && await db.calendarProgress.count({ where: { itemId: id } })) {
       throw new CalendarError("Create a new series to change repetition after recording progress.");
     }
+    const nextFireAt = nextFire(data, now);
+    if (!data.cancelled && data.reminder !== null && !nextFireAt && (row.reminder !== data.reminder ||
+        row.startsAt?.getTime() !== data.startsAt?.getTime() || row.cancelled)) {
+      throw new CalendarError("Choose a future reminder time or remove the reminder.");
+    }
     const updated = await db.calendarItem.update({ where: { id, revision }, data: {
-      ...data, nextFireAt: nextFire(data, now), revision: { increment: 1 },
+      ...data, nextFireAt, revision: { increment: 1 },
     } });
     await announce(db, viewer, updated, "updated", row);
   }
