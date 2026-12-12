@@ -13,9 +13,15 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function ForgotPasswordPage() {
+  const enabled = !!passwordRecoveryOrigin();
   return (
-    <PasswordPageShell title="Forgot your password?" description="Enter your sign-in email and we will send you a secure link to reset your password.">
-      <ForgotPasswordForm enabled={!!passwordRecoveryOrigin()} />
+    <PasswordPageShell
+      title="Forgot your password?"
+      description={enabled
+        ? "Enter your sign-in email to request a secure password reset link."
+        : "You can still get help with your institutional account."}
+    >
+      <ForgotPasswordForm enabled={enabled} />
     </PasswordPageShell>
   );
 }

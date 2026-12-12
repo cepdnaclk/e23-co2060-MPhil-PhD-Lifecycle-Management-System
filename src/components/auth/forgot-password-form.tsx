@@ -39,6 +39,9 @@ export function ForgotPasswordForm({ enabled }: { enabled: boolean }) {
       {!enabled ? (
         <p className="rounded-lg border border-border bg-muted/50 p-4 text-sm leading-6" role="status">
           Online password recovery is currently unavailable. Contact your postgraduate office to request a new password link.
+          <Link href="/#contact" className="mt-2 block font-semibold text-primary underline underline-offset-4">
+            Department contact details
+          </Link>
         </p>
       ) : message ? (
         <div className="space-y-4">

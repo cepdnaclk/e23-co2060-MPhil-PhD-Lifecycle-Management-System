@@ -29,6 +29,10 @@ Welcome templates normalize Firebase-hosted password URLs to the app's setup pag
 
 ## Deployment configuration
 
+The sign-in page always links to `/forgot-password`. The recovery page and API check the server configuration at request time. If email recovery is unavailable, users see office contact guidance and the API declines requests before scheduling delivery.
+
+Recovery defaults to enabled when the database, Firebase Admin credentials, Firebase browser API key, SMTP credentials, trusted `APP_BASE_URL` and `PUBLIC_RATE_LIMIT_SECRET` (at least 32 characters) are configured. Set `ACCOUNT_PASSWORD_RECOVERY_ENABLED=false` to disable it explicitly. Existing installations with that setting must switch it to `true` after validating delivery in staging. Each local Git worktree needs its own environment configuration.
+
 1. Set `APP_BASE_URL` to the public HTTPS origin recipients can reach. Localhost URLs are suitable only for development on that same computer. The helper rejects remote HTTP origins and URLs containing credentials.
 2. Ensure the application's domain is authorized in Firebase Authentication for continuation URLs.
 3. Application-generated welcome and recovery emails already link directly to the app. To use the same UI for emails generated directly by Firebase, set the custom action URL in Firebase Authentication's email templates to `https://YOUR-APPLICATION-DOMAIN/auth/action`.

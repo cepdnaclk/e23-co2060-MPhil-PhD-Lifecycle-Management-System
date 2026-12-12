@@ -42,7 +42,7 @@ export const helpArticles: readonly HelpArticle[] = [
     steps: [
       "Open Sign in and enter the email address and password for your assigned institutional account.",
       "If the Department sent an activation or verification email, open the latest link and finish the requested steps before trying again.",
-      "If Forgot password is available on the sign-in form, use it with your assigned email address.",
+      "Select Forgot password? on the sign-in form and enter your assigned email address. If online recovery is unavailable, contact your postgraduate office.",
       "If an account is missing or sign-in still fails, use the Department contact on the PGSMS home page. Share the time and error message with the Department and keep your password private.",
     ],
     links: [{ href: "/login", label: "Sign in" }, { href: "/#contact", label: "Department contact" }],
