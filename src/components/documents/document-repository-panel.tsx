@@ -11,6 +11,7 @@ import {
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { secureFetch } from "@/lib/security/client-request";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -295,7 +296,7 @@ export function DocumentRepositoryPanel({ role }: { role: RepositoryRole }) {
     <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold tracking-tight">Document Repository</h1>
+          <h1 className="dashboard-page-title">Document Repository</h1>
           <p className="mt-2 text-muted-foreground">
             Find lifecycle records and open secure document downloads.
             {role === "admin" ? " Archived records are removed from active views." : ""}
@@ -452,15 +453,11 @@ export function DocumentRepositoryPanel({ role }: { role: RepositoryRole }) {
               <span>Loading documents...</span>
             </div>
           ) : documents.length === 0 ? (
-            <div className="flex min-h-48 flex-col items-center justify-center px-6 text-center">
-              <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <FileText className="size-5" aria-hidden="true" />
-              </div>
-              <p className="mt-4 font-semibold text-foreground">No documents found</p>
-              <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                Try a broader search, change the date range, or reset all filters.
-              </p>
-            </div>
+            <DashboardEmptyState
+              artwork={role === "admin" ? "adminDocuments" : "documents"}
+              title="No documents found"
+              description="Try a broader search, change the date range, or reset all filters."
+            />
           ) : (
             <>
               <Table className="hidden table-fixed md:table">

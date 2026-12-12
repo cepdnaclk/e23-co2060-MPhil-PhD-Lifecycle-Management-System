@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -149,9 +150,10 @@ export function CompletionLifecyclePanel({
 
       {students.length === 0 ? (
         <Card>
-          <CardContent className="p-10 text-center text-muted-foreground">
-            No HOD-approved or completed Student records are available.
-          </CardContent>
+          <DashboardEmptyState
+            artwork="completionRecords"
+            title="No HOD-approved or completed Student records are available."
+          />
         </Card>
       ) : (
         students.map((student) => {

@@ -57,11 +57,11 @@ export default async function ExaminerCorrectionsPage() {
   });
 
   return (
-    <div className="space-y-6 p-4 pt-6 md:p-8">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">
+        <h1 className="dashboard-page-title">
           Assigned Correction Reviews
-        </h2>
+        </h1>
         <p className="mt-2 text-muted-foreground">
           Review Supervisor-certified corrections bound to your originating
           thesis assignment.

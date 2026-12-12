@@ -1,3 +1,4 @@
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { SubmissionDocumentDownloadButton } from "@/components/student/submission-document-download-button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -44,11 +45,11 @@ export function ThesisFinalizationPanel({
   theses: ThesisFinalizationItem[];
 }) {
   return (
-    <div className="flex-1 space-y-5 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-5">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">
+        <h1 className="dashboard-page-title">
           Thesis Correction Monitoring
-        </h2>
+        </h1>
         <p className="mt-2 text-muted-foreground">
           Monitor ordered correction versions and academic review state.
           Completion, graduation, and archive remain separate controlled steps.
@@ -57,9 +58,10 @@ export function ThesisFinalizationPanel({
 
       {theses.length === 0 ? (
         <Card>
-          <CardContent className="p-10 text-center text-muted-foreground">
-            No thesis correction records require monitoring.
-          </CardContent>
+          <DashboardEmptyState
+            artwork="finalizeTheses"
+            title="No thesis correction records require monitoring."
+          />
         </Card>
       ) : (
         theses.map((thesis) => (

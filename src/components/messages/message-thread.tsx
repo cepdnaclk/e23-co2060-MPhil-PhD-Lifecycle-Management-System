@@ -463,7 +463,7 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
       </header>
 
       {(actionError || failure || status) && <div className="space-y-1 px-4 py-2">
-        {(failure || actionError) && <p role="alert" className="text-sm text-destructive">{failure || actionError}</p>}
+        {(failure || actionError) && <p role="alert" className="text-sm text-destructive-foreground">{failure || actionError}</p>}
         {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
       </div>}
       <div className="relative min-h-0 flex-1 bg-muted/30">
@@ -589,7 +589,7 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
             <input type="checkbox" className="accent-primary" checked={draft?.announcement ?? false} disabled={Boolean(draft?.status)} onChange={(event) => changeDraft({ announcement: event.target.checked })} />
             Send as announcement
           </label>}
-          {draft?.error && <p role="alert" className="mt-1 text-xs text-destructive">{draft.error}</p>}
+          {draft?.error && <p role="alert" className="mt-1 text-xs text-destructive-foreground">{draft.error}</p>}
           {draft?.status === "failed" && <Button type="button" size="sm" variant="ghost" onClick={() => {
             for (const file of files) void upload.remove(file, () => undefined);
             updateDraft(id, null);

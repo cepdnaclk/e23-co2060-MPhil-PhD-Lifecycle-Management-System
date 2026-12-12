@@ -48,9 +48,9 @@ export default async function AdminProposalApprovalsPage() {
   });
 
   return (
-    <div className="space-y-6 p-4 pt-6 md:p-8">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Proposal Approvals</h2>
+        <h1 className="dashboard-page-title">Proposal Approvals</h1>
         <p className="mt-2 text-muted-foreground">
           Review examiner feedback and approve research proposals.
         </p>

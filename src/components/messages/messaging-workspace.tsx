@@ -312,8 +312,8 @@ function Inbox({ viewerId, viewerRole, handleError, endSession, initialConversat
             ))}
           </ul>
           {cursor && <Button type="button" className="mt-2 w-full" variant="ghost" size="sm" disabled={loadingOlder} onClick={() => void loadOlder()}>Load more chats</Button>}
-          {olderError && <p role="alert" className="px-3 text-sm text-destructive">{olderError}</p>}
-          {actionError && !selected && <p role="alert" className="px-3 text-sm text-destructive">{actionError}</p>}
+          {olderError && <p role="alert" className="px-3 text-sm text-destructive-foreground">{olderError}</p>}
+          {actionError && !selected && <p role="alert" className="px-3 text-sm text-destructive-foreground">{actionError}</p>}
         </div>
       </section>
 
@@ -347,7 +347,7 @@ function Inbox({ viewerId, viewerRole, handleError, endSession, initialConversat
                 <UsersRound className="size-5 shrink-0" aria-hidden /><span className="flex-1">New group</span><ChevronRight className="size-4 shrink-0" aria-hidden />
               </button>}
               <PeoplePicker endpoint="/recipients" viewerId={viewerId} handleError={handleError} onPick={(person) => void start(person)} disabled={starting} />
-              {startError && <p role="alert" className="text-sm text-destructive">{startError}</p>}
+              {startError && <p role="alert" className="text-sm text-destructive-foreground">{startError}</p>}
             </div>}
         </DialogContent>
       </Dialog>

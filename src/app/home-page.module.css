@@ -359,14 +359,16 @@ body:has(.page) {
   width: 100%;
   aspect-ratio: 1584 / 672;
   background: url("/image-08-static.svg") center / contain no-repeat;
-}
-
-:global(html[data-motion="on"]) .programmeIllustration {
-  background-image: url("/image-08-animated.svg");
+  opacity: 0.88;
 }
 
 :global(.dark) .programmeIllustration {
   background-image: url("/image-08-dark-static.svg?v=e84e7e8a");
+  opacity: 0.80;
+}
+
+:global(html[data-motion="on"]) .programmeIllustration {
+  background-image: url("/image-08-animated.svg");
 }
 
 :global(.dark[data-motion="on"]) .programmeIllustration {
@@ -514,14 +516,16 @@ body:has(.page) {
   aspect-ratio: 688 / 726;
   justify-self: center;
   background: url("/Landing%20Page/Every%20milestone%20has%20a%20place/light-mode-landing-static.svg") center / contain no-repeat;
-}
-
-:global(html[data-motion="on"]) .studentJourneyIllustration {
-  background-image: url("/Landing%20Page/Every%20milestone%20has%20a%20place/light-mode-landing-animated.svg#motion-on");
+  opacity: 0.92;
 }
 
 :global(.dark) .studentJourneyIllustration {
   background-image: url("/Landing%20Page/Every%20milestone%20has%20a%20place/dark-mode-landing-static.svg?v=7d7bddc3");
+  opacity: 0.84;
+}
+
+:global(html[data-motion="on"]) .studentJourneyIllustration {
+  background-image: url("/Landing%20Page/Every%20milestone%20has%20a%20place/light-mode-landing-animated.svg#motion-on");
 }
 
 :global(.dark[data-motion="on"]) .studentJourneyIllustration {
@@ -756,13 +760,13 @@ body:has(.page) {
 }
 
 @supports (animation-timeline: view()) {
-  .slideFromLeft {
+  :global(html[data-motion="on"]) .slideFromLeft {
     animation: convergeFromLeft linear both;
     animation-timeline: view();
     animation-range: entry 5% entry 80%;
   }
 
-  .slideFromRight {
+  :global(html[data-motion="on"]) .slideFromRight {
     animation: convergeFromRight linear both;
     animation-timeline: view();
     animation-range: entry 5% entry 80%;
@@ -773,13 +777,11 @@ body:has(.page) {
   from {
     transform: translateX(calc(-1 * var(--home-entrance-travel)));
     opacity: 0.94;
-    filter: blur(3px);
   }
 
   to {
     transform: translateX(0);
     opacity: 1;
-    filter: blur(0);
   }
 }
 
@@ -787,13 +789,11 @@ body:has(.page) {
   from {
     transform: translateX(var(--home-entrance-travel));
     opacity: 0.94;
-    filter: blur(3px);
   }
 
   to {
     transform: translateX(0);
     opacity: 1;
-    filter: blur(0);
   }
 }
 

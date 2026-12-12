@@ -45,7 +45,7 @@ export function PeoplePicker({ endpoint, viewerId, handleError, onPick, selected
       </div>
       {!ready && <p role="status" className="px-2 py-5 text-sm text-muted-foreground">Finding people…</p>}
       {ready && result.error && <div className="px-2 py-3 text-sm">
-        <p role="alert" className="text-destructive">{result.error}</p>
+        <p role="alert" className="text-destructive-foreground">{result.error}</p>
         <button type="button" className="mt-2 font-medium text-primary underline" onClick={() => { setResult(null); setRetry((x) => x + 1); }}>Try again</button>
       </div>}
       {ready && !result.error && !people.length && <p role="status" className="px-2 py-5 text-sm text-muted-foreground">No eligible people found.</p>}

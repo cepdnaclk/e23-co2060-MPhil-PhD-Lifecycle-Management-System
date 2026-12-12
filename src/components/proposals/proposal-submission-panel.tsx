@@ -16,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -323,7 +324,7 @@ export function ProposalSubmissionPanel() {
     <div className="space-y-4">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Proposals</h2>
+          <h1 className="dashboard-page-title">Proposals</h1>
           <p className="text-muted-foreground mt-2">
             Submit proposals and new versions after feedback.
           </p>
@@ -465,12 +466,12 @@ export function ProposalSubmissionPanel() {
           </CardHeader>
           <CardContent>
             {!proposal ? (
-              <div className="rounded-md border border-dashed p-6 text-center">
-                <p className="text-lg font-semibold">No proposal submitted</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Submit your first proposal to start version tracking.
-                </p>
-              </div>
+              <DashboardEmptyState
+                artwork="proposals"
+                title="No proposal submitted"
+                description="Submit your first proposal to start version tracking."
+                className="rounded-md border border-dashed"
+              />
             ) : (
               <div className="space-y-4">
                 {proposal.documents.map((doc) => (

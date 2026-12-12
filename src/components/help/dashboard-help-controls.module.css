@@ -1,27 +1,10 @@
 .controls {
-  --help-bottom: 0.75rem;
-  --help-start: 0.75rem;
-  position: fixed;
-  z-index: 30;
-  inset-inline-start: max(var(--help-start), calc(env(safe-area-inset-left) + 0.5rem));
-  inset-block-end: calc(var(--help-bottom) + env(safe-area-inset-bottom));
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 
 .controls[hidden] {
   display: none;
-}
-
-.controls[data-development] {
-  --help-bottom: 3.75rem;
-}
-
-@media (max-height: 15rem) and (max-width: 27rem) {
-  .controls {
-    --help-bottom: 3.75rem;
-  }
 }
 
 .launcher {
@@ -34,7 +17,6 @@
   border-radius: 50%;
   background: var(--popover);
   color: var(--foreground);
-  box-shadow: var(--shadow-lifted, 0 4px 14px rgb(42 16 16 / 24%));
 }
 
 .launcher svg {
@@ -51,12 +33,27 @@
   outline-offset: 2px;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 64rem) and (min-height: 29rem) {
   .controls {
+    --help-bottom: 0.75rem;
     --help-start: calc(var(--sidebar-width-icon) + 1.25rem);
+    position: fixed;
+    z-index: 30;
+    inset-inline-start: max(var(--help-start), calc(env(safe-area-inset-left) + 0.5rem));
+    inset-block-end: calc(var(--help-bottom) + env(safe-area-inset-bottom));
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .controls[data-development] {
+    --help-bottom: 3.75rem;
   }
 
   .controls[data-sidebar-expanded] {
     --help-start: calc(var(--sidebar-width) + 1.25rem);
+  }
+
+  .launcher {
+    box-shadow: var(--shadow-lifted, 0 4px 14px rgb(42 16 16 / 24%));
   }
 }

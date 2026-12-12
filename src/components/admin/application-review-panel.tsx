@@ -221,7 +221,7 @@ export function ApplicationReviewPanel({ applicationId }: { applicationId: strin
       <WorkflowFeedback error={error} success={message} completedAt={completedAt} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold tracking-tight">Review Application</h2>
+        <h1 className="dashboard-page-title">Review Application</h1>
         <Button variant="outline" asChild>
           <Link href="/dashboard/admin/applications">
             &larr; Back to List

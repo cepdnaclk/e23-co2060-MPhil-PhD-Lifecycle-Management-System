@@ -108,7 +108,7 @@ const documentsStepSchema = z.object({
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
-    <p id={id} className="text-sm text-destructive dark:text-destructive-foreground">
+    <p id={id} className="text-sm text-destructive-foreground">
       {message}
     </p>
   ) : null;

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { SubmissionDocumentDownloadButton } from "@/components/student/submission-document-download-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,15 +69,16 @@ export function CorrectionReviewPanel({
   return (
     <div className="space-y-5">
       {error && (
-        <p className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
+        <p className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {error}
         </p>
       )}
       {orders.length === 0 ? (
         <Card>
-          <CardContent className="p-10 text-center text-muted-foreground">
-            No correction submissions await your review.
-          </CardContent>
+          <DashboardEmptyState
+            artwork="correctionReviews"
+            title="No correction submissions await your review."
+          />
         </Card>
       ) : (
         orders.map((order) => (

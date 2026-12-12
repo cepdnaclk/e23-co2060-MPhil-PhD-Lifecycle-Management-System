@@ -135,7 +135,10 @@ export function DashboardRoleLayout({
         >
           <Link
             href={overviewHref}
-            className="flex min-w-0 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              "flex min-w-0 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              styles.brandLink,
+            )}
             aria-label="PGSMS dashboard overview"
           >
             <Image
@@ -145,6 +148,7 @@ export function DashboardRoleLayout({
               height={42}
               className="h-[2.6rem] w-[2.6rem] shrink-0 object-contain"
               sizes="2.6rem"
+              loading="eager"
             />
             <span className="grid min-w-0 gap-0.5 leading-none">
               <strong className="text-[0.96rem] tracking-[0.04em]">PGSMS</strong>
@@ -153,6 +157,17 @@ export function DashboardRoleLayout({
               </small>
             </span>
           </Link>
+
+          <div className={styles.workspaceTools}>
+            <DashboardHelpControls key={role} role={role} />
+            {!isActive(MESSAGE_PAGE_PATH) && (
+              <a href={MESSAGE_PAGE_PATH} title="Messages" className={styles.messagesControl}>
+                <MessageSquare aria-hidden="true" size={22} />
+                <span className="sr-only">Messages</span>
+                <DashboardMessagesBadge />
+              </a>
+            )}
+          </div>
 
           <div className="ml-auto flex flex-none items-center gap-1 sm:gap-2">
             <SidebarTrigger
@@ -260,16 +275,6 @@ export function DashboardRoleLayout({
         />
       </Sidebar>
       <DashboardSidebarScrim pinned={sidebarPinned} />
-      <DashboardHelpControls key={role} role={role} />
-      {!isActive(MESSAGE_PAGE_PATH) && <a
-        href={MESSAGE_PAGE_PATH}
-        title="Messages"
-        className={styles.messagesControl}
-      >
-        <MessageSquare aria-hidden="true" size={22} />
-        <span className="sr-only">Messages</span>
-        <DashboardMessagesBadge />
-      </a>}
       <SidebarInset
         id="dashboard-content"
         tabIndex={-1}

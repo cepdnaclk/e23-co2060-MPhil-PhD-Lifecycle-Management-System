@@ -221,10 +221,10 @@ export function StudentProgressDashboard({ progress }: StudentProgressDashboardP
   const currentStep = progress.stepper.find((step) => step.id === progress.currentMilestone);
 
   return (
-    <div className="flex-1 space-y-6 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{progress.student.displayName}</h1>
+          <h1 className="dashboard-page-title">{progress.student.displayName}</h1>
           <p className="mt-2 text-muted-foreground">
             {progress.student.programType} candidate · Enrolled {formatDate(progress.student.enrollmentDate)}
           </p>

@@ -16,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -276,10 +277,10 @@ export function ThesisSubmissionPanel({
   }
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-4">
       <div className="flex items-center justify-between space-y-2 mb-8">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Submit Thesis</h2>
+          <h1 className="dashboard-page-title">Submit Thesis</h1>
           <p className="text-muted-foreground mt-2">
             Upload thesis PDF/ZIP documents for examination. New submissions create a new version.
           </p>
@@ -297,7 +298,7 @@ export function ThesisSubmissionPanel({
         </div>
       )}
       {message && (
-        <div className="rounded-md border border-green-500/50 bg-green-500/10 p-4 text-green-600 dark:border-success-border dark:bg-success-surface dark:text-success">
+        <div className="rounded-md border border-green-500/50 bg-green-50 p-4 font-medium text-green-800 dark:border-success-border dark:bg-success-surface dark:text-success">
           {message}
         </div>
       )}
@@ -439,11 +440,11 @@ export function ThesisSubmissionPanel({
           </CardHeader>
           <CardContent>
             {!thesis ? (
-              <div className="rounded-md border border-dashed p-6 text-center">
-                <p className="text-sm text-muted-foreground">
-                  No thesis has been submitted yet.
-                </p>
-              </div>
+              <DashboardEmptyState
+                artwork="thesisSubmission"
+                title="No thesis has been submitted yet."
+                className="rounded-md border border-dashed"
+              />
             ) : (
               <div className="space-y-6">
                 <div className="rounded-md border p-4">

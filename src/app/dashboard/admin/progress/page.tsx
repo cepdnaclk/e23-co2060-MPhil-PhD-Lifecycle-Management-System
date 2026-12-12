@@ -32,9 +32,9 @@ export default async function AdminProgressPage({
   const filterKey = getProgressGroupSearchParams(filters).toString();
   const tables = await listDepartmentProgressTables(filters, auth);
   return (
-    <div className="space-y-6 p-4 pt-6 md:p-8">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Department progress</h2>
+        <h1 className="dashboard-page-title">Department progress</h1>
         <p className="mt-2 text-muted-foreground">
           Track student milestones by programme and study mode.
         </p>
@@ -91,7 +91,12 @@ export default async function AdminProgressPage({
           )}
         </div>
       </Form>
-      <DepartmentProgressTables tables={tables} filters={filters} tabbed />
+      <DepartmentProgressTables
+        tables={tables}
+        filters={filters}
+        tabbed
+        emptyArtwork="adminDepartmentProgress"
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,8 +55,14 @@ export function AssignedProposalReviewPanel({
   }
   return (
     <div className="space-y-4">
-      {error && <p className="text-sm text-destructive dark:text-destructive-foreground">{error}</p>}
-      {assignments.length === 0 ? <p className="text-muted-foreground">No proposal reviews are assigned.</p> : assignments.map((assignment) => (
+      {error && <p className="text-sm text-destructive-foreground">{error}</p>}
+      {assignments.length === 0 ? (
+        <DashboardEmptyState
+          artwork="assignedProposals"
+          title="No proposal reviews are assigned."
+          className="rounded-xl border bg-card"
+        />
+      ) : assignments.map((assignment) => (
         <Card key={assignment.id}>
           <CardHeader><div className="flex items-center justify-between"><CardTitle>{assignment.title}</CardTitle><Badge>Version {assignment.versionNumber}</Badge></div><p className="text-sm text-muted-foreground">Applicant: {assignment.applicantName}</p></CardHeader>
           <CardContent className="space-y-3">
@@ -100,8 +107,15 @@ export function ProposedSupervisorConsentPanel({
   }
   return (
     <div className="space-y-4">
-      {error && <p className="text-sm text-destructive dark:text-destructive-foreground">{error}</p>}
-      {applications.length === 0 ? <p className="text-muted-foreground">No consent requests are pending.</p> : applications.map((application) => (
+      {error && <p className="text-sm text-destructive-foreground">{error}</p>}
+      {applications.length === 0 ? (
+        <DashboardEmptyState
+          artwork="consentRequests"
+          title="No consent requests are pending."
+          compact
+          className="rounded-xl border bg-card"
+        />
+      ) : applications.map((application) => (
         <Card key={application.id}><CardHeader><CardTitle>{application.proposalTitle ?? "Untitled proposal"}</CardTitle><p className="text-sm text-muted-foreground">Applicant: {application.applicantName}</p></CardHeader><CardContent className="space-y-3"><p className="whitespace-pre-wrap text-sm">{application.proposalAbstract}</p><div className="flex gap-2"><Button disabled={busy === application.id} onClick={() => void decide(application.id, "CONSENTED")}>Consent</Button><Button variant="outline" disabled={busy === application.id} onClick={() => void decide(application.id, "DECLINED")}>Decline</Button></div></CardContent></Card>
       ))}
     </div>
@@ -130,9 +144,12 @@ export function StudentResearchProposalsPanel({
 }) {
   if (proposals.length === 0) {
     return (
-      <p className="text-muted-foreground">
-        No research proposals have been submitted by your assigned students yet.
-      </p>
+      <DashboardEmptyState
+        artwork="researchProposals"
+        title="No research proposals have been submitted by your assigned students yet."
+        compact
+        className="rounded-xl border bg-card"
+      />
     );
   }
 

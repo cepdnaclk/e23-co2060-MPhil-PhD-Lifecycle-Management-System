@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, RotateCcw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -129,9 +130,9 @@ export function OutboxRecoveryPanel({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">
+          <h1 className="dashboard-page-title">
             Notification Recovery
-          </h2>
+          </h1>
           <p className="text-muted-foreground">
             Inspect queued lifecycle notifications and requeue failed delivery.
           </p>
@@ -162,7 +163,7 @@ export function OutboxRecoveryPanel({
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
           {error}
         </div>
       )}
@@ -193,15 +194,6 @@ export function OutboxRecoveryPanel({
                 <TableRow>
                   <TableCell colSpan={7} className="h-40 text-center">
                     <Loader />
-                  </TableCell>
-                </TableRow>
-              ) : messages.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="h-24 text-center text-muted-foreground"
-                  >
-                    No queued notifications match this filter.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -260,6 +252,12 @@ export function OutboxRecoveryPanel({
               )}
             </TableBody>
           </Table>
+          {!isLoading && !error && messages.length === 0 && (
+            <DashboardEmptyState
+              artwork="notificationRecovery"
+              title="No queued notifications match this filter."
+            />
+          )}
         </CardContent>
       </Card>
     </div>

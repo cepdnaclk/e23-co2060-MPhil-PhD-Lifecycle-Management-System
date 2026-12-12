@@ -68,7 +68,7 @@ export function ThreadSearch({ id, viewerId, participants, handleError, onJump }
         <Button type="submit" size="sm" variant="outline" disabled={busy}>Search messages</Button>
       </form>
       {busy && <p role="status" className="mt-2 text-sm text-muted-foreground">Searching…</p>}
-      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-destructive-foreground">{error}</p>}
       {results?.messages.length === 0 && <p role="status" className="mt-2 text-sm text-muted-foreground">No matching messages.</p>}
       {results && results.messages.length > 0 && <ul className="mt-2 max-h-56 divide-y overflow-y-auto" aria-label="Message search results">
         {results.messages.map((message) => <li key={message.sequence}>

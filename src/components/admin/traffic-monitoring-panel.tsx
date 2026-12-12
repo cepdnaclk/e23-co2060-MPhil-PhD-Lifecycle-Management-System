@@ -100,7 +100,7 @@ function TrafficMonitoringContent() {
     <div className="min-w-0 space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Traffic Monitoring</h1>
+          <h1 className="dashboard-page-title">Traffic Monitoring</h1>
           <p className="mt-1 text-sm text-muted-foreground">Request load, failures and response times for selected PGSMS routes.</p>
         </div>
         {showSample && (

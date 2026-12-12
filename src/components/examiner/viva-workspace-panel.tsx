@@ -45,6 +45,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -310,10 +311,10 @@ export function VivaWorkspacePanel({ vivas }: { vivas: ExaminerViva[] }) {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-4">
       <div className="flex items-center justify-between space-y-2 mb-8">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Assigned Vivas</h2>
+          <h1 className="dashboard-page-title">Assigned Vivas</h1>
           <p className="text-muted-foreground mt-2">
             Review the thesis, submit the independent report, then record your viva recommendation.
           </p>
@@ -349,12 +350,12 @@ export function VivaWorkspacePanel({ vivas }: { vivas: ExaminerViva[] }) {
 
       <div className="grid gap-6">
         {vivas.length === 0 ? (
-          <div className="rounded-md border border-dashed p-12 text-center">
-            <p className="text-lg font-bold">No assigned vivas</p>
-            <p className="text-sm text-muted-foreground mt-2">
-              Scheduled vivas will appear here.
-            </p>
-          </div>
+          <DashboardEmptyState
+            artwork="assignedVivas"
+            title="No assigned vivas"
+            description="Scheduled vivas will appear here."
+            className="rounded-xl border bg-card"
+          />
         ) : (
           vivas.map((viva) => {
             const canRecord = viva.thesis.status === "UNDER_EXAMINATION";

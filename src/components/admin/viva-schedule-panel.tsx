@@ -40,6 +40,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -122,9 +123,9 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
   );
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-4">
       <div className="flex items-center justify-between space-y-2 mb-8">
-        <h2 className="text-3xl font-bold tracking-tight">Schedule Vivas</h2>
+        <h1 className="dashboard-page-title">Schedule Vivas</h1>
       </div>
 
       {error && (
@@ -139,7 +140,7 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
         </div>
       )}
 
-      <div className="grid gap-10 xl:grid-cols-[0.8fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] xl:gap-8">
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -219,9 +220,10 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
           <div className="space-y-4">
             {theses.length === 0 ? (
               <Card>
-                <CardContent className="pt-6 text-center text-muted-foreground">
-                  No theses are currently under examination.
-                </CardContent>
+                <DashboardEmptyState
+                  artwork="scheduleVivas"
+                  title="No theses are currently under examination."
+                />
               </Card>
             ) : (
               theses.map((thesis) => (

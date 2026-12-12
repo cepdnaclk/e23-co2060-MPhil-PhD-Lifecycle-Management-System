@@ -2,7 +2,7 @@
 
 import { secureFetch } from "@/lib/security/client-request";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { getFirebaseClientAuth } from "@/lib/firebase/client";
 import {
   optionalSanitizedString,
@@ -13,6 +13,7 @@ import { z } from "zod";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -83,6 +84,7 @@ async function getAuthorizationHeader() {
 }
 
 export function UserManagementPanel() {
+  const createUserButton = useRef<HTMLButtonElement>(null);
   const [users, setUsers] = useState<AdminUserListItem[]>([]);
   const [selectedRole, setSelectedRole] = useState<"ALL" | AdminManagedRole>("ALL");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -241,7 +243,7 @@ export function UserManagementPanel() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">User Accounts</h2>
+          <h1 className="dashboard-page-title">User Accounts</h1>
           <p className="text-muted-foreground">
             Review and update access for students, supervisors, examiners, and staff.
           </p>
@@ -264,7 +266,7 @@ export function UserManagementPanel() {
             </SelectContent>
           </Select>
 
-          <Button onClick={() => setIsModalOpen(true)}>
+          <Button ref={createUserButton} onClick={() => setIsModalOpen(true)}>
             <UserPlus className="mr-2 h-4 w-4" />
             Create User
           </Button>
@@ -296,12 +298,6 @@ export function UserManagementPanel() {
                 <TableRow>
                   <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                     Loading user records...
-                  </TableCell>
-                </TableRow>
-              ) : users.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                    No matching users.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -348,11 +344,23 @@ export function UserManagementPanel() {
               )}
             </TableBody>
           </Table>
+          {!isLoading && !errorMessage && users.length === 0 && (
+            <DashboardEmptyState
+              artwork="manageUsers"
+              title="No matching users."
+            />
+          )}
         </CardContent>
       </Card>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent
+          className="sm:max-w-[600px]"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            createUserButton.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Create User</DialogTitle>
             <DialogDescription>

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { CheckCircle2, FileText, Loader2, RotateCcw } from "lucide-react";
+import { CheckCircle2, Loader2, RotateCcw } from "lucide-react";
 
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { SubmissionDocumentDownloadButton } from "@/components/student/submission-document-download-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -141,7 +142,7 @@ export function SupervisorProgressReviewPanel() {
 
   if (error || !data) {
     return (
-      <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive dark:border-destructive-border dark:bg-destructive dark:text-destructive-foreground">
+      <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive-foreground dark:border-destructive-border dark:bg-destructive">
         {error instanceof Error ? error.message : "Unable to load progress reports."}
       </div>
     );
@@ -156,10 +157,10 @@ export function SupervisorProgressReviewPanel() {
             Submitted reports from your assigned students will appear here.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex items-center gap-2 text-sm text-muted-foreground">
-          <FileText className="h-4 w-4" />
-          No progress reports are available.
-        </CardContent>
+        <DashboardEmptyState
+          artwork="monitorReports"
+          title="No progress reports are available."
+        />
       </Card>
     );
   }

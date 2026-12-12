@@ -50,6 +50,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/loader";
 import {
@@ -200,9 +201,9 @@ export function SupervisorAssignmentPanel() {
   const selectedStudent = students.find((s) => s.id === selectedStudentId);
 
   return (
-    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+    <div className="flex-1 space-y-4">
       <div className="flex items-center justify-between space-y-2 mb-8">
-        <h2 className="text-3xl font-bold tracking-tight">Supervisor Assignments</h2>
+        <h1 className="dashboard-page-title">Supervisor Assignments</h1>
       </div>
 
       {error && (
@@ -289,6 +290,12 @@ export function SupervisorAssignmentPanel() {
                   ))}
                 </TableBody>
               </Table>
+              {!error && students.length === 0 && (
+                <DashboardEmptyState
+                  artwork="supervisorAssignments"
+                  title="No students are available for supervisor assignment."
+                />
+              )}
             </CardContent>
           </Card>
         </div>

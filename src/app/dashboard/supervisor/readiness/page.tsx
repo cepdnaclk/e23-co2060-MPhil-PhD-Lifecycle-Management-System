@@ -56,9 +56,9 @@ export default async function SupervisorReadinessPage() {
   });
 
   return (
-    <div className="space-y-6 p-4 pt-6 md:p-8">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Thesis Readiness</h2>
+        <h1 className="dashboard-page-title">Thesis Readiness</h1>
         <p className="mt-2 text-muted-foreground">
           Verify academic and ethics prerequisites before forwarding a student to
           the HOD for examination approval.
