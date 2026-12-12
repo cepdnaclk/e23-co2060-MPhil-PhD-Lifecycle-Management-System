@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { deliverSeries, deliverWatches } from "@/lib/calendar/worker";
+import { withSerializableRetry } from "@/lib/prisma/transactions";
 import { GET, POST } from "@/app/api/calendar/route";
 import { verifyFirebaseToken, type VerifiedFirebaseToken } from "@/lib/firebase/admin";
 import { prisma } from "@/lib/prisma/client";
@@ -123,5 +125,34 @@ describe.skipIf(!enabled)("calendar HTTP handlers with PostgreSQL", () => {
     expect(entries[1].status).toBe("Open");
     await save("SUPERVISOR", { ...change, revision: 2, done: false });
     expect((await list("SUPERVISOR")).find((e) => e.id === id)?.status).toBe("Open");
+  });
+  it("delivers exactly once, skips cancellations and honors live membership", async () => {
+    const at = new Date("2030-06-01T04:15:00Z");
+    const event = create({ repeat: "WEEKLY", title: "Colloquium" });
+    const id = await save("EXAMINER", event);
+    const tick = (key: string) => withSerializableRetry((db) => deliverSeries(db, key, at));
+    expect(await tick(id)).toBe(1);
+    expect(await tick(id)).toBe(0);
+    expect((await prisma.calendarItem.findUnique({ where: { id } }))?.nextFireAt).toEqual(new Date("2030-06-08T04:15Z"));
+    expect(await prisma.notification.count({ where: { recipientId: ids.EXAMINER, message: { startsWith: "Colloquium" } } })).toBe(1);
+    await save("EXAMINER", { action: "update", id, revision: 1, draft: { ...event.draft, cancelled: true } });
+    expect(await withSerializableRetry((db) => deliverSeries(db, id, new Date("2030-06-08T04:15Z")))).toBe(0);
+    const group = await save("HOD", create({ audience: "GROUP", groupId, title: "Staff meeting" }));
+    expect(await tick(group)).toBe(1);
+    expect(await prisma.notification.count({ where: { recipientId: ids.EXAMINER, message: { startsWith: "Staff meeting" } } })).toBe(0);
+  });
+
+  it("resolves watched dates afresh and does not send stale reminders", async () => {
+    const { id: studentId } = await prisma.student.findUniqueOrThrow({ where: { userId: ids.STUDENT } });
+    const { id } = await prisma.studentMilestone.create({ data: { studentId, dueDate: new Date("2030-06-05T12:00Z"), sequenceNumber: 2 } });
+    const input = { action: "watch", key: "progress:" + id, minutes: 60 };
+    expect((await request("EXAMINER", input)).status).toBe(404);
+    await save("STUDENT", input);
+    await prisma.studentMilestone.update({ where: { id }, data: { dueDate: new Date("2030-06-07T12:00Z") } });
+    const fire = (day: string) => withSerializableRetry((db) => deliverWatches(db, ids.STUDENT, new Date(day + "T11:00Z")));
+    expect(await fire("2030-06-05")).toBe(1);
+    expect(await prisma.notification.count({ where: { recipientId: ids.STUDENT, title: "Academic reminder" } })).toBe(0);
+    expect(await fire("2030-06-07")).toBe(1);
+    expect(await fire("2030-06-07")).toBe(0);
   });
 });
