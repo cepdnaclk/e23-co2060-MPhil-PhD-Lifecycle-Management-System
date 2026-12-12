@@ -1,19 +1,25 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import { trustedAuthOrigin } from "@/lib/auth/email-actions";
 import { generateFirebasePasswordSetupLink } from "@/lib/firebase/admin";
 import { sendEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma/client";
 import { AccountError } from "./service";
 
 export function passwordRecoveryOrigin() {
-  if (process.env.ACCOUNT_PASSWORD_RECOVERY_ENABLED !== "true" ||
-      (process.env.PUBLIC_RATE_LIMIT_SECRET?.trim().length ?? 0) < 32 ||
-      !process.env.SMTP_HOST || !process.env.FIREBASE_PROJECT_ID) return null;
+  const enabled = process.env.ACCOUNT_PASSWORD_RECOVERY_ENABLED ?? "true";
+  if (enabled !== "true" || (process.env.PUBLIC_RATE_LIMIT_SECRET?.trim().length ?? 0) < 32) return null;
+
+  const required = [
+    process.env.DATABASE_URL, process.env.PUBLIC_RATE_LIMIT_SECRET, process.env.APP_BASE_URL,
+    process.env.SMTP_HOST, process.env.SMTP_PORT, process.env.SMTP_USER, process.env.SMTP_PASS,
+    process.env.FIREBASE_PROJECT_ID, process.env.FIREBASE_CLIENT_EMAIL, process.env.FIREBASE_PRIVATE_KEY,
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  ];
+  if (required.some((value) => !value?.trim() || /replace[-_ ]?me|example\.invalid/i.test(value))) return null;
+
   try {
-    const url = new URL(process.env.APP_BASE_URL ?? "");
-    const local = process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if ((url.protocol !== "https:" && !(local && url.protocol === "http:")) || url.username || url.password) return null;
-    return url.origin;
+    return trustedAuthOrigin(process.env.APP_BASE_URL ?? "");
   } catch {
     return null;
   }

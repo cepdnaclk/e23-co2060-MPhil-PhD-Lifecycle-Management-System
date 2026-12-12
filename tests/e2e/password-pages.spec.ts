@@ -84,17 +84,28 @@ for (const action of ["verifyEmail", "recoverEmail"] as const) {
   });
 }
 
-test("forgot-password navigation requests an email and displays a receipt", async ({ page }) => {
+test("forgot-password navigation offers a reset request or office contact details", async ({ page }) => {
   await page.route("**/api/auth/recovery", async (route) => {
     expect(route.request().postDataJSON()).toEqual({ email: "student@example.com" });
     await route.fulfill({ status: 202, json: { message: "If an eligible account uses this address, a reset link will be sent. Check your inbox and spam folder." } });
   });
   await page.goto("/login");
   const recoveryLink = page.getByRole("link", { name: "Forgot password?" });
-  test.skip(await recoveryLink.count() === 0, "Online password recovery is disabled in this deployment.");
+  await expect(recoveryLink).toBeVisible();
   await recoveryLink.click();
   await expect(page).toHaveURL(/\/forgot-password$/);
-  await page.getByLabel("Email address").fill("student@example.com");
+  const email = page.getByLabel("Email address");
+  const contact = page.getByRole("link", { name: "Department contact details" });
+  await expect(email.or(contact)).toBeVisible();
+  if (await contact.isVisible()) {
+    await expect(page.getByRole("status")).toContainText("Contact your postgraduate office");
+    await expect(contact).toHaveAttribute("href", "/#contact");
+    await expect(page.getByRole("button", { name: "Send reset link" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Back to sign in" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    return;
+  }
+  await email.fill("student@example.com");
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("If an eligible account");

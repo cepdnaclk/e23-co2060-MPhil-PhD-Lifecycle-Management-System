@@ -52,7 +52,7 @@ export function resolveDashboardPathFromRole(role: AppUserRole): string {
   return resolveLandingPage(role, null);
 }
 
-export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecoveryEnabled?: boolean } = {}) {
+export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
@@ -228,7 +228,12 @@ export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecover
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password" className="text-sm font-semibold">Password</Label>
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <Label htmlFor="password" className="text-sm font-semibold">Password</Label>
+              <Button asChild variant="link" className="h-auto px-0 py-1">
+                <Link href="/forgot-password">Forgot password?</Link>
+              </Button>
+            </div>
             <div className="flex h-11 items-center gap-2 rounded-lg border border-input bg-card px-3 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background dark:bg-field-surface">
               <input
                 id="password"
@@ -268,13 +273,6 @@ export function LoginForm({ passwordRecoveryEnabled = false }: { passwordRecover
         )}
         {searchParams?.get("reason") === "password-created" && (
           <p className="mt-3 text-sm text-muted-foreground" role="status">Your password is ready. Sign in to access your account.</p>
-        )}
-        {passwordRecoveryEnabled && (
-          <div className="mt-2">
-            <Button asChild variant="link" className="h-auto px-0 py-2">
-              <Link href="/forgot-password">Forgot password?</Link>
-            </Button>
-          </div>
         )}
       </CardContent>
     </Card>

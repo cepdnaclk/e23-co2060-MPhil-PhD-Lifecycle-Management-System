@@ -41,6 +41,11 @@ describe("LoginForm", () => {
     global.fetch = fetchMock;
   });
 
+  it("always links to password recovery from sign-in", () => {
+    render(<LoginForm />);
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+  });
+
   it("keeps credentials out of native form serialization", async () => {
     render(<LoginForm />);
 
