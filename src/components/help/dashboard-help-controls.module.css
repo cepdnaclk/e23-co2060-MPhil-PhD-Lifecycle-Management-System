@@ -1,6 +1,5 @@
 .controls {
   display: flex;
-  gap: 0.25rem;
 }
 
 .controls[hidden] {
@@ -41,8 +40,6 @@
     z-index: 30;
     inset-inline-start: max(var(--help-start), calc(env(safe-area-inset-left) + 0.5rem));
     inset-block-end: calc(var(--help-bottom) + env(safe-area-inset-bottom));
-    flex-direction: column;
-    gap: 0.5rem;
   }
 
   .controls[data-development] {

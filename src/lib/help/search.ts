@@ -2,7 +2,7 @@ import "server-only";
 
 import { type AppUserRole } from "@/types/auth";
 import { helpArticles, type HelpArticle } from "./articles";
-import { DASHBOARD_HELP_PATH, PUBLIC_HELP_PATH, type HelpCitation } from "./contract";
+import { DASHBOARD_HELP_PATH, PUBLIC_HELP_PATH } from "./contract";
 
 export type HelpViewer = AppUserRole | null;
 
@@ -18,11 +18,6 @@ export function visibleHelpArticles(viewer: HelpViewer) {
 
 export function findHelpArticle(viewer: HelpViewer, id: string) {
   return visibleHelpArticles(viewer).find((article) => article.id === id);
-}
-
-export function helpCitation(viewer: HelpViewer, id: string): HelpCitation | undefined {
-  const article = findHelpArticle(viewer, id);
-  return article && { title: article.title, href: `${helpIndexHref(viewer)}/${article.id}` };
 }
 
 const stopWords = new Set(
@@ -46,9 +41,7 @@ const index = new Map(helpArticles.map((article) => [
   },
 ]));
 
-export type HelpSearchMatch = { article: HelpArticle; matchedTerms: string[]; score: number };
-
-export function searchHelp(viewer: HelpViewer, query: string): HelpSearchMatch[] {
+export function searchHelp(viewer: HelpViewer, query: string): HelpArticle[] {
   const queryTerms = terms(query);
   return visibleHelpArticles(viewer)
     .map((article) => {
@@ -58,8 +51,9 @@ export function searchHelp(viewer: HelpViewer, query: string): HelpSearchMatch[]
         total + (entry.title.has(word) ? 6 : 0) + (entry.keywords.has(word) ? 4 : 0) +
         (entry.summary.has(word) ? 2 : 0) + (entry.body.has(word) ? 1 : 0),
       0);
-      return { article, matchedTerms, score: score + matchedTerms.length * 2 };
+      return { article, score: score + matchedTerms.length * 2 };
     })
     .filter(({ score }) => score > 0)
-    .sort((left, right) => right.score - left.score);
+    .sort((left, right) => right.score - left.score)
+    .map(({ article }) => article);
 }

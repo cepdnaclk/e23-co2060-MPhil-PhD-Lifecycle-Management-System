@@ -1,0 +1,15 @@
+Implement and verify an in-app Help Center for PGSMS. Add one Help link to the shared dashboard shell, including My Account, and provide links to public help from application and sign-in.
+
+Stage 1 — Audit the workflows and sources
+
+Start with the Markdown user guide, Department V1 permission matrix and route catalogue, and the implementing routes and authorization checks. Audit common tasks for applicants, Students, Supervisors, Examiners, Administrators, and HOD. Map each topic to a verified source, audience, destination route, and update owner. Include common access problems and verified support channels. Keep candidate records, account details, messages, academic decisions, and internal operations out of the published catalog.
+
+Stage 2 — Publish role-aware documentation and search
+
+Use one server-side article catalog with stable IDs, explicit audiences, and verification dates. Apply audience rules when browsing, searching, or opening a direct article URL. Keep restricted content out of public HTML, client bundles, and shared caches. Use dedicated Help Center routes so the academic Documents feature retains its own entry points. Verify destination links and handle no results and missing articles clearly.
+
+Stage 3 — Verify access, navigation, and layout
+
+- Check search results, article content, and destination routes for applicants and all five signed-in roles. Check anonymous access, unavailable articles, and access after switching roles.
+- Check the Help link on role dashboards and My Account with desktop and mobile layouts, the expanded and collapsed sidebar, keyboard navigation, and both themes. Keep the link clear of the Next.js indicator in development and verify its production position.
+- Run type checking, lint, unit and integration tests, the production build, and the relevant Playwright specs with isolated test configuration. Record the verification results and keep maintainer guidance current.
