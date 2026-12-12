@@ -23,7 +23,7 @@ export type Entry = {
   location: string; link: string; source: typeof sources[number]; attribution: string;
   allDay: boolean; status: "Open" | "Completed" | "Cancelled" | "Submitted" | "Waived" | "Returned" | "Overdue";
   edit?: Draft; revision?: number; people?: MessageRecipient[]; checked?: string[];
-  reminder: number | null; repeat: CalendarRepeat;
+  reminder: number | null; repeat: CalendarRepeat; override?: number; watchKey?: string;
 };
 export type CalendarPage = { entries: Entry[]; groups: Group[] };
 export type Period = { from: string; to: string; zone: string };

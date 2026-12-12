@@ -5,6 +5,7 @@ import { authorizeAudience, editable, groupsFor } from "./access";
 import { official, type Draft, type Viewer } from "./contract";
 import { notifyAudience } from "./notices";
 import { CalendarError, prepare, type Command } from "./schemas";
+import { sharedOccurrence } from "./shared";
 import { nextFire, occurrences } from "./time";
 
 async function announce(db: Prisma.TransactionClient, viewer: Viewer, row: CalendarItem, action: string, previous?: CalendarItem) {
@@ -32,9 +33,14 @@ export async function mutateCalendar(db: Prisma.TransactionClient, viewer: Viewe
     if (input.minutes === null) {
       await db.calendarWatch.deleteMany({ where: { userId, sourceKey } });
     } else {
-      const [entry] = await academicEntries(db, viewer, { keys: [sourceKey] }, "UTC", now);
-      if (!entry?.start || !["Open", "Returned"].includes(entry.status)) throw new CalendarError("This date is no longer available.", 404);
-      const data = { minutes: input.minutes, startsAt: new Date(entry.start) };
+      let startsAt: Date | undefined;
+      if (sourceKey.startsWith("item:")) startsAt = (await sharedOccurrence(db, userId, sourceKey))?.start;
+      else {
+        const [entry] = await academicEntries(db, viewer, { keys: [sourceKey] }, "UTC", now);
+        if (entry?.start && ["Open", "Returned"].includes(entry.status)) startsAt = new Date(entry.start);
+      }
+      if (!startsAt) throw new CalendarError("This date is no longer available.", 404);
+      const data = { minutes: input.minutes, startsAt };
       if (+data.startsAt - data.minutes * 60000 < +now) throw new CalendarError("Choose a reminder time in the future.");
       await db.calendarWatch.upsert({ where: { userId_sourceKey: { userId, sourceKey } }, create: { userId, sourceKey, ...data }, update: data });
     }

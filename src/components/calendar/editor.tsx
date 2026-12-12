@@ -14,7 +14,7 @@ const options = [[-1, "No reminder"], [0, "At start"], [15, "15 minutes before"]
   [1440, "1 day before"], [10080, "1 week before"]] as const;
 export const reminderText = (value: number | null) =>
   options.find(([n]) => n === (value ?? -1))?.[1] ?? `${value} minutes before`;
-export function Reminder({ value, change }: { value: number | null; change: (minutes: number | null) => void }) {
+export function Reminder({ value, change, shared }: { shared?: boolean; value: number | null; change: (minutes: number | null) => void }) {
   const [custom, setCustom] = useState(!options.some(([n]) => n === (value ?? -1)));
   return <div className={styles.pair}>
     <label><span className="inline-flex items-center gap-1"><Bell size={14} /> In-app reminder</span>
@@ -23,7 +23,7 @@ export function Reminder({ value, change }: { value: number | null; change: (min
         setCustom(v === "custom");
         change(v === "custom" ? 30 : v === "-1" ? null : Number(v));
       }}>
-        {options.map(([n, name]) => <option key={n} value={n}>{name}</option>)}
+        {options.map(([n, name]) => <option key={n} value={n}>{n === -1 && shared ? "Use organiser setting" : name}</option>)}
         <option value="custom">Custom</option>
       </select>
     </label>

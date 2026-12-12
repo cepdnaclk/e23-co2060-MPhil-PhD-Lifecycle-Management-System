@@ -34,7 +34,10 @@ export const command = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("delete"), ...version }),
   z.strictObject({ action: z.literal("progress"), ...version, day: z.union([day, z.literal("")]), done: z.boolean(),
     checked: z.array(z.uuid()).max(40).refine(unique) }),
-  z.strictObject({ action: z.literal("watch"), key: z.string().regex(/^(progress|ethics|viva|correction|expected):[\w-]{1,128}$/), minutes }),
+  z.strictObject({ action: z.literal("watch"), key: z.union([
+    z.string().regex(/^(progress|ethics|viva|correction|expected):[\w-]{1,128}$/),
+    z.templateLiteral(["item:", z.uuid(), ":", z.union([z.literal("once"), z.iso.date()])]),
+  ]), minutes }),
 ]);
 export type Command = z.infer<typeof command>;
 export const period = z.strictObject({ from: day, to: day, zone, published: z.enum(["yes","no"]).optional() })

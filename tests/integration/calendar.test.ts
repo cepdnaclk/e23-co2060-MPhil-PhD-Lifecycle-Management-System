@@ -142,6 +142,18 @@ describe.skipIf(!enabled)("calendar HTTP handlers with PostgreSQL", () => {
     expect(await prisma.notification.count({ where: { recipientId: ids.EXAMINER, message: { startsWith: "Staff meeting" } } })).toBe(0);
   });
 
+  it("lets a recipient privately replace a shared reminder without a duplicate", async () => {
+    const id = await save("HOD", create({ audience: "INVITED", targets: [ids.STUDENT], title: "Private override" }));
+    const key = "item:" + id + ":once";
+    const watch = { action: "watch", key, minutes: 60 };
+    expect((await request("ADMINISTRATOR", watch)).status).toBe(404);
+    await save("STUDENT", watch);
+    expect((await list("STUDENT")).find((e) => e.id === id)?.override).toBe(60);
+    expect(await withSerializableRetry((db) => deliverWatches(db, ids.STUDENT, new Date("2030-06-01T03:30Z")))).toBe(1);
+    expect(await withSerializableRetry((db) => deliverSeries(db, id, new Date("2030-06-01T04:15Z")))).toBe(1);
+    expect(await prisma.notification.count({ where: { recipientId: ids.STUDENT, title: "Calendar reminder", message: { startsWith: "Private override" } } })).toBe(1);
+  });
+
   it("resolves watched dates afresh and does not send stale reminders", async () => {
     const { id: studentId } = await prisma.student.findUniqueOrThrow({ where: { userId: ids.STUDENT } });
     const { id } = await prisma.studentMilestone.create({ data: { studentId, dueDate: new Date("2030-06-05T12:00Z"), sequenceNumber: 2 } });

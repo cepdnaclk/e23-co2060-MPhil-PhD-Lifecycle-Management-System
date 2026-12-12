@@ -19,10 +19,13 @@ export async function writeNotices(db: Prisma.TransactionClient, recipients: str
 }
 
 export async function notifyAudience(db: Prisma.TransactionClient, item: CalendarItem, label: string, at: Date, actorId?: string) {
+  const time = wall(at, item.zone);
+  const keyOverride = "item:" + item.id + ":" + (item.repeat === "NONE" ? "once" : time.slice(0, 10));
   const rows = await db.$queryRaw<{ id: string }[]>`
     SELECT viewer.id FROM users viewer JOIN calendar_items i ON i.id = ${item.id}
-    WHERE ${eligible}`;
-  const time = wall(at, item.zone);
+    WHERE ${eligible} AND (${!!actorId} OR NOT EXISTS (
+      SELECT 1 FROM calendar_watches w WHERE w."userId" = viewer.id AND w."sourceKey" = ${keyOverride}
+    ))`;
   const when = item.allDay ? time.slice(0, 10) : time.replace("T", " ") + " " + item.zone;
   const key = actorId ? `change:${item.id}:${item.revision}:${label}` : `reminder:${item.id}:${at.toISOString()}`;
   const recipients = rows.map((r) => r.id).filter((id) => id !== actorId);

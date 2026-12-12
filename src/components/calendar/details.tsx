@@ -16,14 +16,15 @@ export function Details({ item, zone, now, edit, save, busy }: {
   item: Entry; zone: string; now: number; edit: () => void; save: (command: Command) => void; busy: boolean;
 }) {
   const [deleting, setDeleting] = useState(false);
-  const [minutes, setMinutes] = useState(item.reminder);
+  const initialMinutes = item.watchKey ? item.override ?? null : item.reminder;
+  const [minutes, setMinutes] = useState(initialMinutes);
   const [checked, setChecked] = useState(item.checked ?? []);
   const task = item.category === "Task";
   const done = item.status === "Completed";
   const series = item.repeat !== "NONE";
   const academic = item.source === "Academic";
   const date = item.day && label(item.day, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const canWatch = academic && item.start && ["Open", "Returned"].includes(item.status) && Date.parse(item.start) > now;
+  const canWatch = (academic || item.watchKey) && item.start && ["Open", "Returned"].includes(item.status) && Date.parse(item.start) > now;
   return <div className={styles.form}>
     <div className="pr-6">
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-primary">
@@ -44,10 +45,11 @@ export function Details({ item, zone, now, edit, save, busy }: {
       {academic ? "Open academic record" : "Open " + new URL(item.link).hostname}<ArrowUpRight size={15} />
     </a>}
     {canWatch ? <form className="grid gap-3" onSubmit={(e) => {
-      e.preventDefault(); save({ action: "watch", key: item.id, minutes });
+      e.preventDefault(); save({ action: "watch", key: item.watchKey ?? item.id, minutes });
     }}>
-      <Reminder value={minutes} change={setMinutes} />
-      <Button disabled={busy || minutes === item.reminder} variant="outline">Save reminder</Button>
+      <Reminder value={minutes} change={setMinutes} shared={!!item.watchKey} />
+      {item.watchKey && <p className="text-xs text-muted-foreground">Only for this occurrence. Organiser setting · {reminderText(item.reminder)}</p>}
+      <Button disabled={busy || minutes === initialMinutes} variant="outline">Save reminder</Button>
     </form> : item.reminder !== null && <p className="flex items-center gap-2"><Bell size={16} />{reminderText(item.reminder)}</p>}
     {task && !!item.edit?.subtasks.length && <fieldset className="grid gap-2">
       <legend className="mb-2 font-semibold">Subtasks</legend>

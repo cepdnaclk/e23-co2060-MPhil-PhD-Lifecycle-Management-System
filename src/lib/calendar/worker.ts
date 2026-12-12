@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma/client";
 import { withSerializableRetry } from "@/lib/prisma/transactions";
 import { academicEntries } from "./academic";
 import { notifyAudience, writeNotices } from "./notices";
+import { sharedOccurrence } from "./shared";
 import { DAY, nextFire, wall } from "./time";
 
 export async function deliverSeries(db: Prisma.TransactionClient, id: string, now: Date) {
@@ -23,12 +24,27 @@ export async function deliverWatches(db: Prisma.TransactionClient, userId: strin
   const user = await db.user.findFirst({ where: { id: userId, isActive: true, firebaseUid: { not: null } }, select: { role: true } });
   const watches = await db.calendarWatch.findMany({ where: { userId } });
   if (!watches.length) return 0;
-  const events = user ? await academicEntries(db, { userId, role: user.role }, { keys: watches.map((w) => w.sourceKey) }, "UTC", now) : [];
+  const keys = watches.map((w) => w.sourceKey).filter((key) => !key.startsWith("item:"));
+  const events = user && keys.length ? await academicEntries(db, { userId, role: user.role }, { keys }, "UTC", now) : [];
   let sent = 0;
   for (const watch of watches) {
     const { sourceKey, minutes } = watch;
     const event = events.find((entry) => entry.id === sourceKey);
     const where = { userId_sourceKey: { userId, sourceKey } };
+    if (sourceKey.startsWith("item:")) {
+      const occurrence = await sharedOccurrence(db, userId, sourceKey);
+      if (!occurrence || +occurrence.start < +now - DAY) {
+        await db.calendarWatch.delete({ where });
+        continue;
+      }
+      const { id, start, day, message } = occurrence;
+      if (+start !== +watch.startsAt) await db.calendarWatch.update({ where, data: { startsAt: start } });
+      const due = +start - minutes * 60000;
+      if (due <= +now && due >= +now - DAY) {
+        sent += await writeNotices(db, [userId], "reminder:" + id + ":" + start.toISOString(), "Calendar reminder", message, day);
+      }
+      continue;
+    }
     if (!event?.start || !["Open", "Returned", "Overdue"].includes(event.status) || Date.parse(event.start) < +now - DAY) {
       await db.calendarWatch.delete({ where });
       continue;
@@ -38,7 +54,7 @@ export async function deliverWatches(db: Prisma.TransactionClient, userId: strin
     const changed = +watch.startsAt !== +startsAt;
     const ready = due <= +now && due >= +now - DAY;
     // The viva workflow already issues its own scheduling notices.
-    const moved = changed && !sourceKey.startsWith("viva:");
+    const moved = changed && (!sourceKey.startsWith("viva:") || (user?.role !== "STUDENT" && user?.role !== "EXAMINER"));
     if (moved || ready) {
       const message = [event.title, event.attribution, event.start.slice(0, 16).replace("T", " ") + " UTC"].join(" · ");
       const key = `academic:${sourceKey}:${event.start}:${ready ? "due" : "moved"}`;

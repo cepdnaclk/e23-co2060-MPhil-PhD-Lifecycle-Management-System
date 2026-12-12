@@ -84,6 +84,15 @@ export async function readCalendar(db: Prisma.TransactionClient, viewer: Viewer,
       });
     }
   }
+  const shared = entries.filter((entry) => !entry.edit && entry.source !== "Academic");
+  if (shared.length) {
+    const watches = await db.calendarWatch.findMany({ where: { userId: viewer.userId, sourceKey: { startsWith: "item:" } } });
+    const overrides = new Map(watches.map((w) => [w.sourceKey, w.minutes]));
+    for (const entry of shared) {
+      entry.watchKey = "item:" + entry.id + ":" + (entry.repeat === "NONE" ? "once" : entry.occurrence);
+      entry.override = overrides.get(entry.watchKey);
+    }
+  }
   entries.sort((a, b) => a.day.localeCompare(b.day) || Number(b.allDay) - Number(a.allDay)
     || (a.start ?? "").localeCompare(b.start ?? "") || a.title.localeCompare(b.title));
   return { entries, groups: groups.filter((group) => group.manage) };
