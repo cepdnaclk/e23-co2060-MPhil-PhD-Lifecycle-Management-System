@@ -200,6 +200,7 @@ export async function scheduleViva(
         include: { user: true },
       },
       examinerAssignments: {
+        where: { status: "ACCEPTED", endedAt: null, examiner: { user: { isActive: true, role: "EXAMINER" } } },
         include: {
           examiner: {
             include: { user: true },

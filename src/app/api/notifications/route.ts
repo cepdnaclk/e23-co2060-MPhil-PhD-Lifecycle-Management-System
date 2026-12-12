@@ -27,6 +27,7 @@ export const GET = withAuth(
           event: true,
           title: true,
           message: true,
+          actionUrl: true,
           isRead: true,
           createdAt: true,
         },

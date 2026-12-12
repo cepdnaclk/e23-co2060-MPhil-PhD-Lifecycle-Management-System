@@ -25,6 +25,7 @@ type DashboardNotification = {
   event: string;
   title: string;
   message: string;
+  actionUrl?: string | null;
   isRead: boolean;
   createdAt: string | Date;
 };
@@ -156,7 +157,10 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
   }
 
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+    <Sheet open={isOpen} onOpenChange={(open) => {
+      setIsOpen(open);
+      if (open) void loadNotifications();
+    }}>
       <SheetTrigger asChild>
         {trigger || (
           <Button variant="outline" className="relative" aria-label="Notifications">
@@ -226,6 +230,9 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
                       <p className="text-sm text-muted-foreground">
                         {notification.message}
                       </p>
+                      {notification.actionUrl?.match(/^\/dashboard\/calendar\?date=\d{4}-\d{2}-\d{2}$/) && (
+                        <a href={notification.actionUrl} className="text-sm font-medium text-primary underline">Open calendar</a>
+                      )}
                       <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-muted-foreground">
                         <Badge variant="secondary" className="font-normal">
                           {getEventLabel(notification.event)}

@@ -103,7 +103,7 @@ export function DashboardRoleLayout({
     return pathname === href || (href !== `/dashboard/${role}` && pathname.startsWith(`${href}/`));
   }
 
-  const navItems = getNavItems(role);
+  const navItems = [{ href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays }, ...getNavItems(role)];
   const overviewHref = `/dashboard/${role}`;
 
   return (
