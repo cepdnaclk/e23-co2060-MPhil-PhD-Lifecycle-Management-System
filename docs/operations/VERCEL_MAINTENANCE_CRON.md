@@ -1,5 +1,7 @@
 # Vercel Maintenance Cron
 
+University IT owns provider scheduling, secrets and service recovery. The [production workflow](GATED_SUPABASE_RELEASE.md) preserves this cron entry. Calendar reminders have a [separate schedule](CALENDAR.md).
+
 PGSMS uses `/api/cron/maintenance` to mark overdue milestones, remove expired
 staged uploads, recover stale outbox leases, and deliver queued notifications.
 

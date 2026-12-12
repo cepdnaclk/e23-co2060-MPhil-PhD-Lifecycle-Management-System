@@ -1,5 +1,7 @@
 # PGSMS Master System Audit, Workflow Reference, and Progress Register
 
+> Historical implementation evidence. The recorded versions, gaps and test results describe the review date. For current setup, access and deployment use the [IT handover](operations/HANDOVER.md), [release procedure](operations/GATED_SUPABASE_RELEASE.md) and [account actions](AUTH_EMAIL_ACTIONS.md).
+
 **Document ID:** PGSMS-MASTER-001
 **Implementation baseline version:** 1.0  
 **Report revision:** 1.6<br>

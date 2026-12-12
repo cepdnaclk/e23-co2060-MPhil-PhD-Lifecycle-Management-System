@@ -1,10 +1,12 @@
 # PGSMS user profile, account settings and personalization
 
+> Historical implementation evidence. The recorded versions, gaps and test results describe the review date. For current setup, access and deployment use the [IT handover](operations/HANDOVER.md), [release procedure](operations/GATED_SUPABASE_RELEASE.md) and [account actions](AUTH_EMAIL_ACTIONS.md).
+
 29 November 2026
 
 ## 1. Executive summary
 
-PGSMS now has a shared My Account area for Administrator, Student, Supervisor, Examiner and Head of Department. The implementation adds private customization while continuing to read official identity and academic context from the existing records. It reuses the dashboard shell, theme, motion and design tokens. Private profile pictures, password change and recovery are enabled in the local configuration. Hosted deployment requires environment-specific configuration. [Discovery audit](../output/profile-account-audit/REPORT.md)
+PGSMS now has a shared My Account area for Administrator, Student, Supervisor, Examiner and Head of Department. The implementation adds private customization while continuing to read official identity and academic context from the existing records. It reuses the dashboard shell, theme, motion and design tokens. University IT verifies storage, password change and recovery settings for each installation.
 
 ## 2. Implemented features
 
@@ -140,7 +142,7 @@ Recovery verification redeemed a real Firebase reset code for a separate tempora
 
 ## 19. Responsive and browser zoom verification
 
-Chrome fixtures passed 560 viewport checks and 490 native zoom checks across all seven sections, five roles and both themes. Tested widths were 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS px. Native zoom levels were 75%, 90%, 100%, 125%, 150%, 175% and 200%. Narrow cases used shortened viewport heights. The document and main region fit, the avatar trigger stayed in view and one account section was active. A remembered expanded sidebar fit at 768 CSS px, and the mobile navigation sheet still opened at 320 CSS px. [Browser measurements](../output/account-implementation/browser-verification.json)
+Chrome fixtures passed 560 viewport checks and 490 native zoom checks across all seven sections, five roles and both themes. Tested widths were 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS px. Native zoom levels were 75%, 90%, 100%, 125%, 150%, 175% and 200%. Narrow cases used shortened viewport heights. The document and main region fit, the avatar trigger stayed in view and one account section was active. A remembered expanded sidebar fit at 768 CSS px, and the mobile navigation sheet still opened at 320 CSS px. Browser measurements were collected locally.
 
 ## 20. Accessibility verification
 
@@ -148,13 +150,7 @@ The new UI uses semantic headings, labelled controls, in-context status/error an
 
 ## 21. Screenshots
 
-| Stage | Evidence |
-| --- | --- |
-| Before | [Original header identity fallback](../output/profile-account-audit/screenshots/admin-anonymous-shell-profile-fallback.png) |
-| After, role overview | [Administrator](../output/account-implementation/screenshots/account-administrator-overview.png) · [Student](../output/account-implementation/screenshots/account-student-overview.png) · [Supervisor](../output/account-implementation/screenshots/account-supervisor-overview.png) · [Examiner](../output/account-implementation/screenshots/account-examiner-overview.png) · [HOD](../output/account-implementation/screenshots/account-hod-overview.png) |
-| After, mobile dark | [Administrator personal profile](../output/account-implementation/screenshots/account-admin-profile-mobile-dark.png) · [Administrator appearance](../output/account-implementation/screenshots/account-admin-appearance-mobile-dark.png) |
-
-After screenshots contain synthetic identities and were captured from an isolated test copy.
+The original review compared the header identity fallback with the account overview for all five roles, then checked personal profile and appearance on mobile in dark mode. The local captures used synthetic identities. Keep any new authenticated captures in protected test evidence.
 
 ## 22. Regression verification
 
@@ -184,7 +180,7 @@ Email-address changes, MFA, per-device sessions, privacy export and account dele
 ## 25. Deployment
 
 1. Use a clean LF checkout and review the additive migration with the repository's migration guard. Apply it to staging with the existing deployment procedure before deploying the feature. Confirm historical ledger status before production rollout.
-2. For pictures, create a dedicated private Supabase bucket, set `SUPABASE_PROFILE_STORAGE_BUCKET`, retain service-only object access and verify the maintenance scheduler. Keep the bucket distinct from academic documents. Verify uploads and cleanup with a synthetic account before broad rollout.
+2. For pictures, use the [IT installer](operations/HANDOVER.md) to provision `SUPABASE_PROFILE_STORAGE_BUCKET`, retain service-only object access and verify the maintenance scheduler. Keep the bucket distinct from academic documents. Verify uploads and cleanup with a synthetic account before broad rollout.
 3. Verify Firebase email/password provider settings and effective policy. Set `ACCOUNT_PASSWORD_CHANGE_ENABLED=true` only after validation. Align Firebase recovery password requirements with the application's existing sign-in requirements.
 4. Validate Firebase authorized domains and the hosted action handler, `APP_BASE_URL`, SMTP and the rate-limit secret before setting `ACCOUNT_PASSWORD_RECOVERY_ENABLED=true`. A non-Vercel reverse proxy must control the forwarded client-IP header for source throttling.
 5. Supply authorized external E2E credentials separately and run the account suite by role before rollout. Users with older sessions should sign in again to initialize the private presentation marker.

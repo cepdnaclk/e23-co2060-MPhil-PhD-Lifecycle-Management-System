@@ -28,6 +28,12 @@
     "test:e2e:lifecycle": "node scripts/run-lifecycle-e2e.mjs",
     "audit:production": "npm audit --omit=dev --audit-level=high",
     "audit:all": "npm audit --audit-level=high",
+    "system:setup": "node scripts/operations.mjs setup",
+    "system:doctor": "node scripts/operations.mjs doctor",
+    "storage:setup": "node scripts/operations.mjs storage",
+    "admin:bootstrap": "node scripts/operations.mjs bootstrap",
+    "admin:resend": "node scripts/operations.mjs resend",
+    "test:operations": "vitest run tests/unit/operations.test.mjs tests/unit/release-contract.test.mjs tests/unit/migration-deployment-guard.test.mjs",
     "validate:env": "node scripts/validate-environment.mjs"
   },
   "dependencies": {

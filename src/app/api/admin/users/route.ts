@@ -24,12 +24,12 @@ const createAdminUserSchema = z.object({
   programType: z.enum(["MPHIL", "PHD"]).optional().nullable(),
 });
 
-export const GET = withAuth(async (request: NextRequest) => {
+export const GET = withAuth(async (request: NextRequest, context) => {
   try {
     const role = request.nextUrl.searchParams.get("role") ?? undefined;
     const users = await listAdminManagedUsers(role);
 
-    return NextResponse.json({ users });
+    return NextResponse.json({ users, currentUserId: context.auth.userId });
   } catch (error) {
     if (error instanceof AdminUserManagementError) {
       return NextResponse.json({ error: error.message }, { status: error.status });

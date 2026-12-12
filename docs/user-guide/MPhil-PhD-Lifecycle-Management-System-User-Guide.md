@@ -1,9 +1,9 @@
 # MPhil/PhD Lifecycle Management System User Guide
 
 **Organization:** Department of Computer Engineering, Faculty of Engineering, University of Peradeniya  
-**Document version:** 1.0  
+**Document version:** 1.2<br>
 **Application version:** 0.1.0  
-**Publication date:** 25 September 2026  
+**Publication date:** 12 December 2026<br>
 **Document status:** Draft for operational verification  
 **Intended audience:** Applicants, Students, Supervisors, Examiners, the PG Coordinator, and the Head of Department
 
@@ -13,9 +13,9 @@
 |---|---|
 | Document title | MPhil/PhD Lifecycle Management System User Guide |
 | System | Postgraduate Student Management System (PGSMS) |
-| Document version | 1.0 |
+| Document version | 1.2 |
 | Application version | 0.1.0 |
-| Publication date | 25 September 2026 |
+| Publication date | 12 December 2026 |
 | Document owner | Needs verification |
 | Status | Draft for operational verification |
 
@@ -133,6 +133,8 @@ Each public-application attachment must be 10 MB or smaller. A submission may co
 
 ### 4.2 Authenticated users
 
+University IT sends the first PG Coordinator invitation after installation. The PG Coordinator invites other users. Open the latest setup email, choose a private password and sign in using the invited address. Only IT staff need the [installation guide](../operations/HANDOVER.md).
+
 You need:
 
 - An active institutional account provisioned in PGSMS.
@@ -222,7 +224,7 @@ The sign-in page is shown in Figure 3.
 4. Use the profile menu to review your displayed identity and role.
 5. Select **Sign Out** when you finish.
 
-> [Screenshot required: current authenticated Overview page using anonymized data, showing the Workspace navigation, At a glance cards, Quick actions, Notifications, profile control, and Sign Out action. Capture one role only and identify the role in the figure title.]
+Use **My Account** for profile and appearance settings, **Calendar** for deadlines and personal tasks, **Messages** for conversations and **Help** for guidance specific to your role.
 
 # Part II - How-to guides
 
@@ -543,12 +545,12 @@ The sign-in page is shown in Figure 3.
 
 **Role:** Administrator / PG Coordinator
 
-1. Open **Manage Users**.
-2. Filter by role when needed.
-3. Use **Create User** only for an authorized operational need.
-4. Use **Deactivate** when access must be removed without deleting audit history.
+1. Open **Manage Users**. Check the directory for an existing account.
+2. Select **Create User**. Enter the institutional address and name, choose the approved role, then select **Confirm Creation**.
+3. To hand over coordination, choose **Administrator**. Ask the recipient to set a password through their own email and sign in. Confirm they can open **Manage Users**.
+4. The incoming administrator can then deactivate the departing account. This preserves records. You cannot deactivate yourself or remove the last active linked administrator.
 
-> **Warning:** Deactivation affects access. Verify the selected person and role before confirming.
+If an invitation fails, verify the address and contact IT. Never forward an invitation or share provider credentials.
 
 ### 11.4 Record Department ethics status
 
@@ -803,6 +805,8 @@ Document categories include application attachments, proposals, ethics approvals
 
 ## 18. Notifications and messages
 
+Open **Messages** to find active colleagues, start a conversation or read an authorized group. When files are enabled, each attachment may be up to 4 MiB, with at most five files and 12 MiB combined. File sharing requires a private bucket and approved scanning. Use the academic submission page for official evidence.
+
 PGSMS can create in-app notifications and email delivery intents after important committed workflow events. A notification may include a permitted dashboard destination.
 
 Messages do not replace the authoritative status displayed in the relevant workspace. If an email and the dashboard disagree, stop and ask the PG Coordinator to verify the record.
@@ -833,7 +837,7 @@ Examiner assignments are bound to an exact thesis version and document manifest.
 
 **Symptom:** The sign-in page reports an authentication or access error.  
 **Likely cause:** Incorrect credentials, inactive local account, mismatched role, or unavailable authentication service.  
-**Resolution:** Re-enter the assigned email and password. If the error continues, contact the PG Coordinator and provide your email address, role, time of the attempt, and the displayed error. Never send your password.
+**Resolution:** Check the address and select **Forgot password?** if needed. Follow the latest recovery email or the office contact instructions. If the error continues, contact the PG Coordinator and provide your email address, role, time of the attempt, and the displayed error. Never send your password.
 
 ### 22.2 A workspace or candidate is missing
 
@@ -970,10 +974,12 @@ No. HOD approval and PG Coordinator completion occur first. Graduation is record
 - **Authenticated screenshots:** Needs verification in a protected staging environment. Current role dashboards and decision screens require anonymized screenshots before final publication.
 - **Live integrations:** Production Firebase, Supabase Storage, SMTP, scheduled maintenance, monitoring, backup, and restore behaviour were not verified for this guide.
 - **Deployed accessibility:** Automated repository tests exist, but full assistive-technology and authenticated cross-role accessibility verification remains required.
-- **Operational release status:** The repository audit dated 24 September 2026 identifies deployment and operations work that must be assessed separately from this user guide.
+- **Release status** is maintained by University IT through the [release checklist](../operations/GATED_SUPABASE_RELEASE.md).
 
 ## 28. Revision history
 
 | Version | Date | Description | Author |
 |---|---|---|---|
 | 1.0 | 25 September 2026 | Initial repository-derived user guide in Markdown and DOCX formats | OpenAI Codex |
+| 1.1 | 10 October 2026 | Updated sign-in instructions and screenshots in the Word edition | Documentation Team |
+| 1.2 | 12 December 2026 | First invitation, coordinator handover, recovery and shared workspaces | Project maintainers |

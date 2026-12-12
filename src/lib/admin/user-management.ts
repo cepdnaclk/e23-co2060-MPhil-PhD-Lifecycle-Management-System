@@ -324,7 +324,10 @@ export async function createAdminManagedUser(input: CreateAdminUserInput) {
   }
 }
 
-export async function deactivateAdminManagedUser(userId: string): Promise<User> {
+export async function deactivateAdminManagedUser(userId: string, actorId: string): Promise<User> {
+  if (!actorId || userId === actorId) {
+    throw new AdminUserManagementError("You cannot deactivate your own account.", 403);
+  }
   const existingUser = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -352,12 +355,21 @@ export async function deactivateAdminManagedUser(userId: string): Promise<User> 
     );
   }
 
-  const updatedUser = await prisma.user.update({
-    where: { id: userId },
-    data: {
-      isActive: false,
-    },
-  });
+  const updatedUser = await prisma.$transaction(async (tx) => {
+    if (existingUser.role === UserRole.ADMINISTRATOR && existingUser.isActive) {
+      // Two concurrent handoffs must not remove both administrators.
+      const remaining = await tx.user.count({
+        where: {
+          id: { not: userId }, role: UserRole.ADMINISTRATOR, isActive: true,
+          firebaseUid: { not: null }, administrator: { isNot: null },
+        },
+      });
+      if (!remaining) {
+        throw new AdminUserManagementError("Keep at least one active administrator with a linked login.", 409);
+      }
+    }
+    return tx.user.update({ where: { id: userId }, data: { isActive: false } });
+  }, { isolationLevel: "Serializable" });
 
   if (existingUser.firebaseUid) {
     await updateFirebaseAuthUser(existingUser.firebaseUid, {

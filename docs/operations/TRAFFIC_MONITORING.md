@@ -1,5 +1,7 @@
 # Administrator traffic monitoring
 
+The coordinator can inspect service status and the notification queue. University IT owns infrastructure maintenance, credentials and [deployment](GATED_SUPABASE_RELEASE.md). The dashboard check is independent of the protected `system:doctor` command.
+
 Open **Traffic Monitoring** from the administrator dashboard or visit `/dashboard/admin/monitoring`. The page and `GET /api/admin/monitoring/traffic` require the `ADMINISTRATOR` role. The API serves private, non-cacheable responses. Filters accept `range=1h|6h|24h` and `group=all|APPLICATIONS|AUTHENTICATION|DASHBOARD|LIFECYCLE`. The default is one hour across all covered routes.
 
 Choose a metric card to switch the main chart. Select an interval to see its requests, 5xx rate, p95 duration and HTTP 429 count together. The chart supports arrow keys, Home and End, and the interval table exposes the same values. A disabled collector opens a labeled sample view, which uses a fixed fictional period and the same filters. With collection enabled, use **View sample data** and **Back to live** to switch modes.

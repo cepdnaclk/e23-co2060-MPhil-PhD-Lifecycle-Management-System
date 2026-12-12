@@ -1,10 +1,12 @@
 # Direct messaging
 
-The [academic messaging release report](../prompts/academic-messaging/release-report.md) covers current routes, groups, rollout configuration and validation.
+University IT provisions the message bucket through [storage setup](HANDOVER.md). It must be distinct from the academic and avatar buckets. Files require a verified malware scanner and a non-structural scan mode. Voice also needs `MESSAGING_VOICE_ENABLED=true`.
+
+The [academic messaging release report](academic-messaging/release-report.md) covers current routes, groups, rollout configuration and validation.
 
 Open **Messages** using the floating button at the lower right of any dashboard. Search by the beginning of an official display name using at least three characters. Results show up to ten active, Firebase-linked accounts with their Department roles. Students, Supervisors, Examiners, Administrators, and the Head of Department use the same directory and can start a conversation with any other listed account.
 
-Only the two participants can open a conversation. A deactivated participant loses access and disappears from search. The other participant can still browse and mark the history as read. New messages resume if the account is reactivated. Permanent deletion of a participant's user record removes the corresponding conversations and messages.
+Only the two participants can open a direct conversation. Group access depends on membership and academic assignments. A deactivated participant loses access and disappears from search. The other participant can still browse and mark the history as read. New messages resume if the account is reactivated. Permanent deletion of a participant's user record removes the corresponding conversations and messages.
 
 Messages support plain text up to 2,000 characters. **Sent** appears after the server confirms that PostgreSQL saved the message. Use **Retry send** if a send could not be confirmed. Retrying uses the same send identifier, so a lost acknowledgement cannot create a second copy. Drafts are kept in the current browser workspace until it closes or the session changes.
 

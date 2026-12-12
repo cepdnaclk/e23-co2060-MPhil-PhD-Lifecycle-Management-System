@@ -75,6 +75,7 @@ describe("admin user routes", () => {
     expect(response.status).toBe(200);
     expect(listAdminManagedUsers).toHaveBeenCalledWith("SUPERVISOR");
     await expect(response.json()).resolves.toMatchObject({
+      currentUserId: "user-admin-1",
       users: [
         expect.objectContaining({
           id: "user-supervisor-1",
@@ -152,7 +153,7 @@ describe("admin user routes", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(deactivateAdminManagedUser).toHaveBeenCalledWith("user-archive-1");
+    expect(deactivateAdminManagedUser).toHaveBeenCalledWith("user-archive-1", "user-admin-1");
     await expect(response.json()).resolves.toMatchObject({
       user: {
         id: "user-archive-1",

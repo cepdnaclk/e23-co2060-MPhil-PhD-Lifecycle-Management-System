@@ -1,5 +1,7 @@
 # Migration History Reconciliation
 
+This is a historical exception procedure for one legacy ledger. For fresh installations and routine updates use [handover](HANDOVER.md) and [releases](GATED_SUPABASE_RELEASE.md).
+
 ## Scope
 
 The populated development database contains an applied migration named

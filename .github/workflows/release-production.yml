@@ -1,0 +1,152 @@
+name: Gated production release
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type RELEASE after reviewing backup, rehearsal, target and Vercel auto-deploy settings'
+        required: true
+        type: string
+      backup:
+        description: 'Verified database and file backup record, or EMPTY for a new installation'
+        required: true
+        type: string
+      rehearsal:
+        description: 'Reviewed staging rehearsal reference (no credentials)'
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pgsms-production-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'RELEASE'
+    name: Migrate, verify, deploy and smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      RELEASE_SUPABASE_PROJECT_REF: ${{ vars.RELEASE_SUPABASE_PROJECT_REF }}
+      RELEASE_FIREBASE_PROJECT_ID: ${{ vars.RELEASE_FIREBASE_PROJECT_ID }}
+      RELEASE_APP_URL: ${{ vars.RELEASE_APP_URL }}
+      RELEASE_BACKUP: ${{ inputs.backup }}
+      RELEASE_REHEARSAL: ${{ inputs.rehearsal }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_CLI_VERSION: ${{ vars.VERCEL_CLI_VERSION }}
+    steps:
+      - name: Require reviewed main commit and successful CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          BACKUP: ${{ inputs.backup }}
+          REHEARSAL: ${{ inputs.rehearsal }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$CONFIRMATION" = RELEASE
+          [[ "$BACKUP" =~ [^[:space:]] && "$REHEARSAL" =~ [^[:space:]] ]]
+          test -n "$RELEASE_SUPABASE_PROJECT_REF"
+          test -n "$RELEASE_FIREBASE_PROJECT_ID"
+          test -n "$RELEASE_APP_URL"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          for workflow in ci.yml codeql.yml; do
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&branch=main&event=push&per_page=1" --jq '.workflow_runs[0].conclusion // "missing"')
+            if [ "$conclusion" != success ]; then
+              echo "Required workflow $workflow has not succeeded for this exact commit."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: '24.15.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install and validate locked application dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm run prisma:generate
+          npm run test:operations
+          npm run prisma:migrate:check
+      - name: Install reviewed Vercel CLI version
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERCEL_CLI_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -n "$VERCEL_ORG_ID"
+          test -n "$VERCEL_PROJECT_ID"
+          npm install --global "vercel@$VERCEL_CLI_VERSION"
+      - name: Pull production configuration from the linked Vercel project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$VERCEL_TOKEN"
+          umask 077
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          test -s .vercel/.env.production.local
+          jq -e --arg org "$VERCEL_ORG_ID" --arg project "$VERCEL_PROJECT_ID" '.orgId == $org and .projectId == $project' .vercel/project.json
+      - name: Verify target and required private storage buckets before migration
+        env:
+          RELEASE_DATABASE_URL: ${{ secrets.RELEASE_DATABASE_URL }}
+        run: |
+          test -n "$RELEASE_DATABASE_URL"
+          node --env-file=.vercel/.env.production.local scripts/release-backend.mjs --preflight
+      - name: Build exact release artifact before database changes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+      - name: Prepare browser smoke checks before database changes
+        run: npx playwright install --with-deps chromium
+      - name: Apply approved migrations and verify schema and storage
+        env:
+          RELEASE_DATABASE_URL: ${{ secrets.RELEASE_DATABASE_URL }}
+          APPROVAL_JSON: ${{ secrets.PGSMS_MIGRATION_APPROVAL_JSON }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          umask 077
+          approval=$(mktemp)
+          trap 'rm -f "$approval"' EXIT
+          if [ -n "$APPROVAL_JSON" ]; then
+            printf '%s' "$APPROVAL_JSON" > "$approval"
+            export PGSMS_MIGRATION_APPROVAL_FILE="$approval"
+          else
+            unset PGSMS_MIGRATION_APPROVAL_FILE
+          fi
+          unset APPROVAL_JSON GH_TOKEN
+          node --env-file=.vercel/.env.production.local scripts/release-backend.mjs --apply
+      - name: Deploy the verified prebuilt artifact to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          unset GH_TOKEN
+          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
+      - name: Test production landing, login and database-backed supervisor API
+        env:
+          RELEASE_APP_URL: ${{ vars.RELEASE_APP_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/release-smoke.mjs
+          PLAYWRIGHT_BASE_URL="$RELEASE_APP_URL" npx playwright test tests/e2e/public-accessibility.spec.ts
+      - name: Remove downloaded production environment files
+        if: always()
+        shell: bash
+        run: rm -f .vercel/.env.production.local

@@ -6,6 +6,8 @@ A full-stack academic operations platform for managing the postgraduate research
 
 ---
 
+**University IT** owns installation, cloud services, releases and recovery. Start with the [installation and handover guide](docs/operations/HANDOVER.md) or [release an update](docs/operations/GATED_SUPABASE_RELEASE.md). PG Coordinators manage academic accounts under **Manage Users**. The [user guide](docs/user-guide/MPhil-PhD-Lifecycle-Management-System-User-Guide.md) covers coordinator handover.
+
 ## Table of Contents
 
 - [Overview](#overview)
@@ -111,7 +113,7 @@ The platform covers the complete postgraduate lifecycle:
 
 | Component | Technology |
 |---|---|
-| **Frontend** | Next.js 14 App Router, React 18, TypeScript |
+| **Frontend** | Next.js 16 App Router, React 19, TypeScript |
 | **Styling** | Tailwind CSS |
 | **Backend** | Next.js Route Handlers |
 | **Database** | Supabase PostgreSQL + Prisma ORM |
@@ -178,18 +180,18 @@ Layered Representation:
 
 ### Prerequisites
 
-* Node.js `18.17.0` or higher (Node.js `24.x` recommended)
+* Node.js `24.15.0` (see `.nvmrc`)
 * `npm` package manager
 * PostgreSQL database instance (local or Supabase)
 * Firebase project credentials
-* Supabase project and storage bucket
+* Supabase project with separate private buckets for academic files, avatars and messaging
 
 ### Installation
 
 ```bash
 git clone https://github.com/cepdnaclk/e23-co2060-MPhil-PhD-Lifecycle-Management-System.git
 cd e23-co2060-MPhil-PhD-Lifecycle-Management-System
-npm install
+npm ci
 ```
 
 ### Environment Configuration
@@ -204,15 +206,18 @@ Populate `.env` with required credentials for PostgreSQL, Firebase, Supabase, an
 
 ### Database Setup
 
-1. Generate Prisma Client bindings:
-   ```bash
-   npm run prisma:generate
-   ```
+For local development set `DATABASE_URL` to an isolated local database, then run the following commands.
 
-2. Run database migrations:
-   ```bash
-   npm run prisma:migrate
-   ```
+```sh
+npm run prisma:generate
+npm run prisma:migrate:check
+npm run prisma:migrate:deploy
+npm run prisma:migrate:status
+```
+
+Use `npm run prisma:migrate -- --name describe_change` only to author a new development migration. Commit its SQL with the schema. GitHub Actions checks the change on a fresh database. University IT dispatches the reviewed release from a green `main`.
+
+For a new hosted installation follow the [IT checklist](docs/operations/HANDOVER.md) before running `npm run system:setup -- --apply`. It checks the target, creates missing private buckets, deploys migrations, fills missing programme rules and invites the first administrator by email. Run `npm run system:doctor` to verify the installation. Existing installations use the release workflow.
 
 ### Development Server
 
@@ -222,15 +227,12 @@ Start the local development server:
 npm run dev
 ```
 
-The application will be accessible at `http://localhost:3000`.
+The application will be accessible at `http://localhost:3000`. Use `APP_BASE_URL` matching that origin for local email links.
 
-### Local Testing Utilities
+### Account testing
 
-When running the application locally without an active SMTP configuration, password setup emails will not be delivered. You can manually generate a Firebase password setup link for any user account (e.g., a newly admitted student or a test user) by running the included utility script:
+Use an isolated Firebase project or emulator and a test mail relay. A database fixture alone has no login. Never print live password links. The first administrator chooses a password through a one-time link. All later invitations use the platform.
 
-```bash
-npx tsx scratch/generate-link.mjs <user-email-address>
-```
 ---
 
 ## Repository Structure
@@ -286,6 +288,8 @@ Role-restricted dashboards reside under `/dashboard`:
 - `/dashboard/supervisor` — Supervisor management workspace
 - `/dashboard/examiner` — Examination workspace
 - `/dashboard/admin` — Administrative operations suite
+- `/dashboard/hod` — Department academic decisions
+- `/dashboard/account`, `/dashboard/messages`, `/dashboard/calendar` and `/dashboard/help` — Shared authenticated workspaces
 
 The common dashboard shell is implemented in `src/components/dashboard/dashboard-role-layout.tsx`.
 
@@ -332,33 +336,30 @@ Backend route handlers are defined in `src/app/api`. Primary domains include:
 
 Key configuration categories in `.env`:
 
-* **Database & Storage:** `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`
+* **Database & Storage:** `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `SUPABASE_PROFILE_STORAGE_BUCKET`, `SUPABASE_MESSAGING_STORAGE_BUCKET`
 * **Firebase Auth:** `NEXT_PUBLIC_FIREBASE_API_KEY`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`
 * **Email & Session:** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SESSION_COOKIE_NAME`
 * **Document Safety:** `MALWARE_SCANNER_URL`, `MALWARE_SCANNER_TOKEN`, `PUBLIC_RATE_LIMIT_SECRET`
 * **Monitoring:** `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`
 
-For a Vercel deployment backed by Supabase, `DATABASE_URL` must use the
-Supavisor **transaction-mode** endpoint on port `6543`, not the session-mode
-endpoint on port `5432`. Start with one Prisma connection per serverless
-instance:
+For the Vercel runtime, configure `DATABASE_URL` with the Supavisor
+**transaction-mode** endpoint on port `6543`. University IT uses a separate
+`RELEASE_DATABASE_URL` on port `5432` for migrations. Start with one Prisma
+connection per serverless instance.
 
 ```text
 postgresql://USER:PASSWORD@HOST:6543/postgres?sslmode=require&pgbouncer=true&connection_limit=1
 ```
 
-Keep database credentials in Vercel environment variables; never commit the
-completed connection string.
+Keep runtime credentials in Vercel and the migration credential in the
+protected release environment. Never commit the completed connection string.
 
 Public application documents are uploaded directly from the browser to a
 short-lived Supabase signed URL and then verified by the application server.
 Production fails closed before issuing an upload URL when the authenticated
-HTTPS malware scanner is not configured. For temporary demonstrations with
-synthetic documents, set `ALLOW_UNSCANNED_UPLOADS=true` in the Vercel deployment
-and leave `MALWARE_SCANNER_URL` and `MALWARE_SCANNER_TOKEN` unset. The application
-still checks size, type, checksum, and ZIP structure, but does not scan for
-malware. Such files retain a `PENDING` malware scan status. Remove the bypass
-and provision a scanner before accepting real student documents.
+HTTPS malware scanner is missing. The production release workflow rejects
+scan bypasses. Provision the [private scanner](docs/operations/CI_AND_MIGRATION_GATES.md)
+before accepting real student documents.
 `FILE_SCAN_MODE=structural` remains local/test-only.
 
 ---
@@ -368,7 +369,8 @@ and provision a scanner before accepting real student documents.
 Execute tests with Vitest and Playwright:
 
 ```bash
-npm test                      # Run all tests
+npm test                      # Unit and integration suites
+npm run test:operations       # Installation and release checks
 npm run test:unit             # Unit tests
 npm run test:integration      # Integration tests
 npm run test:e2e              # E2E browser tests

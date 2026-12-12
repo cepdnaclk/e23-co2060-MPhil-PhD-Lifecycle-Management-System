@@ -1,5 +1,7 @@
 # Department V1 Populated Migration and Recovery Rehearsal
 
+Historical rehearsal only. Record a separate backup and rehearsal for each [production release](GATED_SUPABASE_RELEASE.md).
+
 **Date:** 27 July 2026
 
 **Scope:** Final 17-migration Department V1 repository state

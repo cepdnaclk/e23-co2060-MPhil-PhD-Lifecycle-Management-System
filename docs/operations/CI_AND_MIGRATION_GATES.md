@@ -1,23 +1,10 @@
 # PGSMS CI, Dependency, and Migration Gates
 
-**Document ID:** PGSMS-OPS-002
-**Applies from:** WP-02 working-tree checkpoint, 25 July 2026  
-**Owner:** Repository maintainers; project owner/deployer approval remains required  
-**Purpose:** Define the repeatable quality, dependency, browser, database, and deployment controls introduced by WP-02.
+Updated 12 December 2026. University IT owns hosted releases. Follow the [installation checklist](HANDOVER.md) for a new department and the [release procedure](GATED_SUPABASE_RELEASE.md) for updates.
 
 ## 1. Supported baseline
 
-| Area | Supported baseline |
-|---|---|
-| Runtime | Node.js `24.15.0`, constrained to major 24 by `package.json`; npm `11.12.1` |
-| Framework | Next.js `16.2.11`, React/React DOM `19.2.7` |
-| Authentication/services | Firebase `12.16.0`, Firebase Admin `14.2.0`, Supabase JS `2.105.x` |
-| Email/monitoring | Nodemailer `9.0.3`, Sentry for Next.js `10.66.0` |
-| Test/tooling | Vitest `3.2.7`, Playwright `1.61.1`, ESLint `9.39.5`, TypeScript `5.8.3` |
-| Database tooling | Prisma Client/CLI `5.22.0`; CI PostgreSQL `16.4` |
-| Locking | `package-lock.json`, `.nvmrc`, `engines`, and `packageManager` are authoritative |
-
-The repository uses webpack for `dev` and `build` while the current Sentry and styling integration is validated. A later Turbopack change must be treated as a separate, tested change.
+Use Node 24.15.0 and npm 11.12.1. This checkout uses Next.js 16, React 19, Prisma 5, Firebase Admin 14 and PostgreSQL. See `package.json` and `package-lock.json` for exact dependency versions. CI runs PostgreSQL 16.4. The application compiles with webpack.
 
 ## 2. Required local checks
 
@@ -28,6 +15,7 @@ npm ci --no-audit --no-fund
 npm run prisma:generate
 npm run prisma:validate
 npm run prisma:migrate:check
+npm run test:operations
 npm run typecheck
 npm run lint
 npm test
@@ -37,7 +25,7 @@ npm run build
 npm run test:e2e
 ```
 
-`npm test` runs the unit and mocked integration suites. The real database test is intentionally skipped unless a safe `TEST_DATABASE_URL` is supplied. `npm run test:e2e` runs the public Chromium and accessibility smoke set. Tests tagged `@external` require isolated Firebase, Supabase, and authenticated test accounts and are run separately with `npm run test:e2e:external`; that command requires `PGLMS_E2E_CREDENTIALS_FILE` to point to a protected absolute path outside the repository and fails closed otherwise. Credential-bearing tests wait for client hydration and disable traces, screenshots, and video.
+`npm test` runs the unit and mocked integration suites. Database-backed suites require an isolated `TEST_DATABASE_URL`. CI separately sets `PGLMS_INSTALL_TEST_URL` to an empty migrated loopback `pglms_ci` database to test competing first-admin attempts with simulated Firebase and mail. `npm run test:e2e` runs the public Chromium and accessibility smoke set. Tests tagged `@external` require isolated Firebase, Supabase, and authenticated test accounts and are run separately with `npm run test:e2e:external`; that command requires `PGLMS_E2E_CREDENTIALS_FILE` to point to a protected absolute path outside the repository and fails closed otherwise. Credential-bearing tests wait for client hydration and disable traces, screenshots, and video.
 
 `npm run test:e2e:lifecycle` is the destructive authenticated release journey.
 It requires `PGLMS_E2E_DATABASE_URL` to resolve to a local PostgreSQL database
@@ -48,6 +36,11 @@ application port, disables retries and SMTP, and removes the identities and
 temporary credentials in teardown. It never accepts the normal or remote
 `DATABASE_URL` and never clears Supabase Storage. Live storage, scanner, and
 SMTP validation remain separate release gates.
+
+The CI database starts with simulated Supabase grants for `anon` and `authenticated`.
+The installation test checks that the final application tables and migration ledger
+are inaccessible to those roles. Review privileges in every migration that creates a
+new table. Repeat this check on staging before approval.
 
 ### Malware-scanner contract
 
@@ -94,16 +87,9 @@ Repository settings are not represented by source files. Their verified
 - Do not use `npm audit fix --force` as an automated remediation step because it can install breaking or older direct dependencies.
 - Review all `overrides` after each direct dependency upgrade and remove them when the upstream dependency graph carries a compatible patch.
 
-### Current accepted residuals
+### Audit evidence
 
-Reviewed on 25 July 2026; review again by 25 August 2026 or immediately when an upstream patch is released.
-
-| Scope | Count | Dependency path | Current assessment and action |
-|---|---:|---|---|
-| Production | 6 moderate | `firebase-admin` → Google Cloud Storage/request clients → `uuid` | The vulnerable UUID buffer API is transitive; the application does not call it directly. Track Firebase Admin/Google Cloud releases and retest before removing the exception. |
-| Development only | 3 moderate | `shadcn` → MCP SDK → Hono Node adapter | The affected static-serving adapter is installed for developer tooling and is not part of the deployed application. Update when a compatible `shadcn` graph is available. |
-
-The lockfile currently overrides vulnerable transitive versions of `minimatch`, `postcss`, Next.js's optional `sharp`, and a Firebase Admin Firestore cleanup utility. Each override has passed clean install, strict lint, type checking, tests, and production build.
+Record the audit output for the exact release SHA. Historical package counts are not a security assessment of a new release. Both audit jobs run against the committed lockfile.
 
 ## 5. Test environment safety
 
@@ -147,16 +133,11 @@ the backup, rehearsal, or change approval itself.
 
 ## 7. Deployment and recovery sequence
 
-1. Confirm all required hosted checks pass for the exact commit.
-2. Create and verify a restorable database backup; record the backup identifier and expected RPO/RTO.
-3. Rehearse the exact migration and application artifact on an isolated production-like copy.
-4. Schedule a maintenance window if locking, backfill duration, or compatibility requires it.
-5. Deploy the exact previously tested application artifact.
-6. Run `npm run prisma:migrate:deploy`; never use `prisma migrate dev` in a deployed environment.
-7. Confirm `npm run prisma:migrate:status`, application health, authentication, role access, uploads/downloads, notifications, and scheduled-job behavior.
-8. Monitor errors, delivery failures, and database performance through the agreed observation window.
+After verifying recovery evidence, run **Gated production release** against a successful main commit. The job checks provider targets and buckets, builds the artifact, applies approved migrations, checks schema drift and client grants, publishes the prebuilt artifact and runs public smoke tests. See [the release guide](GATED_SUPABASE_RELEASE.md) for configuration, troubleshooting and rollback.
 
-Application rollback uses the retained prior artifact and lockfile only when it remains schema-compatible. Prisma has no automatic down-migration guarantee. If a migration corrupts or removes data, recover from the verified backup or execute an approved roll-forward repair; do not improvise a destructive reversal.
+The approval fingerprint includes the Supabase project suffix on a shared pooler. Replace any old shared-host approval. Do not modify reviewed migration SQL to resolve checksum errors.
+
+The dated sections below are historical evidence only. Rehearse each new release separately.
 
 ## 8. Populated migration rehearsal addendum — 26 July 2026
 

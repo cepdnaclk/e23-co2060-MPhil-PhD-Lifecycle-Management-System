@@ -1,5 +1,7 @@
 # Department PGSMS Version 1 Implementation Register
 
+> Historical implementation evidence. The recorded versions, gaps and test results describe the review date. For current setup, access and deployment use the [IT handover](operations/HANDOVER.md), [release procedure](operations/GATED_SUPABASE_RELEASE.md) and [account actions](AUTH_EMAIL_ACTIONS.md).
+
 ## Baseline
 
 | Field | Evidence |

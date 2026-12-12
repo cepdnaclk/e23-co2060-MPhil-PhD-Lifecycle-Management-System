@@ -1,5 +1,7 @@
 # Account email destinations
 
+University IT sends the first invitation through the [installation commands](operations/HANDOVER.md). The CLI sends a Firebase password setup link through SMTP after committing the linked account. If delivery fails, use `npm run admin:resend -- --apply` for a recipient who has never signed in. The regular recovery form serves returning users.
+
 1 December 2026
 
 ## Routes and coverage

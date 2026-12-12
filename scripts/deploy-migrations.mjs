@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 import { PrismaClient } from "@prisma/client";
 import nextEnv from "@next/env";
@@ -122,8 +123,8 @@ async function main() {
   console.log(
     `Migration deployment guard passed for ${target.databaseName}/${target.schemaName} (${decision.reason}).`,
   );
-  const command = process.platform === "win32" ? "npx.cmd" : "npx";
-  const result = spawnSync(command, ["prisma", "migrate", "deploy"], {
+  const cli = createRequire(import.meta.url).resolve("prisma/build/index.js");
+  const result = spawnSync(process.execPath, [cli, "migrate", "deploy"], {
     cwd: repositoryRoot,
     env: process.env,
     stdio: "inherit",

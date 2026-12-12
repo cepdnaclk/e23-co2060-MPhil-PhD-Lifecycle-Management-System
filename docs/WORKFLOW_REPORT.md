@@ -1,5 +1,7 @@
 # Department PGSMS Version 1 Workflow Report
 
+**Operations update, December 2026.** University IT handles the first invitation, migration approvals, private storage and provider recovery. PG Coordinators manage subsequent accounts. Follow [the handover](operations/HANDOVER.md) and [production release procedure](operations/GATED_SUPABASE_RELEASE.md). The following academic workflow report records the July baseline.
+
 Updated from the implemented repository state on 26 July 2026. This document
 supersedes the former renewable-registration, review-panel, routine
 progress-Examiner, Supervisor sign-off, and Examiner-outcome workflow report.

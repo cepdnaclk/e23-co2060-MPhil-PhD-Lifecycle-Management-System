@@ -1,6 +1,8 @@
 # Character-led workspace guide
 
-Implemented 3 December 2026. The person and environmental illustrations are intentionally temporary placeholders, as requested. The character is unnamed. Existing application branding and the 44px sparkle entry point are preserved.
+Implemented 3 December 2026. The person and environmental illustrations are temporary placeholders. The character is unnamed. Existing application branding and the 44px sparkle entry point are preserved.
+
+University IT configures optional AI and voice settings through the [help center runbook](HELP_CENTER.md). The assistant uses the signed-in academic role. It has no installation or deployment permissions.
 
 ## Audit and implementation
 
@@ -84,13 +86,6 @@ Verification uses only synthetic accounts and disposable loopback PostgreSQL/Fir
 
 The production preview used a separate ignored output directory, the existing dependencies/assets, a disposable local database and the Firebase Auth emulator. Provider generation stayed disabled. Deterministic answer/stream/error/voice fixtures exercise those UI states without using real academic data or an external provider. The existing development-server run also exercised the role flows and responsive composition; final aggregate results above come from the production build.
 
-Reproduce the project checks with `npm run typecheck`, `npm run lint` and `npm test -- tests/unit tests/integration`. The existing session-route fixture assumes the default cookie name; set `SESSION_COOKIE_NAME=pglms_session` in the test process when the local environment overrides it. Run `tests/integration/help-quota.test.ts` with `TEST_DATABASE_URL` pointing to a migrated disposable loopback database. For the browser suite, provide synthetic credentials as described in `HELP_CENTER.md`, set `PLAYWRIGHT_BASE_URL`, and enable `NEXT_PUBLIC_PGSMS_HELP_VOICE_ENABLED=true` in both the test preview build and test process to include the simulated dictation case. Keep provider configuration empty for fallback verification. Standard Vitest discovery can follow ignored scratch dependency junctions; specifying the two project test directories avoids running dependency-package tests.
+Run `npm run typecheck`, `npm run lint` and `npm test`. Use a migrated disposable loopback database for `TEST_DATABASE_URL` to include help quota checks. For browser coverage, provide synthetic credentials as described in the [help center guide](HELP_CENTER.md) and set `PLAYWRIGHT_BASE_URL`. Set `NEXT_PUBLIC_PGSMS_HELP_VOICE_ENABLED=true` in both the preview build and the test process for simulated dictation. Leave provider configuration empty to verify fallback behavior.
 
-Screenshots captured and inspected from the production preview:
-
-- [Desktop, light theme](../../output/assistant-review/light-1440.png)
-- [Desktop, dark theme](../../output/assistant-review/dark-1440.png)
-- [Mobile, light theme](../../output/assistant-review/light-390.png)
-- [Mobile, dark theme](../../output/assistant-review/dark-390.png)
-
-The screenshots are local review artifacts under the ignored `output/` directory. Remaining external work is supplying the final character/environment artwork, approving/configuring a live provider if desired, and device testing for actual microphone recognition, physical mobile keyboards and browser-toolbar zoom. Attachment ingestion requires a separate backend capability; it is not represented as an implemented feature.
+The preview review covered light and dark themes at desktop and mobile widths. Keep captures in protected test evidence. Remaining work includes final artwork, any institutional approval for a live provider and device tests for microphone recognition, mobile keyboards and browser zoom. Attachment ingestion would require a separate backend capability.

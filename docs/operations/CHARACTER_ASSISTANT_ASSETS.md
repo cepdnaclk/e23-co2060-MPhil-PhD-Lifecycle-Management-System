@@ -1,6 +1,8 @@
 # Character illustration and motion specification
 
-The assistant is intentionally unnamed. The original editorial artwork in this implementation is a **temporary, replaceable placeholder**, not a final character identity. It uses an academic book, warm paper, irregular ink contours, maroon clothing, muted gold and halftone shading to fit the existing dashboard illustrations.
+The assistant is intentionally unnamed. Its current artwork is a **temporary, replaceable placeholder**. It uses an academic book, warm paper, irregular ink contours, maroon clothing, muted gold and halftone shading to fit the existing dashboard illustrations.
+
+Include artwork changes in the application commit and follow the [release procedure](GATED_SUPABASE_RELEASE.md). The three private Supabase buckets are reserved for user content.
 
 ## Source and rendering contract
 

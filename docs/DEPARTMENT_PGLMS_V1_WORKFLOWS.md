@@ -1,5 +1,7 @@
 # Department PGSMS Version 1 Workflows
 
+**First access.** University IT follows the [installation guide](operations/HANDOVER.md). The coordinator sets a password from the invitation and uses Manage Users for later accounts. The incoming coordinator signs in and confirms access before deactivating a departing administrator.
+
 This document defines the approved target workflows. The implementation
 register records current evidence and the remaining ethics/correction deltas;
 target arrows must not be read as proof that every stage is implemented.

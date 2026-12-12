@@ -1,5 +1,7 @@
 # Current Version Audit — 24 September 2026
 
+> Historical implementation evidence. The recorded versions, gaps and test results describe the review date. For current setup, access and deployment use the [IT handover](operations/HANDOVER.md), [release procedure](operations/GATED_SUPABASE_RELEASE.md) and [account actions](AUTH_EMAIL_ACTIONS.md).
+
 ## Executive verdict
 
 The current version is healthy at the build, static-analysis, and public-smoke-test level, but it is **not yet ready for an uncontrolled populated-production deployment**.

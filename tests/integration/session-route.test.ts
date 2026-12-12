@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// These requests use known cookie names, independent of the operator's local .env.
+vi.hoisted(() => {
+  vi.stubEnv("SESSION_COOKIE_NAME", "pglms_session");
+  vi.stubEnv("SESSION_ACTIVITY_COOKIE_NAME", "pglms_session_activity");
+});
+
 vi.mock("firebase-admin/app", () => ({
   cert: vi.fn(() => "mock-cert"),
   getApps: vi.fn(() => [{ name: "pglms-firebase-admin" }]),

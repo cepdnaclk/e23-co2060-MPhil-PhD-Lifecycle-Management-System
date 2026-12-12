@@ -1,5 +1,7 @@
 # Academic calendar and personal planner
 
+University IT owns the reminder schedule and release credentials. The PG Coordinator manages official events in the dashboard. Follow the [release guide](GATED_SUPABASE_RELEASE.md) for calendar migrations. The preliminary audit below predates implementation.
+
 ## Preliminary audit
 
 Reviewed the attached checkout at e4866e7 on 12 December 2026, before implementation. The original ai-assistant branch matched origin/ai-assistant. Its generated next-env.d.ts change belongs to the original checkout. Main has different dashboard and Help Center code.

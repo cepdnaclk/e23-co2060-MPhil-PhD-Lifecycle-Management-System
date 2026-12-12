@@ -15,9 +15,24 @@ export type HelpArticle = {
   guide: string;
 };
 
-export const HELP_LAST_VERIFIED = "2026-12-02";
+export const HELP_LAST_VERIFIED = "2026-12-12";
 
 export const helpArticles: readonly HelpArticle[] = [
+  {
+    id: "coordinator-accounts",
+    audience: "ADMINISTRATOR",
+    title: "Invite a colleague or hand over administration",
+    summary: "PG Coordinators manage academic accounts. University IT maintains the installation and sends the first invitation.",
+    keywords: "administrator coordinator manage users create user invite handover deactivate access first account",
+    steps: [
+      "In Manage Users, choose Create User. Confirm the institutional address, name and assigned role.",
+      "For a handover, select Administrator and confirm creation. The new coordinator sets a password through their own email.",
+      "Have the incoming coordinator sign in and open Manage Users before they deactivate the outgoing account. You cannot deactivate yourself or the last linked administrator.",
+      "Contact University IT for installation, email delivery or service issues. Keep provider credentials and setup links private.",
+    ],
+    links: [{ href: "/dashboard/admin/users", label: "Manage Users" }],
+    guide: "4.2, 11.3",
+  },
   {
     id: "submit-application",
     audience: "public",

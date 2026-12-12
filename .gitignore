@@ -2,6 +2,7 @@
 /node_modules
 
 # next.js
+/next-env.d.ts
 /.next
 /.next/cache
 /out
@@ -49,7 +50,11 @@ vercel.json.local
 *.stream.pdf
 /.cache
 /tmp
-/scratch/pglms-e2e-postgres-*/
+/scratch/
+~$*.docx
+/docs/user-guide/MPhil-PhD-Lifecycle-Management-System-User-Guide.docx
+/docs/user-guide/MPhil-PhD-Lifecycle-Management-System-User-Guide_2.docx
+/gated-supabase-release-pipeline.zip
 *.tmp
 *.temp
 *.pdf.tmp

@@ -18,7 +18,7 @@ export default defineConfig({
     environment: "node",
     globals: true,
     setupFiles: ["./tests/setup.ts"],
-    exclude: ["tests/e2e/**", "node_modules/**", ".next/**"],
+    include: ["tests/{unit,integration}/**/*.{test,spec}.{ts,tsx,js,mjs}"],
     maxWorkers: 4,
     testTimeout: 10_000,
   },
