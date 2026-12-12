@@ -1,8 +1,20 @@
 # Department PGSMS Version 1 Route Catalogue
 
-Updated from the active repository surface on 26 July 2026. Common
-authentication/session, notification, upload-session, document-repository, and
-read-only profile/report routes are retained from WP-01–WP-04.
+The following catalogue summarizes academic commands. Check the [route handlers](../src/app/api/) for exact methods and payloads. University IT runs terminal commands outside the web application. No public route creates the first administrator.
+
+## Identity and shared workspaces
+
+| Route | Actor and use |
+|---|---|
+| `POST /api/auth/session` | Authenticate a Firebase user with a matching active database identity and role |
+| `GET /api/admin/users` | Administrator directory and current actor ID |
+| `POST /api/admin/users` | Administrator invitation and role-specific profile |
+| `PATCH /api/admin/users/:id/deactivate` | Administrator deactivates another account while retaining a linked administrator |
+| `/dashboard/account`, `/dashboard/help` | Personal settings and role-specific help |
+| `/dashboard/calendar`, `/dashboard/messages` | Personal and shared events, conversations and private attachments |
+| `/dashboard/admin/monitoring` | PG Coordinator traffic overview and read-only service check |
+
+See the [IT handover](operations/HANDOVER.md) for initialization and the [release procedure](operations/GATED_SUPABASE_RELEASE.md) for schema changes.
 
 ## Application and admission
 

@@ -20,6 +20,7 @@ vi.mock("@/lib/prisma/client", () => ({
   prisma: {
     user: {
       findUnique: vi.fn(),
+      count: vi.fn(),
       delete: vi.fn(),
       update: vi.fn(),
     },
@@ -256,7 +257,21 @@ describe("admin user management", () => {
     });
   });
 
+  it("refuses self-deactivation or removing the only linked administrator", async () => {
+    await expect(deactivateAdminManagedUser("me", "me")).rejects.toMatchObject({ status: 403 });
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "other", isActive: true, role: UserRole.ADMINISTRATOR,
+    } as never);
+    vi.mocked(prisma.$transaction).mockImplementation(async (run) => run(prisma as never));
+    vi.mocked(prisma.user.count).mockResolvedValue(0);
+    await expect(deactivateAdminManagedUser("other", "me")).rejects.toMatchObject({ status: 409 });
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(updateFirebaseAuthUser).not.toHaveBeenCalled();
+  });
+
   it("deactivation disables both database and Firebase login state", async () => {
+    vi.mocked(prisma.$transaction).mockImplementation(async (run) => run(prisma as never));
+    vi.mocked(prisma.user.count).mockResolvedValue(1);
     vi.mocked(prisma.user.findUnique).mockResolvedValue({
       id: "user-7",
       firebaseUid: "firebase-admin-7",
@@ -272,7 +287,7 @@ describe("admin user management", () => {
       firebaseUid: "firebase-admin-7",
     } as never);
 
-    const result = await deactivateAdminManagedUser("user-7");
+    const result = await deactivateAdminManagedUser("user-7", "other-admin");
 
     expect(prisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -662,6 +662,10 @@ async function seedSampleData() {
 }
 
 async function main() {
+  const host = new URL(process.env.DATABASE_URL).hostname;
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(host) || process.env.NODE_ENV === "production") {
+    throw new Error("Development seeding requires a local database. University IT uses system:setup.");
+  }
   await seedProgrammeRules();
 
   if (process.env.PGLMS_SEED_SAMPLE_DATA === "true") {

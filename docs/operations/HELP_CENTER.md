@@ -1,5 +1,7 @@
 # Help Center and AI Assistant
 
+The administrator-only article `coordinator-accounts` covers staff invitations and handover. For deployment and first access, send the request to [University IT](HANDOVER.md). Keep provider credentials outside public and signed-in help.
+
 Applicants can browse `/help` from the application form or sign-in page. Signed-in users have Help and the sparkle launcher on the role dashboards and in My Account. Help opens `/dashboard/help` with public, shared, and current-role guides. The sparkle opens the shared [character-led workspace guide](CHARACTER_ASSISTANT.md), with replaceable person/environment placeholders, paced dialogue and a full reading view.
 
 ## Maintain the articles

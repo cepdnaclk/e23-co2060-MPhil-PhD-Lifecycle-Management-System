@@ -11,8 +11,12 @@ export function sha256(value) {
 export function buildTargetFingerprint(databaseUrl, databaseName, schemaName) {
   const parsed = new URL(databaseUrl);
   const port = parsed.port || "5432";
+  // A shared Supavisor host serves many projects. Bind approval to its tenant too.
+  const tenant = parsed.hostname.endsWith(".pooler.supabase.com")
+    ? decodeURIComponent(parsed.username).split(".").at(-1) + "@"
+    : "";
   return sha256(
-    `${parsed.protocol}//${parsed.hostname.toLowerCase()}:${port}/${databaseName}/${schemaName}`,
+    `${parsed.protocol}//${tenant}${parsed.hostname.toLowerCase()}:${port}/${databaseName}/${schemaName}`,
   );
 }
 

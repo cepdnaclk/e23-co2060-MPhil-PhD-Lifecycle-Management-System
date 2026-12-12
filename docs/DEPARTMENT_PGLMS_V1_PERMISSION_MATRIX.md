@@ -1,5 +1,7 @@
 # Department PGSMS Version 1 Permission Matrix
 
+The PG Coordinator invites subsequent users and can deactivate other accounts while retaining an active linked administrator. Self-deactivation is blocked. University IT uses [protected commands](operations/HANDOVER.md) for the first invitation and provider maintenance. No academic role can run the installer over HTTP.
+
 `OWN` means the authenticated Student's record. `ASSIGNED` means an active,
 exact relationship. `DEPT` means Department-wide read scope. `OPERATE` means an
 operational command after prerequisites. `DECIDE` means the final Department

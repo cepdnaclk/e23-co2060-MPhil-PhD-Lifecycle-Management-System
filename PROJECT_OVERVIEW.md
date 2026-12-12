@@ -24,8 +24,8 @@ In practice, this is not just a student portal. It is a **multi-role academic wo
 
 The project is built with:
 
-- **Next.js 14 App Router** for pages, layouts, and route handlers
-- **React 18** for the UI layer
+- **Next.js 16 App Router** for pages, layouts, and route handlers
+- **React 19** for the UI layer
 - **TypeScript** for end-to-end type safety
 - **Tailwind CSS** for styling
 - **Prisma** as the ORM
@@ -75,7 +75,7 @@ This makes the project a combination of:
 
 ## 4. User Roles
 
-The application supports five separate roles.
+The application supports five academic roles. [University IT](docs/operations/HANDOVER.md) owns infrastructure, the first invitation, recovery and production releases. These responsibilities use protected credentials outside the dashboard.
 
 ### Student
 
@@ -197,7 +197,7 @@ This directory contains unit and integration tests, with end-to-end coverage pre
 
 ### `.github`
 
-GitHub workflows and automation support files.
+CI and CodeQL verify commits. The [production release workflow](docs/operations/GATED_SUPABASE_RELEASE.md) verifies the selected commit, deployment target, database and private buckets before publishing a prebuilt Vercel deployment.
 
 ---
 
@@ -220,6 +220,9 @@ Role-based dashboards live under `/dashboard`, for example:
 - `/dashboard/supervisor`
 - `/dashboard/examiner`
 - `/dashboard/admin`
+- `/dashboard/hod`
+
+All roles share My Account, Calendar, Messages and Help.
 
 There are also role-specific subpages such as:
 
@@ -352,7 +355,7 @@ This area handles:
 Administrators can:
 
 - create users
-- deactivate users
+- deactivate other users while preserving a linked administrator
 - filter and manage accounts
 - coordinate assignment and review workflows
 
@@ -437,7 +440,7 @@ This makes lifecycle rules explicit both in the UI and in backend logic.
 
 ## 10. Document Handling
 
-Document workflows are a major part of this project.
+Academic documents, processed avatars and scanned message attachments use three separate private buckets. IT provisions them through `storage:setup`. Files and the PostgreSQL database require separate backups.
 
 The system handles:
 
@@ -570,13 +573,7 @@ It depends on:
 - email credentials
 - optional monitoring credentials
 
-Typical development flow:
-
-1. install dependencies
-2. generate the Prisma client
-3. run migrations
-4. configure environment variables
-5. start the Next.js dev server
+Configure local development services first. Install with `npm ci`, generate Prisma Client, apply reviewed migrations to a disposable database and run `npm run dev`. Hosted deployments use a separate migration connection on port 5432 and a transaction pooler on port 6543 at runtime.
 
 ---
 

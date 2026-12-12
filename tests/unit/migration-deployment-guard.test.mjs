@@ -41,6 +41,12 @@ function evaluate(overrides = {}) {
 }
 
 describe("migration deployment guard", () => {
+  it("separates projects sharing a Supabase session pooler", () => {
+    const project = (ref) => buildTargetFingerprint(
+      `postgresql://postgres.${ref}:test@aws-0-region.pooler.supabase.com:5432/postgres`, "postgres", "public",
+    );
+    expect(project("first")).not.toBe(project("second"));
+  });
   it("derives the target fingerprint without depending on credentials", () => {
     expect(
       buildTargetFingerprint(

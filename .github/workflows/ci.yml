@@ -58,6 +58,12 @@ jobs:
       - name: Enforce migration policy
         run: npm run prisma:migrate:check
 
+      - name: Check IT tools and release entry points
+        run: |
+          npm run system:setup -- --help
+          node --check scripts/release-backend.mjs
+          node --check scripts/release-smoke.mjs
+
       - name: Type-check application and tests
         run: npm run typecheck
 
@@ -144,6 +150,14 @@ jobs:
       - name: Enforce migration policy
         run: npm run prisma:migrate:check
 
+      - name: Simulate Supabase Data API grants in disposable PostgreSQL
+        run: |
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U pglms -d pglms_ci <<'SQL'
+          CREATE ROLE anon;
+          CREATE ROLE authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+          SQL
+
       - name: Apply migrations to an empty database
         run: npm run prisma:migrate:deploy
 
@@ -156,6 +170,11 @@ jobs:
           --from-url "$DATABASE_URL"
           --to-schema-datamodel prisma/schema.prisma
           --exit-code
+
+      - name: Rehearse concurrent first administrator invitations
+        env:
+          PGLMS_INSTALL_TEST_URL: postgresql://pglms:pglms@127.0.0.1:5432/pglms_ci
+        run: npx vitest run tests/integration/administrator-installation.test.mjs
 
       - name: Real database integration test
         run: npm run test:database

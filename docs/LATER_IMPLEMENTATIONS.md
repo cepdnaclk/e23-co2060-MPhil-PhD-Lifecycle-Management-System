@@ -1,7 +1,8 @@
 # Later Implementations
 
-**Last reviewed:** 25 September 2026  
-**Purpose:** Track work deliberately deferred from the current UI and public-application upload changes.
+**Last reviewed:** 12 December 2026
+
+This checklist tracks remaining operational work. University IT records evidence separately for each deployment.
 
 ## Required before populated production deployment
 
@@ -19,18 +20,14 @@
   invalid signatures, unsafe archives, scanner rejection and timeout, deletion,
   draft recovery, and final application submission against an isolated private
   Supabase bucket.
-- [ ] **Enforce migration deployment blockers.** Replace direct production
-  `prisma migrate deploy` usage with a target-aware gate that refuses pending
-  `productionDeploymentBlocked` migrations unless a reviewed release approval
-  is present. Complete the populated-data rehearsal before deployment.
-- [ ] **Schedule and monitor maintenance.** Add a Vercel-compatible Cron `GET`
-  adapter and committed schedule, or document and provision the existing signed
-  external `POST` scheduler. Monitor last success, stale uploads, and dead-letter
-  outbox records.
-- [ ] **Validate production configuration before promotion.** Add a typed
-  environment contract and a non-destructive deployment smoke test covering
-  Firebase, Supabase, SMTP, scanner, cron authentication, Sentry, and required
-  public client variables.
+- [ ] **Rehearse each database change.** Use a sanitized populated copy, record
+  the result and obtain the target-specific approval for any blocked migrations.
+- [ ] **Monitor scheduled maintenance.** Confirm the [daily Vercel job](operations/VERCEL_MAINTENANCE_CRON.md)
+  runs with its configured secret. Monitor the last success, stale uploads and
+  dead-letter outbox records.
+- [ ] **Verify production integrations.** Run `npm run system:doctor` after
+  installation. Confirm delivery, sign-in, file scanning, cron authentication,
+  monitoring and recovery with the institution's approved test accounts.
 - [ ] **Make decision transitions concurrency-safe.** Replace read-then-update
   HOD admission, examiner confirmation, and progress decisions with conditional
   state updates or serializable retry transactions. Add real-database race
@@ -59,8 +56,7 @@
   release gate, including mobile navigation and the complete applicant flow.
 - [ ] Add storage, scanner, SMTP, Sentry, backup/restore, and alert-routing
   evidence from protected staging.
-- [ ] Upgrade and re-audit Vitest when a compatible patched version is
-  available.
+- [ ] Review new dependency advisories from both CI audits at each release.
 - [ ] Add critical-domain coverage thresholds, browser bundle budgets, runtime
   performance budgets, and keep operational documentation version-stamped.
 
@@ -70,7 +66,7 @@
 - [x] Durable guest applicant revision-email delivery through the outbox.
 - [x] Dashboard shell, loading-state, overview, public-page, login, and
   application-page theme updates.
-- [ ] Direct signed application uploads, server verification, and failure
-  cleanup are implemented on `codex/fix-application-file-upload`; merge and
-  deploy after review and automated checks.
-
+- [x] Direct signed application uploads, verification and cleanup.
+- [x] IT installer, empty-directory first invitation, private storage provisioning and doctor checks.
+- [x] Reviewed-main release workflow, protected migration command and public smoke checks.
+- [ ] Configure institutional secrets, reviewers, backups and staging checks for each installation using the [release checklist](operations/GATED_SUPABASE_RELEASE.md).

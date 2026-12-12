@@ -24,6 +24,7 @@ The platform covers:
 - Viva scheduling and outcome recording
 - Completion, graduation, and record archiving
 - In-app and email notifications
+- Calendar, academic messaging, personal account settings and contextual help
 
 ## Users and Responsibilities
 
@@ -34,6 +35,8 @@ The platform covers:
 | Examiner | Access assigned thesis material and submit examination or viva recommendations. |
 | Head of Department | Confirm academic decisions, examiner assignments, ethics outcomes, viva outcomes, and programme completion. |
 | Administrator | Review applications, manage users, coordinate assignments, schedule vivas, maintain records, and monitor system activity. |
+
+University IT manages the cloud projects and the first administrator invitation through a protected terminal. PG Coordinators invite subsequent users and manage their access. Academic dashboards provide no installation or deployment controls.
 
 ## Interface Overview
 
@@ -124,6 +127,15 @@ The repository includes several levels of automated testing:
 See the main [project README](../README.md) for setup instructions and the complete command reference.
 
 ## Project Documentation
+
+- [University IT installation and handover](./operations/HANDOVER.md)
+- [Production release and rollback](./operations/GATED_SUPABASE_RELEASE.md)
+- [CI, migration safety and approvals](./operations/CI_AND_MIGRATION_GATES.md)
+- [User guide](./user-guide/MPhil-PhD-Lifecycle-Management-System-User-Guide.md) is the maintained edition. Generate any printable copies from the same release as the deployed application.
+- [Account and email actions](./AUTH_EMAIL_ACTIONS.md)
+- [Messaging](./operations/DIRECT_MESSAGING.md), [Calendar](./operations/CALENDAR.md), [Help](./operations/HELP_CENTER.md) and [traffic monitoring](./operations/TRAFFIC_MONITORING.md)
+
+### Historical evidence and open work
 
 - [Master System Audit and Progress Register](./PGLMS_MASTER_SYSTEM_AUDIT_AND_PROGRESS_REGISTER.md)
 - [Later Implementations](./LATER_IMPLEMENTATIONS.md)

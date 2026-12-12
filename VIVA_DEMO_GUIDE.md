@@ -8,17 +8,12 @@ It covers the complete student lifecycle from public admissions to degree comple
 
 ## 📋 Pre-Demonstration Setup
 
-Before starting the viva demonstration, ensure the application is initialized with clean sample database records:
+Use a disposable database, synthetic accounts and isolated providers. The first installation belongs to [University IT](docs/operations/HANDOVER.md). Demonstrate an invitation and **Manage Users** from an existing PG Coordinator account. Keep provider keys and invitation links off screen.
 
-1. **Start the local development server:**
-   ```bash
-   npm run dev
-   ```
-2. **Reset sample database records (Optional clean state):**
-   ```bash
-   npm run database:reset
-   ```
-3. Open your web browser at: `http://localhost:3000`
+1. Use Node 24.15.0, run `npm ci` and `npm run prisma:generate`, and verify the local `DATABASE_URL`.
+2. For an optional local demonstration reset, explicitly set `ALLOW_SAMPLE_DATA_RESET=true` for a disposable database named with a dev, local, sample or test marker. Run `npm run db:reset:sample` and unset the flag. This replaces local data and creates synthetic profiles. It does not create sign-in credentials.
+3. Verify the synthetic Firebase identities, UID links and matching role claims. Start `npm run dev` and open `http://localhost:3000`.
+4. Describe how IT approves a tested [production release](docs/operations/GATED_SUPABASE_RELEASE.md). Do not run a production release during the demonstration.
 
 ---
 
@@ -30,7 +25,7 @@ Before starting the viva demonstration, ensure the application is initialized wi
 | **Supervisor** | `/dashboard/supervisor` | Supervisor consent, proposal evaluations, progress report sign-offs, ethics recommendations, readiness certification, correction sign-offs. |
 | **Head of Department (HOD)** | `/dashboard/hod` | Application endorsements, progress table monitoring, ethics confirmations, thesis readiness clearances, degree completion approvals. |
 | **Examiner** | `/dashboard/examiner` | Signed thesis URL review, thesis report submission, viva panel evaluation, post-viva correction approval. |
-| **Administrator** | `/dashboard/admin` | User account seeding/deactivation, admissions review, supervisor/examiner assignment, viva scheduling, outbox monitoring, system reports. |
+| **Administrator** | `/dashboard/admin` | User invitations and deactivation, admissions review, supervisor/examiner assignment, viva scheduling, outbox monitoring, system reports. |
 
 ---
 

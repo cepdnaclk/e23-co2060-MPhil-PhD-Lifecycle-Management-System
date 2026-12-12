@@ -86,6 +86,7 @@ async function getAuthorizationHeader() {
 export function UserManagementPanel() {
   const createUserButton = useRef<HTMLButtonElement>(null);
   const [users, setUsers] = useState<AdminUserListItem[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string>();
   const [selectedRole, setSelectedRole] = useState<"ALL" | AdminManagedRole>("ALL");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -116,6 +117,7 @@ export function UserManagementPanel() {
       });
       const payload = (await response.json()) as {
         users?: AdminUserListItem[];
+        currentUserId?: string;
         error?: string;
       };
 
@@ -123,6 +125,7 @@ export function UserManagementPanel() {
         throw new Error(payload.error ?? "Unable to load users.");
       }
 
+      setCurrentUserId(payload.currentUserId);
       setUsers(payload.users ?? []);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Unable to load users.");
@@ -331,11 +334,11 @@ export function UserManagementPanel() {
                       <Button
                         variant="destructive"
                         size="sm"
-                        disabled={!user.isActive || deactivatingId === user.id}
+                        disabled={!user.isActive || currentUserId === user.id || deactivatingId === user.id}
                         aria-describedby={!user.isActive ? `deactivate-help-${user.id}` : undefined}
                         onClick={() => setPendingDeactivation(user)}
                       >
-                        {deactivatingId === user.id ? "Deactivating..." : "Deactivate"}
+                        {currentUserId === user.id ? "Your account" : deactivatingId === user.id ? "Deactivating..." : "Deactivate"}
                       </Button>
                       {!user.isActive ? <span id={`deactivate-help-${user.id}`} className="sr-only">This account is already inactive.</span> : null}
                     </TableCell>

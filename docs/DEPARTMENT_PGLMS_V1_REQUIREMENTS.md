@@ -1,5 +1,7 @@
 # Department PGSMS Version 1 Requirements
 
+University IT owns infrastructure and initialization outside the five academic roles. See the [operational handover](operations/HANDOVER.md) for the first invitation, private buckets, database setup and recovery.
+
 **Status:** Approved implementation baseline  
 **Scope owner:** Department of Computer Engineering  
 **Implementation baseline:** `c1a68e70f6d753262e93d4c71e98421395a3419e`  

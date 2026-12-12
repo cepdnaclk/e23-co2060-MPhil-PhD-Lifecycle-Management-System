@@ -14,7 +14,7 @@ type RouteParams = {
 export const PATCH = withAuth<RouteParams>(
   async (_request: NextRequest, context) => {
     try {
-      const user = await deactivateAdminManagedUser(context.params?.id ?? "");
+      const user = await deactivateAdminManagedUser(context.params?.id ?? "", context.auth.userId);
 
       return NextResponse.json({
         user: {

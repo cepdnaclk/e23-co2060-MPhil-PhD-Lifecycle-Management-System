@@ -1,6 +1,6 @@
 # Character-led assistant — pre-implementation audit
 
-Audited 2 December 2026 before implementation. The supplied composition is a creative reference. The character remains unnamed.
+Audited 2 December 2026 before implementation. The [implementation notes](CHARACTER_ASSISTANT.md) describe the current workspace guide and its permissions.
 
 ## Existing application
 
