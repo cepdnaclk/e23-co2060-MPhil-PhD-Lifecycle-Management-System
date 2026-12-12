@@ -96,17 +96,16 @@ These captures use synthetic academic and personal records.
 
 ### Branch and review
 
-The isolated worktree is `~/.codex/worktrees/calendar/e23-co2060-MPhil-PhD-Lifecycle-Management-System`. Branch `feature/calendar-personal-planner` starts at `e4866e7`. The original remote is [origin](https://github.com/cepdnaclk/e23-co2060-MPhil-PhD-Lifecycle-Management-System). No merge or push has been performed.
+The implementation began in an isolated checkout at `e4866e7`. For integration, the eight calendar commits were replayed onto `main` at `710ab53` for `feature/calendar-personal-planner`. This keeps the existing AI assistant and Help Center on `main`. The verification table above covers the original implementation checkout.
 
-Implementation checkpoints before this report follow in chronological order.
-
-- `630af9b` Define calendar storage, scoped audiences and timezone-aware recurrence
-- `ad31464` Project role-scoped lifecycle dates from current academic records
-- `339dd86` Enforce calendar audiences, invitations, private tasks and versioned event management
-- `efff3dd` Schedule deduplicated in-app reminders and revalidate academic and group recipients
-- `7f1810e` Integrate responsive calendar views, accessible editing and planner navigation for all roles
-- `b223897` Allow private reminder overrides on eligible shared occurrences
-- `103c64f` Prioritize academic dates, filter task categories and verify browser workflows
+- `4fe952b` Define calendar storage, scoped audiences and timezone-aware recurrence
+- `4b32056` Project role-scoped lifecycle dates from current academic records
+- `46b88ec` Enforce calendar audiences, invitations, private tasks and versioned event management
+- `bfe9abc` Schedule deduplicated in-app reminders and revalidate academic and group recipients
+- `b86a18c` Integrate responsive calendar views, accessible editing and planner navigation for all roles
+- `e96a042` Allow private reminder overrides on eligible shared occurrences
+- `edd253f` Prioritize academic dates, filter task categories and verify browser workflows
+- `8d6863f` Document calendar permissions, scheduler deployment and verified interfaces
 
 ### Changed files
 
