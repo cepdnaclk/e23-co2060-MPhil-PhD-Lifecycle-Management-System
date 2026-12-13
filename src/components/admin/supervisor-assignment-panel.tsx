@@ -3,7 +3,6 @@
 import { secureFetch } from "@/lib/security/client-request";
 
 import React, { useEffect, useState } from "react";
-import { getFirebaseClientAuth } from "@/lib/firebase/client";
 
 type Supervisor = {
   id: string;
@@ -35,13 +34,6 @@ type StudentWithAssignments = {
   };
   supervisorAssignments: Assignment[];
 };
-
-async function getAuthorizationHeader() {
-  const currentUser = getFirebaseClientAuth().currentUser;
-  if (!currentUser) throw new Error("You must be signed in.");
-  const token = await currentUser.getIdToken();
-  return { Authorization: `Bearer ${token}` };
-}
 
 import {
   Card,
@@ -88,11 +80,9 @@ export function SupervisorAssignmentPanel() {
     setIsLoading(true);
     setError(null);
     try {
-      const headers = await getAuthorizationHeader();
-
       const [studentsRes, supervisorsRes] = await Promise.all([
-        secureFetch("/api/assignments/supervisors", { headers }),
-        secureFetch("/api/admin/users?role=SUPERVISOR", { headers }),
+        secureFetch("/api/assignments/supervisors"),
+        secureFetch("/api/admin/users?role=SUPERVISOR"),
       ]);
 
       const studentsData = await studentsRes.json();
@@ -125,12 +115,10 @@ export function SupervisorAssignmentPanel() {
     setSuccess(null);
 
     try {
-      const headers = await getAuthorizationHeader();
       const res = await secureFetch("/api/assignments/supervisors", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...headers,
         },
         body: JSON.stringify({
           studentId: selectedStudentId,
@@ -164,10 +152,8 @@ export function SupervisorAssignmentPanel() {
     setSuccess(null);
 
     try {
-      const headers = await getAuthorizationHeader();
       const res = await secureFetch(`/api/assignments/supervisors/${assignmentId}`, {
         method: "DELETE",
-        headers,
       });
 
       const data = await res.json();
