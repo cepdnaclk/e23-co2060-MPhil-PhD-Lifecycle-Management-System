@@ -24,7 +24,7 @@ export function HelpCenter({ viewer, query }: { viewer: HelpViewer; query: strin
   const base = helpIndexHref(viewer);
   const articles = visibleHelpArticles(viewer);
   const groups = [...new Set(articles.map(({ audience }) => audience))];
-  const matches = query ? searchHelp(viewer, query).map(({ article }) => article) : [];
+  const matches = query ? searchHelp(viewer, query) : [];
 
   return (
     <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-6 sm:py-10">

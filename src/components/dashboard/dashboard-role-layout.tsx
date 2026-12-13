@@ -159,7 +159,7 @@ export function DashboardRoleLayout({
           </Link>
 
           <div className={styles.workspaceTools}>
-            <DashboardHelpControls key={role} role={role} />
+            <DashboardHelpControls />
             {!isActive(MESSAGE_PAGE_PATH) && (
               <a href={MESSAGE_PAGE_PATH} title="Messages" className={styles.messagesControl}>
                 <MessageSquare aria-hidden="true" size={22} />
