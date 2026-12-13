@@ -1,6 +1,9 @@
+import { requireServerDashboardRole } from "@/lib/dashboard/server";
 import { ProgressReportList } from "@/components/progress-reports/progress-report-list";
 
-export default function ProgressReportsHistoryPage() {
+export default async function ProgressReportsHistoryPage() {
+  await requireServerDashboardRole("student");
+
   return (
     <div className="flex-1 space-y-4">
       <div>
