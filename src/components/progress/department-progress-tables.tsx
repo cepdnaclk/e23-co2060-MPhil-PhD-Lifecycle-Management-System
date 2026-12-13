@@ -70,7 +70,7 @@ export function DepartmentProgressTables({
     groupParams.forEach((value, name) => exportParams.set(name, value));
     const value = `${table.programType}-${table.studyMode}`;
     const titleId = `progress-table-${value}`;
-    const programme = table.programType === ProgramType.MPHIL ? "M.Phil." : "Ph.D.";
+    const programme = table.programType === ProgramType.MPHIL ? "MPhil" : "PhD";
     const studyMode = table.studyMode === StudyMode.FULL_TIME ? "Full-time" : "Part-time";
     const label = `${programme} ${studyMode}`;
 
