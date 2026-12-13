@@ -31,12 +31,12 @@ export const ROLE_DASHBOARD_PATHS: Record<ExternalTestRole, string> = {
   STUDENT: "/dashboard/student",
 };
 
-export const ROLE_DASHBOARD_HEADINGS: Record<ExternalTestRole, string> = {
-  HOD: "Head of Department Dashboard",
-  ADMINISTRATOR: "Administrator Dashboard",
-  SUPERVISOR: "Supervisor Dashboard",
-  EXAMINER: "Examiner Dashboard",
-  STUDENT: "Student Dashboard",
+export const ROLE_WORKSPACE_LABELS: Record<ExternalTestRole, string> = {
+  HOD: "Head of Department Workspace",
+  ADMINISTRATOR: "Administrator Workspace",
+  SUPERVISOR: "Supervisor Workspace",
+  EXAMINER: "Examiner Workspace",
+  STUDENT: "Student Workspace",
 };
 
 function isInsideRepository(filePath: string) {
