@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader } from "@/components/ui/loader";
 import { notifyAccountSessionChanged } from "@/lib/account/client";
 import { isAccountReturnPath, resolveLandingPage } from "@/lib/account/model";
+import { isCalendarReturnPath } from "@/lib/calendar/navigation";
 import { MESSAGE_PAGE_PATH } from "@/lib/messages/contract";
 import { DASHBOARD_HELP_PATH } from "@/lib/help/contract";
 import { loginCredentialsSchema } from "@/lib/auth/schemas";
@@ -139,7 +140,7 @@ export function LoginForm() {
 
       notifyAccountSessionChanged();
       const next = searchParams?.get("next");
-      router.push(next === MESSAGE_PAGE_PATH || next === DASHBOARD_HELP_PATH || isAccountReturnPath(next)
+      router.push(next === MESSAGE_PAGE_PATH || next === DASHBOARD_HELP_PATH || isCalendarReturnPath(next) || isAccountReturnPath(next)
         ? next
         : resolveLandingPage(sessionPayload.role, sessionPayload.landingPage));
       router.refresh();

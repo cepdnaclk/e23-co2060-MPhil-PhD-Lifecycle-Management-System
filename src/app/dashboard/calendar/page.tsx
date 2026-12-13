@@ -6,7 +6,7 @@ import { readAppearanceMarker } from "@/lib/account/appearance";
 import { getAccountIdentity, getAccountPreferences } from "@/lib/account/service";
 import { getCurrentUser } from "@/lib/firebase/auth";
 import { mapAppRoleToDashboardRole } from "@/types/dashboard";
-import { z } from "zod";
+import { calendarDate, calendarHref } from "@/lib/calendar/navigation";
 
 export const metadata = { title: "Calendar | PGSMS" };
 
@@ -14,16 +14,16 @@ export default async function CalendarPage({ searchParams }: PageProps<"/dashboa
   const cookie = (await cookies()).toString();
   const auth = await getCurrentUser({ headers: new Headers({ cookie }) });
   const session = readAppearanceMarker(cookie);
-  if (!auth || !session) redirect("/login?next=%2Fdashboard%2Fcalendar");
+  const date = calendarDate((await searchParams).date);
+  if (!auth || !session) redirect("/login?next=" + encodeURIComponent(calendarHref(date)));
 
-  const [identity, preferences, query] = await Promise.all([
-    getAccountIdentity(auth), getAccountPreferences(auth.userId, auth.role), searchParams,
+  const [identity, preferences] = await Promise.all([
+    getAccountIdentity(auth), getAccountPreferences(auth.userId, auth.role),
   ]);
-  const date = z.iso.date().safeParse(query.date).data;
   return (
     <DashboardRoleLayout role={mapAppRoleToDashboardRole(auth.role)} accountIdentity={identity} sidebarExpanded={preferences.sidebarExpanded}>
       <Planner key={`${auth.userId}/${session}/${date}`} viewer={{ userId: auth.userId, role: auth.role }}
-        session={session} initial={date && date >= "1901" && date < "2200" ? date : undefined} />
+        session={session} initial={date} />
     </DashboardRoleLayout>
   );
 }
