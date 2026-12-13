@@ -46,6 +46,20 @@ describe("LoginForm", () => {
     expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
   });
 
+  it("keeps password entry uninterrupted and recovery after Sign in", async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+    screen.getByTestId("login-email").focus();
+    await user.tab();
+    expect(screen.getByTestId("login-password")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Show password" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByTestId("login-submit")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveFocus();
+  });
+
   it("keeps credentials out of native form serialization", async () => {
     render(<LoginForm />);
 
