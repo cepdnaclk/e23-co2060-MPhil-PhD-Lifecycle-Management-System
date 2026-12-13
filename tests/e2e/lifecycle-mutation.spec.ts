@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import {
   CorrectionOrderStatus,
   CorrectionReviewDecision,
@@ -77,6 +78,10 @@ test.describe(
       browser,
     }) => {
       test.setTimeout(180_000);
+      // Require a local upload fixture before creating any lifecycle data.
+      if (!process.env.SUPABASE_URL) throw new Error("Set SUPABASE_URL to the disposable local storage fixture.");
+      const storage = new URL(process.env.SUPABASE_URL);
+      expect(["127.0.0.1", "localhost", "[::1]"]).toContain(storage.hostname);
       const databaseUrl = process.env.PGLMS_E2E_DATABASE_URL;
       expect(databaseUrl).toContain("127.0.0.1");
       expect(databaseUrl).toContain("/pglms_e2e_test");
@@ -259,16 +264,46 @@ test.describe(
           `/api/hod/examiner-assignments/${secondProposed.assignment.id}/decision`,
           { decision: "ACCEPTED" },
         );
+        const sheet = await browser.newPage();
+        await sheet.setContent("<h1>Synthetic independent examination report</h1>");
+        const pdf = await sheet.pdf();
+        await sheet.close();
+        const digest = createHash("sha256").update(pdf).digest("hex");
+        const reportPath = `/api/examiner-assignments/${proposed.assignment.id}/report`;
+        const upload = await postJson<{ uploadSessionId: string; uploads: { signedUrl: string }[] }>(
+          pages.EXAMINER, reportPath + "/upload-url",
+          {
+            idempotencyKey: randomUUID(),
+            files: [{ fileName: "report.pdf", mimeType: "application/pdf", sizeBytes: pdf.length, sha256: digest }],
+          },
+          201,
+        );
+        expect(upload.uploads).toHaveLength(1);
+        const signed = new URL(upload.uploads[0].signedUrl);
+        expect(signed.origin).toBe(storage.origin);
+        const put = await pages.EXAMINER.request.put(signed.href, {
+          data: pdf, headers: { "Content-Type": "application/pdf" }, maxRedirects: 0,
+        });
+        expect(put.ok()).toBe(true);
         await postJson(
           pages.EXAMINER,
-          `/api/examiner-assignments/${proposed.assignment.id}/report`,
+          reportPath,
           {
+            uploadSessionId: upload.uploadSessionId,
             recommendation: "MAJOR_CORRECTIONS",
             reportText:
               "The synthetic thesis is examinable but requires substantial documented corrections.",
           },
           201,
         );
+        expect(await prisma.document.count({
+          where: {
+            thesisExaminerAssignmentId: proposed.assignment.id,
+            documentType: DocumentType.REVIEW_ATTACHMENT,
+            verificationStatus: DocumentVerificationStatus.VERIFIED,
+            checksumSha256: digest,
+          },
+        })).toBe(1);
         await prisma.thesisExaminerReport.create({
           data: {
             assignmentId: secondProposed.assignment.id,
@@ -276,6 +311,22 @@ test.describe(
             recommendation: "MAJOR_CORRECTIONS",
             reportText:
               "The second synthetic examiner independently requires major corrections.",
+          },
+        });
+
+        // The second examiner is a database fixture, like their report and recommendation.
+        await prisma.document.create({
+          data: {
+            thesisExaminerAssignmentId: secondProposed.assignment.id,
+            studentId,
+            documentType: DocumentType.REVIEW_ATTACHMENT,
+            fileName: "second-report.pdf",
+            storagePath: "lifecycle-e2e/fixture/second-report.pdf",
+            mimeType: "application/pdf",
+            sizeBytes: pdf.length,
+            checksumSha256: digest,
+            verificationStatus: DocumentVerificationStatus.VERIFIED,
+            verifiedAt: new Date(),
           },
         });
 
