@@ -1,5 +1,7 @@
 "use client";
 
+import { LocalDate } from "@/components/ui/local-date";
+
 import { secureFetch } from "@/lib/security/client-request";
 
 import { useRouter } from "next/navigation";
@@ -264,7 +266,7 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
                           <div className="flex items-center gap-2">
                             <Calendar className="h-4 w-4 text-muted-foreground" />
                             <p className="text-sm font-medium">
-                              {new Date(thesis.viva.scheduledDate).toLocaleString()}
+                              <LocalDate value={thesis.viva.scheduledDate} withTime />
                             </p>
                           </div>
                           <div className="flex items-center gap-2">

@@ -1,5 +1,7 @@
 "use client";
 
+import { LocalDate } from "@/components/ui/local-date";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -329,7 +331,7 @@ export function CompletionLifecyclePanel({
                   <p className="rounded-md bg-muted p-3 text-sm">
                     Archived{" "}
                     {student.archive?.archivedAt
-                      ? new Date(student.archive.archivedAt).toLocaleDateString()
+                      ? <LocalDate value={student.archive.archivedAt} />
                       : ""}
                     {student.archive?.reason
                       ? ` · ${student.archive.reason}`
