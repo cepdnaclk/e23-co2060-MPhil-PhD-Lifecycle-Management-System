@@ -15,7 +15,11 @@ const contentSecurityPolicyReportOnly = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+const buildSha = process.env.PGLMS_BUILD_SHA;
+if (buildSha && !/^[0-9a-f]{40}$/.test(buildSha)) throw new Error("Invalid build commit.");
+
 const securityHeaders = [
+  ...(buildSha ? [{ key: "X-PGLMS-Commit", value: buildSha }] : []),
   {
     key: "Content-Security-Policy-Report-Only",
     value: contentSecurityPolicyReportOnly,

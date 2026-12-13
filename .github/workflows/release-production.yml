@@ -17,11 +17,25 @@ on:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 concurrency:
   group: pgsms-production-release
   cancel-in-progress: false
 jobs:
+  approval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'RELEASE'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Require independent review, protected production and all five successful checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-approval.mjs
   release:
+    needs: approval
     if: github.ref == 'refs/heads/main' && inputs.confirmation == 'RELEASE'
     name: Migrate, verify, deploy and smoke test
     runs-on: ubuntu-24.04
@@ -55,13 +69,6 @@ jobs:
           test -n "$RELEASE_FIREBASE_PROJECT_ID"
           test -n "$RELEASE_APP_URL"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
-          for workflow in ci.yml codeql.yml; do
-            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&branch=main&event=push&per_page=1" --jq '.workflow_runs[0].conclusion // "missing"')
-            if [ "$conclusion" != success ]; then
-              echo "Required workflow $workflow has not succeeded for this exact commit."
-              exit 1
-            fi
-          done
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           ref: ${{ github.sha }}
@@ -105,7 +112,11 @@ jobs:
       - name: Build exact release artifact before database changes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel build --prod --token="$VERCEL_TOKEN"
+        run: |
+          set -euo pipefail
+          export PGLMS_BUILD_SHA="$GITHUB_SHA"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          grep -Fq "$GITHUB_SHA" .vercel/output/config.json
       - name: Prepare browser smoke checks before database changes
         run: npx playwright install --with-deps chromium
       - name: Apply approved migrations and verify schema and storage
@@ -126,6 +137,7 @@ jobs:
           else
             unset PGSMS_MIGRATION_APPROVAL_FILE
           fi
+          node scripts/release-approval.mjs
           unset APPROVAL_JSON GH_TOKEN
           node --env-file=.vercel/.env.production.local scripts/release-backend.mjs --apply
       - name: Deploy the verified prebuilt artifact to Vercel
@@ -136,6 +148,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          node scripts/release-approval.mjs
           unset GH_TOKEN
           vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
       - name: Test production landing, login and database-backed supervisor API
