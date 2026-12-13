@@ -29,7 +29,10 @@ test.describe("authenticated Department V1 role shells", { tag: "@external" }, (
       await expect(page).toHaveURL(ROLE_DASHBOARD_PATHS[role]);
       await expect(page.getByText(ROLE_WORKSPACE_LABELS[role], { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/(Good|Happy \w+) (Morning|Afternoon|Evening)/i);
-      await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
+      const overview = page.getByRole("link", { name: "Overview", exact: true });
+      await expect(overview).toBeVisible();
+      await expect(overview).toHaveAttribute("aria-current", "page");
+      await expect(overview).toHaveAttribute("href", ROLE_DASHBOARD_PATHS[role]);
 
       const sessionCookieName =
         process.env.SESSION_COOKIE_NAME?.trim() || "pglms_session";
