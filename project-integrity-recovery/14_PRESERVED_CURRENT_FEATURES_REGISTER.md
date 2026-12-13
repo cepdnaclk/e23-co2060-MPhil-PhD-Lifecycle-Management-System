@@ -1,0 +1,87 @@
+# Preservation register
+
+All 79 current rows from investigation report 04 remain represented. The original classifications comprised 70 scoped presence checks, eight partial capabilities and one in-progress release path. Retained means the implementation remains in the branch. Each evidence entry states the extent of checking for that workflow family. It does not certify every path, provider or production state.
+
+The six other review rows are F08 superseded dialog, F09 restored placement, F30 intentionally absent delete operation, F36 restored wording, F53 retired assistant and F59 unlocated separate news feature. F83 is a private local pipeline archive preserved outside Git. Together these account for all 86 investigation units.
+
+| ID | Capability | Disposition | Source anchor | Evidence and scope |
+| --- | --- | --- | --- | --- |
+| F01 | Landing identity, local fonts and Apply action | Retained | src/app/page.tsx, fonts, home-page.module.css | Public Chrome smoke, themes, accessibility and Help. |
+| F02 | Public navigation, footer and scroll controls | Retained | src/components/layout, src/app/layout.tsx | Public Chrome smoke, themes, accessibility and Help. |
+| F03 | Light, dark and system appearance | Retained | src/lib/theme.ts, src/app/theme.css | Public Chrome smoke, themes, accessibility and Help. |
+| F04 | Motion preference and transitions | Retained | src/lib/motion.ts, src/components/motion | Public Chrome smoke, themes, accessibility and Help. |
+| F05 | Public Help Center | Retained | src/app/help, src/lib/help/articles.ts | Public Chrome smoke, themes, accessibility and Help. |
+| F06 | Sign-in and landing preference | Retained | src/components/auth/login-form.tsx, src/lib/account/model.ts | Login DOM, account recovery, session routes and browser password actions with synthetic provider responses. |
+| F07 | Online password recovery | Retained | src/app/(auth)/forgot-password, src/app/api/auth/recovery | Login DOM, account recovery, session routes and browser password actions with synthetic provider responses. |
+| F10 | Returning user reset | Retained | src/app/(auth)/reset-password, src/components/auth/password-action-form.tsx | Login DOM, account recovery, session routes and browser password actions with synthetic provider responses. |
+| F11 | First credential setup | Retained | src/app/(auth)/set-password, src/app/(auth)/account-ready | Login DOM, account recovery, session routes and browser password actions with synthetic provider responses. |
+| F12 | Email actions and branded completion | Retained | src/lib/auth/email-actions.ts, src/app/(auth)/auth/action | Login DOM, account recovery, session routes and browser password actions with synthetic provider responses. |
+| F13 | Session establishment and renewal | Retained | src/app/api/auth/session, src/lib/firebase/auth.ts | Login DOM, account recovery, session routes and browser password actions with synthetic provider responses. |
+| F14 | Logout and inactivity handling | Retained | src/app/logout, src/components/auth/session-activity-tracker.tsx | Login DOM, account recovery, session routes and browser password actions with synthetic provider responses. |
+| F15 | Server role and API authorization | Retained | src/lib/firebase/with-auth.ts, src/lib/dashboard/server.ts | Role and API tests, nine signed-out entry checks, synthetic sessions. |
+| F16 | Uniform protected page entry | Entry checks added | E_SCREEN_MATRIX.md, role layouts | Role and API tests, nine signed-out entry checks, synthetic sessions. |
+| F17 | Request and identity controls | Retained | src/lib/security, src/lib/account/http.ts | Role and API tests, nine signed-out entry checks, synthetic sessions. |
+| F18 | Application wizard and draft continuation | Retained | src/components/application/application-form.tsx, api/applications/drafts | Public form, application submission and upload tests. Draft and revision success not exhaustively exercised. |
+| F19 | Supervisor discovery and proposed supervisor | Retained | api/public/supervisors, src/lib/applications/submission.ts | Public form, application submission and upload tests. Draft and revision success not exhaustively exercised. |
+| F20 | Application receipt and revision | Retained | src/app/apply/success, src/app/apply/revise, src/lib/applications/proposal-revisions.ts | Public form, application submission and upload tests. Draft and revision success not exhaustively exercised. |
+| F21 | Application queue and review | Retained | src/components/admin/application-list-panel.tsx, application-review-panel.tsx | Role page samples, proposal workflow and submission tests. Full admission decision chain remains partial. |
+| F22 | Consent and reviewer allocation | Retained | src/lib/applications/department-workflow.ts, src/components/applications | Role page samples, proposal workflow and submission tests. Full admission decision chain remains partial. |
+| F23 | Assigned proposal reviews | Retained | api/proposal-reviewer-assignments, src/components/applications/assigned-proposal-work.tsx | Role page samples, proposal workflow and submission tests. Full admission decision chain remains partial. |
+| F24 | Admission decision and execution | Retained | api/hod/applications, api/admin/applications, src/lib/applications | Role page samples, proposal workflow and submission tests. Full admission decision chain remains partial. |
+| F25 | Registration and programme rules | Retained | src/lib/registrations.ts, src/lib/programmes | Registration, linkage and assignment tests, supervisor profile journey. |
+| F26 | Supervisory assignment lifecycle | Retained | src/lib/assignments/supervisors.ts, api/assignments/supervisors | Registration, linkage and assignment tests, supervisor profile journey. |
+| F27 | Supervision roster and profile | Retained | src/lib/supervisor/students.ts, src/lib/students/profile.ts | Registration, linkage and assignment tests, supervisor profile journey. |
+| F28 | Student milestones and status | Retained | src/lib/students/progress.ts, dashboard/student/progress | Progress, proposal and ethics sources and role screens, milestone fixture and department DOM tests. |
+| F29 | Proposal submission and versions | Retained | src/lib/proposals, src/components/proposals | Progress, proposal and ethics sources and role screens, milestone fixture and department DOM tests. |
+| F31 | Proposal evaluation and approval | Retained | src/lib/proposals/evaluations.ts, src/components/admin/proposal-approval-panel.tsx | Progress, proposal and ethics sources and role screens, milestone fixture and department DOM tests. |
+| F32 | Ethics declaration and supporting files | Retained | src/lib/ethics/approvals.ts, api/student/ethics | Progress, proposal and ethics sources and role screens, milestone fixture and department DOM tests. |
+| F33 | Ethics recommendation and confirmation | Retained | src/lib/ethics/department-record.ts, src/components/ethics | Progress, proposal and ethics sources and role screens, milestone fixture and department DOM tests. |
+| F34 | Progress submissions and review | Retained | src/lib/progress-reports, src/components/progress-reports | Progress, proposal and ethics sources and role screens, milestone fixture and department DOM tests. |
+| F35 | Department progress filters and tables | Retained | src/lib/progress, src/components/progress/department-progress-tables.tsx | Progress, proposal and ethics sources and role screens, milestone fixture and department DOM tests. |
+| F37 | Thesis readiness | Retained | src/components/thesis-readiness, api/supervisor/thesis-readiness, api/hod/thesis-readiness | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F38 | Thesis submission and finalization | Retained | src/lib/theses, src/components/admin/thesis-finalization-panel.tsx | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F39 | Examiner appointment and confirmation | Retained | src/lib/assignments/examiners.ts, api/hod/examiner-assignments | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F40 | Reports and examination evidence | Retained | api/examiner-assignments, src/components/examiner/viva-workspace-panel.tsx | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F41 | Viva scheduling and recommendations | Retained | src/lib/vivas.ts, src/components/admin/viva-schedule-panel.tsx | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F42 | Viva outcomes and correction orders | Retained | src/lib/examination/department-workflow.ts, api/hod/vivas | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F43 | Correction resubmission and approval | Retained | src/lib/completion/corrections-workflow.ts, src/components/corrections | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F44 | Completion, graduation and archive | Retained | src/lib/completion/department-workflow.ts, src/lib/admin/archive.ts | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F45 | Department reporting | Retained | api/admin/reports, src/lib/admin/system-reports.ts | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F46 | Academic audit trail | Retained | src/lib/audit/lifecycle.ts, prisma/schema.prisma | Synthetic lifecycle through archive, scheduling, documents and reporting tests. Includes fixture-backed transitions. |
+| F47 | Five role overviews | Retained | src/lib/dashboard/summary.ts, dashboard-summary-panel.tsx | Role navigation, accessibility, Help search, dashboard summaries and artwork geometry. |
+| F48 | Workspace navigation | Retained | src/components/dashboard/dashboard-role-layout.tsx | Role navigation, accessibility, Help search, dashboard summaries and artwork geometry. |
+| F49 | Loading, failure and recovery UI | Retained | src/app/dashboard/*/loading.tsx, error.tsx, src/app/not-found.tsx | Role navigation, accessibility, Help search, dashboard summaries and artwork geometry. |
+| F50 | Admin overview art | Retained | dashboard-summary-panel.module.css, public/Dashboards/Admin/Overview | Role navigation, accessibility, Help search, dashboard summaries and artwork geometry. |
+| F51 | Themed empty-state art | Retained | dashboard-artwork.ts, dashboard-empty-state.tsx | Role navigation, accessibility, Help search, dashboard summaries and artwork geometry. |
+| F52 | Signed-in Help Center | Retained | dashboard/help, src/lib/help/session.ts, search.ts | Role navigation, accessibility, Help search, dashboard summaries and artwork geometry. |
+| F54 | Notification bell and read state | Retained | src/lib/notifications.ts, dashboard-notifications-menu.tsx | Notification engine and log tests, synthetic dashboard and outbox pages. External dispatch unverified. |
+| F55 | Notification log and recovery | Retained | src/lib/outbox/service.ts, api/admin/outbox, api/admin/notification-log | Notification engine and log tests, synthetic dashboard and outbox pages. External dispatch unverified. |
+| F56 | Private direct conversations | Retained | src/lib/messages/service.ts, src/components/messages | PostgreSQL conversation tests and Chrome direct, committee and media journeys. Local storage stand-in. |
+| F57 | Academic groups and group announcements | Retained | src/lib/messages/groups.ts, service.ts, message-thread.tsx | PostgreSQL conversation tests and Chrome direct, committee and media journeys. Local storage stand-in. |
+| F58 | Message change feed, notices and presence | Retained | src/lib/messages/actions.ts, changes.ts, presence.ts | PostgreSQL conversation tests and Chrome direct, committee and media journeys. Local storage stand-in. |
+| F60 | Private message files and voice | Partial | src/lib/messages/attachments.ts, src/components/messages/voice-note.tsx | PostgreSQL conversation tests and Chrome direct, committee and media journeys. Local storage stand-in. |
+| F61 | Academic calendar projection | Retained | src/lib/calendar/academic.ts, access.ts | Two PostgreSQL suites, planner journeys, calendar navigation and return checks. Production tick unverified. |
+| F62 | Personal planner and shared events | Retained | src/components/calendar, src/lib/calendar/mutate.ts | Two PostgreSQL suites, planner journeys, calendar navigation and return checks. Production tick unverified. |
+| F63 | Calendar integration | Retained | dashboard-role-layout.tsx, dashboard-notifications-menu.tsx | Two PostgreSQL suites, planner journeys, calendar navigation and return checks. Production tick unverified. |
+| F64 | Calendar return after sign-in | Return repaired | dashboard/calendar/page.tsx, login-form.tsx | Two PostgreSQL suites, planner journeys, calendar navigation and return checks. Production tick unverified. |
+| F65 | Reminder dispatch service | Partial | src/lib/calendar/worker.ts, scripts/calendar-reminders.mjs | Two PostgreSQL suites, planner journeys, calendar navigation and return checks. Production tick unverified. |
+| F66 | Private identity and institution | Retained | src/components/account, src/lib/account/service.ts | Account sections, preferences, avatar and privacy checks. Temporary provider password change excluded. |
+| F67 | Profile photograph lifecycle | Partial | src/lib/account/avatar-storage.ts, avatar-image.ts | Account sections, preferences, avatar and privacy checks. Temporary provider password change excluded. |
+| F68 | Account preferences and security | Retained | src/lib/account/model.ts, src/components/account | Account sections, preferences, avatar and privacy checks. Temporary provider password change excluded. |
+| F69 | User creation and administrator succession | Retained | src/lib/admin/user-management.ts, api/admin/users | Administrator APIs, session entry, isolated concurrent bootstrap, mocked provider invitation. |
+| F70 | Initial administrator and invitation resend | Retained | scripts/operations.mjs, scripts/lib/installation.mjs | Administrator APIs, session entry, isolated concurrent bootstrap, mocked provider invitation. |
+| F71 | Operations and application separation | Retained | scripts/operations.mjs, docs/operations/HANDOVER.md | Administrator APIs, session entry, isolated concurrent bootstrap, mocked provider invitation. |
+| F72 | Traffic metrics and operational tools | Retained | src/lib/monitoring, src/components/admin/traffic-monitoring-panel.tsx | Traffic page and route tests, maintenance cron tests. No hosted job invoked. |
+| F73 | Scheduled maintenance | Retained | api/cron/maintenance, vercel.json | Traffic page and route tests, maintenance cron tests. No hosted job invoked. |
+| F74 | Document repository and version audit | Retained | src/lib/documents.ts, src/components/documents | Documents, storage, upload tests, migration replay and structural comparison. See report 16. |
+| F75 | Academic uploads and verification | Partial | src/lib/uploads, src/lib/storage.ts | Documents, storage, upload tests, migration replay and structural comparison. See report 16. |
+| F76 | Prisma model and migration lineage | Retained | prisma/schema.prisma, prisma/migrations | Documents, storage, upload tests, migration replay and structural comparison. See report 16. |
+| F77 | Hosted ledger and table isolation | Partial | 20261212200000_isolate_application_tables | Documents, storage, upload tests, migration replay and structural comparison. See report 16. |
+| F78 | Supabase bucket preflight | Partial | scripts/lib/installation.mjs, scripts/lib/release-contract.mjs | Documents, storage, upload tests, migration replay and structural comparison. See report 16. |
+| F79 | Release approval and drift checks | Retained | scripts/lib/migration-deployment-guard.mjs, release-backend.mjs | Operations, release and migration guard tests. Hosted checks and approval gates unexecuted. |
+| F80 | CI gates and CodeQL | Retained | .github/workflows/ci.yml, codeql.yml | Operations, release and migration guard tests. Hosted checks and approval gates unexecuted. |
+| F81 | Dependency and secret scanning | Retained | package-lock.json, .github/dependabot.yml, ci.yml | Operations, release and migration guard tests. Hosted checks and approval gates unexecuted. |
+| F82 | Gated production release | In progress | .github/workflows/release-production.yml, vercel.json | Operations, release and migration guard tests. Hosted checks and approval gates unexecuted. |
+| F84 | Monitoring and environment validation | Retained | instrumentation.ts, sentry.server.config.ts, scripts/validate-environment.mjs | Operations, release and migration guard tests. Hosted checks and approval gates unexecuted. |
+| F85 | Quality assurance fixtures | Retained | tests/unit, tests/integration, tests/e2e | Operations, release and migration guard tests. Hosted checks and approval gates unexecuted. |
+| F86 | Project site and operating documentation | Retained | docs, README.md, PROJECT_OVERVIEW.md | Tracked site and operating materials compared. Help guidance updated. Pages deployment untested. |
