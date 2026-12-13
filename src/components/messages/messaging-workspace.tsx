@@ -265,7 +265,7 @@ function Inbox({ viewerId, viewerRole, handleError, endSession, initialConversat
     ? onlinePeers.has(selected.peer.id) : undefined;
 
   return (
-    <div ref={threadArea} className="grid h-[calc(100dvh-11.75rem)] min-h-72 grid-rows-[minmax(0,1fr)] gap-3 lg:h-[calc(100dvh-13rem)] lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2.35fr)] xl:gap-4">
+    <div ref={threadArea} className="grid h-[calc(100dvh-14rem)] min-h-72 grid-rows-[minmax(0,1fr)] gap-3 sm:h-[calc(100dvh-13rem)] lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2.35fr)] xl:gap-4">
       <section className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm", selected && "hidden lg:flex")} aria-labelledby="inbox-heading">
         <div className="space-y-3 border-b px-3 py-3.5 sm:px-4">
           <div className="flex items-center justify-between gap-1">

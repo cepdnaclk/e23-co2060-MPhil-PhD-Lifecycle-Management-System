@@ -195,7 +195,8 @@ test.describe("private messaging", { tag: "@external" }, () => {
       await expect(composer).toBeInViewport({ ratio: 1 });
       const composerBox = (await composer.boundingBox())!;
       const helpBox = (await examiner.page.locator("[data-help-controls]").boundingBox())!;
-      expect(composerBox.y + composerBox.height).toBeLessThan(helpBox.y);
+      expect(helpBox.y + helpBox.height).toBeLessThan(composerBox.y);
+      expect(composerBox.y + composerBox.height).toBeLessThanOrEqual(740);
       expect(await examiner.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await examiner.page.screenshot({ path: testInfo.outputPath("committee-compact.png"), animations: "disabled", fullPage: true });
       await admin.page.bringToFront();
