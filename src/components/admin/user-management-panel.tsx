@@ -350,6 +350,7 @@ export function UserManagementPanel() {
           {!isLoading && !errorMessage && users.length === 0 && (
             <DashboardEmptyState
               artwork="manageUsers"
+              compact
               title="No matching users."
             />
           )}

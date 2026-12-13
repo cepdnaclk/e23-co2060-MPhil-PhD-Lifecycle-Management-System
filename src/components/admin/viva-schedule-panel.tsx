@@ -224,6 +224,7 @@ export function VivaSchedulePanel({ theses }: { theses: ThesisForViva[] }) {
               <Card>
                 <DashboardEmptyState
                   artwork="scheduleVivas"
+                  compact
                   title="No theses are currently under examination."
                 />
               </Card>
