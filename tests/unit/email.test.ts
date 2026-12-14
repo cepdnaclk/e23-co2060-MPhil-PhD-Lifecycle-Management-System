@@ -130,6 +130,16 @@ describe("sendEmail", () => {
     }
   });
 
+  it("decodes HTML entities only once for an already escaped URL", async () => {
+    const sendMail = vi.fn().mockResolvedValue({ messageId: "escaped" });
+    vi.mocked(nodemailer.createTransport).mockReturnValue({ sendMail } as never);
+    const url = "https://documents.example/resource?part=1&#39;section";
+    const anchor = '<a href="https://documents.example/resource?part=1&amp;#39;section">Document</a>';
+    await sendEmail({ to: "student@example.test", subject: "Review", text: url, html: anchor });
+    expect(sendMail.mock.calls[0][0].html).toContain(anchor);
+    expect(sendMail.mock.calls[0][0].text).toBe(url);
+  });
+
   it("writes FAILED to NotificationLog when the SMTP transporter throws", async () => {
     const sendMail = vi.fn().mockRejectedValue(new Error("SMTP unavailable"));
     vi.mocked(nodemailer.createTransport).mockReturnValue({

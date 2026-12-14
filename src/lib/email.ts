@@ -113,7 +113,8 @@ function prepareEmail(input: EmailMessage, origin: string) {
   // Outbox bodies contain our own double-quoted anchors. Only rewrite their
   // matching plain-text URLs, never links mentioned in a user's feedback.
   const html = input.html.replace(/href="(https?:\/\/[^"]+)"/g, (anchor, encoded: string) => {
-    const original = encoded.replaceAll("&amp;", "&").replaceAll("&#39;", "'");
+    // Decode once so a literal &amp;#39; cannot turn into an apostrophe.
+    const original = encoded.replace(/&(?:amp|#39);/g, entity => entity === "&amp;" ? "&" : "'");
     const link = validateEmailLink(original, origin);
     const destination = text.includes(`Set your password: ${original}`)
       ? normalizeWelcomePasswordLink(link, origin)
