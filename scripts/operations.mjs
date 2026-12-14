@@ -7,7 +7,8 @@ import nodemailer from "nodemailer";
 import { cert, deleteApp, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { z } from "zod";
-import { AUTH_COMPLETION_PATHS, buildAppPasswordActionLink } from "../src/lib/auth/email-actions.ts";
+import { buildAppPasswordActionLink } from "../src/lib/auth/email-actions.ts";
+import { emailButton, emailNote, renderEmailHtml } from "../src/lib/email-layout.ts";
 import { checkConfiguration, checkPolicy, run, storageClient, verifyDatabase } from "./release-backend.mjs";
 import { validateReleaseTarget, requiredBuckets } from "./lib/release-contract.mjs";
 import {
@@ -90,14 +91,15 @@ async function main() {
   const auth = getAuth(app);
   const transport = mailer(env);
   const send = async (email) => {
-    const provider = await auth.generatePasswordResetLink(email, {
-      url: new URL(AUTH_COMPLETION_PATHS.setup, env.APP_BASE_URL).href,
-    });
+    const provider = await auth.generatePasswordResetLink(email);
     const link = buildAppPasswordActionLink(provider, env.APP_BASE_URL, "setup");
+    const subject = "Set up your PGSMS administrator account";
+    const intro = "University IT has created your PG Coordinator account. Use this one-time link to set your password, then sign in with this email address.";
+    const notice = "If you did not expect this invitation, contact University IT.";
     const info = await transport.sendMail({
-      from: env.SMTP_FROM, to: email, subject: "Set up your PGSMS administrator account",
-      text: "University IT has provisioned your PG Coordinator account. Set your own password using this one-time link:\n\n" +
-        link + "\n\nIf you did not expect this invitation, contact University IT.",
+      from: env.SMTP_FROM, to: email, subject,
+      text: `${intro}\n\nSet your password: ${link}\n\n${notice}`,
+      html: renderEmailHtml(subject, `<p>${intro}</p>${emailButton("Set your password", link)}${emailNote(notice)}`, new URL(link).origin),
     });
     if (!info.accepted.length || info.rejected.length) throw new SetupError("SMTP did not accept the invitation.");
   };

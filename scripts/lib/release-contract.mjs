@@ -1,3 +1,5 @@
+import { trustedAuthOrigin } from "../../src/lib/auth/email-actions.ts";
+
 // Fail closed if a release targets a different Supabase project.
 function parsed(value, label) {
   try { return new URL(value); }
@@ -66,7 +68,7 @@ export function validateIdentityTarget(env) {
     throw new Error('Check the reviewed Firebase project, service account and client project ID. Emulators are excluded.');
   }
   const origin = parsed(env.APP_BASE_URL, 'APP_BASE_URL');
-  if (origin.protocol !== 'https:' || origin.href !== origin.origin + '/' ||
+  if (origin.href !== trustedAuthOrigin(origin.href) + '/' ||
       origin.href !== parsed(env.RELEASE_APP_URL, 'RELEASE_APP_URL').href) {
     throw new Error('Use the reviewed public HTTPS application origin for both app URLs.');
   }

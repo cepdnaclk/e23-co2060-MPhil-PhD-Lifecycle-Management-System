@@ -90,6 +90,46 @@ describe("sendEmail", () => {
     }
   });
 
+  it.each([
+    ["Set your password", "/set-password?mode=resetPassword&oobCode=one%2Btime"],
+    ["Reset your password", "/reset-password?mode=resetPassword&oobCode=two%2Ftime"],
+    ["Request a new link", "/forgot-password"],
+    ["Submit the protected revision here", "/apply/revise?applicationId=a&token=b"],
+    ["Secure thesis download link", "/api/theses/t/download?token=abc"],
+  ])("repairs old local links in both mail formats for %s", async (label, path) => {
+    const sendMail = vi.fn().mockResolvedValue({ messageId: "queued" });
+    vi.mocked(nodemailer.createTransport).mockReturnValue({ sendMail } as never);
+    const old = "http://127.0.0.1:3000" + path;
+    await sendEmail({
+      to: "new@example.com", subject: "PGSMS update",
+      text: `${label}: ${old}`,
+      html: `<p><a href="${old.replaceAll("&", "&amp;")}">${label}</a></p>`,
+    });
+    const sent = sendMail.mock.calls[0][0];
+    expect(sent.text).toBe(`${label}: https://pgsms.example${path}`);
+    expect(sent.html).toContain(`href="https://pgsms.example${path.replaceAll("&", "&amp;")}"`);
+    expect(sent.html).not.toContain("127.0.0.1");
+  });
+
+  it("never sends an action with an absent or local deployment address", async () => {
+    const sendMail = vi.fn();
+    vi.mocked(nodemailer.createTransport).mockReturnValue({ sendMail } as never);
+    try {
+      for (const value of [undefined, "https://localhost:3000"]) {
+        vi.stubEnv("APP_BASE_URL", value);
+        const result = await sendEmail({
+          to: "guest@example.test", subject: "Account setup",
+          text: "Set your password: http://localhost:3000/set-password",
+          html: '<a href="http://localhost:3000/set-password">Set your password</a>',
+        });
+        expect(result.success).toBe(false);
+      }
+      expect(sendMail).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("writes FAILED to NotificationLog when the SMTP transporter throws", async () => {
     const sendMail = vi.fn().mockRejectedValue(new Error("SMTP unavailable"));
     vi.mocked(nodemailer.createTransport).mockReturnValue({
