@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 
 const push = vi.fn();
 const refresh = vi.fn();
+const query = new URLSearchParams();
 const fetchMock = vi.fn<typeof fetch>();
 
 vi.mock("next/navigation", () => ({
@@ -18,7 +19,7 @@ vi.mock("next/navigation", () => ({
     push,
     refresh,
   }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => query,
 }));
 
 vi.mock("@/lib/firebase/client", () => ({
@@ -37,6 +38,7 @@ import {
 describe("LoginForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    query.delete("next");
     fetchMock.mockReset();
     global.fetch = fetchMock;
   });
@@ -44,6 +46,20 @@ describe("LoginForm", () => {
   it("always links to password recovery from sign-in", () => {
     render(<LoginForm />);
     expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+  });
+
+  it("keeps password entry uninterrupted and recovery after Sign in", async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+    screen.getByTestId("login-email").focus();
+    await user.tab();
+    expect(screen.getByTestId("login-password")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Show password" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByTestId("login-submit")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveFocus();
   });
 
   it("keeps credentials out of native form serialization", async () => {
@@ -65,7 +81,20 @@ describe("LoginForm", () => {
     expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
   });
 
-  it("redirects to the matching dashboard after a successful login", async () => {
+  it.each([
+    [null, "/dashboard/student"],
+    ["/dashboard/calendar", "/dashboard/calendar"],
+    ["/dashboard/calendar?date=2032-02-29", "/dashboard/calendar?date=2032-02-29"],
+    ["/dashboard/calendar?date=2031-02-29", "/dashboard/student"],
+    ["/dashboard/calendar?date=2200-01-01", "/dashboard/student"],
+    ["/dashboard/calendar?date=1900-12-31", "/dashboard/student"],
+    ["/dashboard/calendar?date=2032-02-29&next=/other", "/dashboard/student"],
+    ["//other.test/dashboard/calendar", "/dashboard/student"],
+    ["/dashboard/messages", "/dashboard/messages"],
+    ["/dashboard/help", "/dashboard/help"],
+    ["/dashboard/account/profile", "/dashboard/account/profile"],
+  ])("resolves the permitted destination after login for %s", async (next, expected) => {
+    if (next) query.set("next", next);
     const user = userEvent.setup();
     const mockFirebaseUser = {
       getIdToken: vi.fn().mockResolvedValue("id-token-1"),
@@ -89,7 +118,7 @@ describe("LoginForm", () => {
     await user.click(screen.getByTestId("login-submit"));
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/dashboard/student");
+      expect(push).toHaveBeenCalledWith(expected);
     });
     expect(refresh).toHaveBeenCalled();
   });

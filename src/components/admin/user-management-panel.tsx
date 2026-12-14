@@ -3,7 +3,6 @@
 import { secureFetch } from "@/lib/security/client-request";
 
 import React, { useEffect, useRef, useState } from "react";
-import { getFirebaseClientAuth } from "@/lib/firebase/client";
 import {
   optionalSanitizedString,
   sanitizedEmail,
@@ -69,20 +68,6 @@ const createUserSchema = z.object({
   programType: optionalSanitizedString,
 });
 
-async function getAuthorizationHeader() {
-  const currentUser = getFirebaseClientAuth().currentUser;
-
-  if (!currentUser) {
-    throw new Error("You must be signed in to manage users.");
-  }
-
-  const token = await currentUser.getIdToken();
-
-  return {
-    Authorization: `Bearer ${token}`,
-  };
-}
-
 export function UserManagementPanel() {
   const createUserButton = useRef<HTMLButtonElement>(null);
   const [users, setUsers] = useState<AdminUserListItem[]>([]);
@@ -110,11 +95,8 @@ export function UserManagementPanel() {
     setErrorMessage(null);
 
     try {
-      const headers = await getAuthorizationHeader();
       const query = roleFilter === "ALL" ? "" : `?role=${encodeURIComponent(roleFilter)}`;
-      const response = await secureFetch(`/api/admin/users${query}`, {
-        headers,
-      });
+      const response = await secureFetch(`/api/admin/users${query}`);
       const payload = (await response.json()) as {
         users?: AdminUserListItem[];
         currentUserId?: string;
@@ -153,12 +135,10 @@ export function UserManagementPanel() {
     setIsSubmitting(true);
 
     try {
-      const headers = await getAuthorizationHeader();
       const response = await secureFetch("/api/admin/users", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...headers,
         },
         body: JSON.stringify(parsed.data),
       });
@@ -194,10 +174,8 @@ export function UserManagementPanel() {
     setSuccessMessage(null);
 
     try {
-      const headers = await getAuthorizationHeader();
       const response = await secureFetch(`/api/admin/users/${user.id}/deactivate`, {
         method: "PATCH",
-        headers,
       });
       const payload = (await response.json()) as {
         error?: string;
@@ -350,6 +328,7 @@ export function UserManagementPanel() {
           {!isLoading && !errorMessage && users.length === 0 && (
             <DashboardEmptyState
               artwork="manageUsers"
+              compact
               title="No matching users."
             />
           )}

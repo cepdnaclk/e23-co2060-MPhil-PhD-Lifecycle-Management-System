@@ -1,3 +1,4 @@
+import { requireServerDashboardRole } from "@/lib/dashboard/server";
 import { SupervisorStudentProfile } from "@/components/supervisor/supervisor-student-profile";
 
 export default async function SupervisorStudentProfilePage(
@@ -5,6 +6,8 @@ export default async function SupervisorStudentProfilePage(
     params: Promise<{ id: string }>;
   }
 ) {
+  await requireServerDashboardRole("supervisor");
+
   const params = await props.params;
   return <SupervisorStudentProfile studentId={params.id} />;
 }

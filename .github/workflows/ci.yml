@@ -47,6 +47,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Check required assets against the committed tree
+        run: npm run integrity -- --assets
+
       - name: Generate Prisma client
         run: npm run prisma:generate
 
@@ -61,6 +64,7 @@ jobs:
       - name: Check IT tools and release entry points
         run: |
           npm run system:setup -- --help
+          node --check scripts/release-approval.mjs
           node --check scripts/release-backend.mjs
           node --check scripts/release-smoke.mjs
 
@@ -83,8 +87,11 @@ jobs:
         run: npm run audit:all
 
       - name: Production build
-        run: npm run build
+        run: |
+          npm run build
+          grep -Fq "$GITHUB_SHA" .next/routes-manifest.json
         env:
+          PGLMS_BUILD_SHA: ${{ github.sha }}
           PGLMS_VALIDATE_SERVER_ENV: "true"
           APP_BASE_URL: https://pgsms-ci.example.test
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/pglms_ci?schema=public

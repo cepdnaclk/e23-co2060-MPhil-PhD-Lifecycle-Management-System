@@ -121,7 +121,18 @@ test.describe("private messaging", { tag: "@external" }, () => {
         await sidebar.getByRole("button", { name: "Close dashboard navigation" }).click();
         await expect(sidebar).toBeHidden();
       }
-      if (role === "ADMINISTRATOR" || role === "STUDENT") await expectFixedMessages(page);
+      if (role === "ADMINISTRATOR") await expectFixedMessages(page);
+      if (role === "STUDENT") {
+        const header = page.getByRole("navigation", { name: "Dashboard header" });
+        const messages = header.getByRole("link", { name: /^Messages/ });
+        await expect(messages).toBeInViewport({ ratio: 1 });
+        await expect(messages).toHaveCSS("position", "relative");
+        const help = (await header.getByRole("link", { name: "Help", exact: true }).boundingBox())!;
+        const box = (await messages.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(help.x + help.width);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
 
       await expect(page.locator('[data-sidebar] a[href="/dashboard/messages"]')).toHaveCount(0);
       await openMessages(page, role === "ADMINISTRATOR");
@@ -184,7 +195,8 @@ test.describe("private messaging", { tag: "@external" }, () => {
       await expect(composer).toBeInViewport({ ratio: 1 });
       const composerBox = (await composer.boundingBox())!;
       const helpBox = (await examiner.page.locator("[data-help-controls]").boundingBox())!;
-      expect(composerBox.y + composerBox.height).toBeLessThan(helpBox.y);
+      expect(helpBox.y + helpBox.height).toBeLessThan(composerBox.y);
+      expect(composerBox.y + composerBox.height).toBeLessThanOrEqual(740);
       expect(await examiner.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await examiner.page.screenshot({ path: testInfo.outputPath("committee-compact.png"), animations: "disabled", fullPage: true });
       await admin.page.bringToFront();
@@ -286,6 +298,7 @@ test.describe("private messaging", { tag: "@external" }, () => {
       await composer.press("Enter");
       await expect(studentHistory.getByText(tallMessage, { exact: true })).toBeVisible();
       await expect(composer).toHaveValue("");
+      await expect.poll(() => studentHistory.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(30);
       const distanceFromLatest = await reply.evaluate((row) => {
         const history = row.closest<HTMLElement>('[aria-label="Message history"]')!;
         history.scrollTop += row.getBoundingClientRect().top - history.getBoundingClientRect().top;

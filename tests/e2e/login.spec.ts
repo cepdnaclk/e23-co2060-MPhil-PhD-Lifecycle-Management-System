@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import {
   EXTERNAL_TEST_ROLES,
-  ROLE_DASHBOARD_HEADINGS,
+  ROLE_DASHBOARD_PATHS,
+  ROLE_WORKSPACE_LABELS,
   loadExternalTestAccounts,
   signInAs,
 } from "./support/external-test-accounts";
@@ -25,13 +26,13 @@ test.describe("authenticated Department V1 role shells", { tag: "@external" }, (
     test(`${role} reaches only its role dashboard`, async ({ page }) => {
       await signInAs(page, externalAccounts!, role);
 
-      await expect(
-        page.getByRole("heading", {
-          level: 1,
-          name: ROLE_DASHBOARD_HEADINGS[role],
-        }),
-      ).toBeVisible();
-      await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
+      await expect(page).toHaveURL(ROLE_DASHBOARD_PATHS[role]);
+      await expect(page.getByText(ROLE_WORKSPACE_LABELS[role], { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/(Good|Happy \w+) (Morning|Afternoon|Evening)/i);
+      const overview = page.getByRole("link", { name: "Overview", exact: true });
+      await expect(overview).toBeVisible();
+      await expect(overview).toHaveAttribute("aria-current", "page");
+      await expect(overview).toHaveAttribute("href", ROLE_DASHBOARD_PATHS[role]);
 
       const sessionCookieName =
         process.env.SESSION_COOKIE_NAME?.trim() || "pglms_session";

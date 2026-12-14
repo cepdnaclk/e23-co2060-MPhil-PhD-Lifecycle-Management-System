@@ -92,6 +92,10 @@ test("forgot-password navigation offers a reset request or office contact detail
   await page.goto("/login");
   const recoveryLink = page.getByRole("link", { name: "Forgot password?" });
   await expect(recoveryLink).toBeVisible();
+  const submit = (await page.getByTestId("login-submit").boundingBox())!;
+  const recovery = (await recoveryLink.boundingBox())!;
+  expect(recovery.y).toBeGreaterThanOrEqual(submit.y + submit.height);
+  expect(Math.abs(recovery.x - submit.x)).toBeLessThan(2);
   await recoveryLink.click();
   await expect(page).toHaveURL(/\/forgot-password$/);
   const email = page.getByLabel("Email address");

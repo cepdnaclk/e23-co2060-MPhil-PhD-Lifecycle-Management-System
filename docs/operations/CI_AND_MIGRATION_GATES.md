@@ -1,5 +1,7 @@
 # PGSMS CI, Dependency, and Migration Gates
 
+See the [feature registry](../project-integrity/FEATURE_REGISTRY.md) and [branch verification procedure](../project-integrity/DEVELOPMENT_WORKFLOW.md).
+
 Updated 12 December 2026. University IT owns hosted releases. Follow the [installation checklist](HANDOVER.md) for a new department and the [release procedure](GATED_SUPABASE_RELEASE.md) for updates.
 
 ## 1. Supported baseline

@@ -1,0 +1,18 @@
+# Remaining risks and approval gates
+
+**Hold production release.** The recovery branch is a local review candidate. No production action is authorized by these results.
+
+| Priority | Open question | Evidence needed for closure |
+| --- | --- | --- |
+| Blocker · D03 | Configured storage had no buckets during investigation. The production project and prior objects are unknown. | Confirm project identity, private academic, avatar and messaging stores, historical document references, signed downloads, backup and independent scanner behavior. No blind provisioning. |
+| Blocker · D04 | Configured ledger had 26 of 27 migrations. Twelve existing migration-policy flags remain. | Compare exact history, checksums, target privileges and populated rehearsal. Review before any migration. See [database report](16_DATABASE_AND_STORAGE_VALIDATION.md). |
+| High · D09 | No validated application deployment or gated release execution. GitHub Pages and the web application have separate deployments. | Confirm artifact SHA, environment approvals, CodeQL and required CI results, monitoring, independent calendar worker, daily maintenance and delivery evidence. |
+| High · U07 | Firebase and mail are simulated. One temporary-provider password change test was skipped. | Run real isolated provider sign-in, initial invitation, expiry, reuse, revocation, account change and handover with a safe mail sink. Verify sessions across tabs and devices. |
+| High · U09 | File and voice workflows passed against a local service. No real bucket policies, historical objects or production scanner were exercised. | Validate deployed configuration, upload failures, real scanning, orphan handling and membership revocation in staging. The lifecycle browser fixture requires a disposable local storage origin and isolated database. |
+| Review · D07 | No verified separate news-management source or standalone dashboard calendar widget. | Obtain dated source or a build reference. Preserve working group announcements, notices, sidebar calendar and notification links while checking it. No replacement product was invented. |
+| Review · D01, D06, R02 | Below-submit login placement, compact art in three admin contexts and undotted programme names are evidence-based choices. | Review [captures](15_VISUAL_COMPARISON_REPORT.md) and the shared table with owners. No approved later global opacity variant was found. |
+| Review · D05, N05 | Cookie-based sessions now drive two admin panels and nine shells check role on entry. | Confirm real provider refresh, cross-tab changes and revocation, signed-out return behavior, destructive-action confirmations and user mutations on isolated accounts. |
+| Review · G03 | Windows has case-distinct README refs on the server. Main was verified at branch creation only. | Compare current tips safely, avoid broad pruning or rewriting history, verify the PR base and inspect CI on the proposed merge result. Repository administration remains separate. |
+| Verification | Synthetic fixtures cover representative states. Real device keyboards, magnification, other engines, screen readers, motion comfort, extreme records and full combinations remain open. | Repeat high-value journeys independently, including admissions and corrections with distinct actors, concurrency, performance, real mail and storage. |
+
+The original backup is access-controlled on the same disk. Maintain a separate approved offline copy. No raw fixture configuration, operator data, database files or provider logs are included in these reports. The local fixture suite uses installed dependencies. A clean locked install and hosted advisory, secret and branch-policy checks were not re-run here.

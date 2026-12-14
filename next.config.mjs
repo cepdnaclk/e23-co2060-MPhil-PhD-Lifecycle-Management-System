@@ -15,7 +15,11 @@ const contentSecurityPolicyReportOnly = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+const buildSha = process.env.PGLMS_BUILD_SHA;
+if (buildSha && !/^[0-9a-f]{40}$/.test(buildSha)) throw new Error("Invalid build commit.");
+
 const securityHeaders = [
+  ...(buildSha ? [{ key: "X-PGLMS-Commit", value: buildSha }] : []),
   {
     key: "Content-Security-Policy-Report-Only",
     value: contentSecurityPolicyReportOnly,
@@ -49,13 +53,6 @@ const nextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
-      ...(process.env.NEXT_PUBLIC_PGSMS_HELP_VOICE_ENABLED === "true" ? [{
-        source: "/dashboard/:path*",
-        headers: [{
-          key: "Permissions-Policy",
-          value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()",
-        }],
-      }] : []),
       ...(process.env.MESSAGING_VOICE_ENABLED === "true" ? [{
         source: "/dashboard/messages",
         headers: [

@@ -103,22 +103,6 @@ export function validateEnvironment(
     requireUrl(environment, "MALWARE_SCANNER_URL", ["https:"], errors);
   }
 
-  const helpProvider = environment.PGSMS_HELP_AI_PROVIDER?.trim();
-  if (helpProvider === "openai") {
-    requireConfigured(environment, "PGSMS_HELP_AI_API_KEY", errors);
-    requireConfigured(environment, "PUBLIC_RATE_LIMIT_SECRET", errors);
-    const model = environment.PGSMS_HELP_AI_MODEL?.trim() ?? "";
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,99}$/.test(model) || isPlaceholder(model)) {
-      errors.push("PGSMS_HELP_AI_MODEL must name the approved model.");
-    }
-    const rateLimitSecret = environment.PUBLIC_RATE_LIMIT_SECRET?.trim() ?? "";
-    if (!validateHostedServer && rateLimitSecret && rateLimitSecret.length < 32) {
-      errors.push("PUBLIC_RATE_LIMIT_SECRET must be at least 32 characters.");
-    }
-  } else if (helpProvider) {
-    errors.push("PGSMS_HELP_AI_PROVIDER must be empty or openai.");
-  }
-
   return { errors, warnings };
 }
 

@@ -1,0 +1,198 @@
+public/Dashboards/Admin/Applications/applications-dark-original.jpg
+public/Dashboards/Admin/Applications/applications-dark-transparent.png
+public/Dashboards/Admin/Applications/applications-light-original.jpg
+public/Dashboards/Admin/Applications/applications-light-transparent.png
+public/Dashboards/Admin/Completion Records/completion-records-dark-original.jpg
+public/Dashboards/Admin/Completion Records/completion-records-dark-transparent.png
+public/Dashboards/Admin/Completion Records/completion-records-light-original.jpg
+public/Dashboards/Admin/Completion Records/completion-records-light-transparent.png
+public/Dashboards/Admin/Department Progress/department-progress-dark-original.jpg
+public/Dashboards/Admin/Department Progress/department-progress-dark-transparent.png
+public/Dashboards/Admin/Department Progress/department-progress-light-original.jpg
+public/Dashboards/Admin/Department Progress/department-progress-light-transparent.png
+public/Dashboards/Admin/Documents/documents-dark-original.jpg
+public/Dashboards/Admin/Documents/documents-dark-transparent.png
+public/Dashboards/Admin/Documents/documents-light-original.jpg
+public/Dashboards/Admin/Documents/documents-light-transparent.png
+public/Dashboards/Admin/Ethics Documents/ethics-documents-dark-original.jpg
+public/Dashboards/Admin/Ethics Documents/ethics-documents-dark-transparent.png
+public/Dashboards/Admin/Ethics Documents/ethics-documents-light-original.jpg
+public/Dashboards/Admin/Ethics Documents/ethics-documents-light-transparent.png
+public/Dashboards/Admin/Examiner Assignments/examiner-assignments-dark-original.jpg
+public/Dashboards/Admin/Examiner Assignments/examiner-assignments-dark-transparent.png
+public/Dashboards/Admin/Examiner Assignments/examiner-assignments-light-original.jpg
+public/Dashboards/Admin/Examiner Assignments/examiner-assignments-light-transparent.png
+public/Dashboards/Admin/Finalize Theses/finalize-theses-dark-original.jpg
+public/Dashboards/Admin/Finalize Theses/finalize-theses-dark-transparent.png
+public/Dashboards/Admin/Finalize Theses/finalize-theses-light-original.jpg
+public/Dashboards/Admin/Finalize Theses/finalize-theses-light-transparent.png
+public/Dashboards/Admin/Manage Users/manage-users-dark-original.jpg
+public/Dashboards/Admin/Manage Users/manage-users-dark-transparent.png
+public/Dashboards/Admin/Manage Users/manage-users-light-original.jpg
+public/Dashboards/Admin/Manage Users/manage-users-light-transparent.png
+public/Dashboards/Admin/Notification Log/notification-log-dark-original.jpg
+public/Dashboards/Admin/Notification Log/notification-log-dark-transparent.png
+public/Dashboards/Admin/Notification Log/notification-log-light-original.jpg
+public/Dashboards/Admin/Notification Log/notification-log-light-transparent.png
+public/Dashboards/Admin/Notification Recovery/notification-recovery-dark-original.jpg
+public/Dashboards/Admin/Notification Recovery/notification-recovery-dark-transparent.png
+public/Dashboards/Admin/Notification Recovery/notification-recovery-light-original.jpg
+public/Dashboards/Admin/Notification Recovery/notification-recovery-light-transparent.png
+public/Dashboards/Admin/Overview/overview-above-at-a-glance-dark-original.jpg
+public/Dashboards/Admin/Overview/overview-above-at-a-glance-dark-transparent.png
+public/Dashboards/Admin/Overview/overview-above-at-a-glance-light-original.jpg
+public/Dashboards/Admin/Overview/overview-above-at-a-glance-light-transparent.png
+public/Dashboards/Admin/Overview/overview-below-at-a-glance-dark-original.jpg
+public/Dashboards/Admin/Overview/overview-below-at-a-glance-dark-transparent.png
+public/Dashboards/Admin/Overview/overview-below-at-a-glance-light-original.jpg
+public/Dashboards/Admin/Overview/overview-below-at-a-glance-light-transparent.png
+public/Dashboards/Admin/Overview/overview-binoculars-animated-dark-transparent.svg
+public/Dashboards/Admin/Overview/overview-binoculars-animated-light-transparent.svg
+public/Dashboards/Admin/Overview/overview-binoculars-dark-original.jpg
+public/Dashboards/Admin/Overview/overview-binoculars-dark-transparent.png
+public/Dashboards/Admin/Overview/overview-binoculars-light-original.jpg
+public/Dashboards/Admin/Overview/overview-binoculars-light-transparent.png
+public/Dashboards/Admin/Overview/overview-binoculars-static-dark-transparent.svg
+public/Dashboards/Admin/Overview/overview-binoculars-static-light-transparent.svg
+public/Dashboards/Admin/Proposal Approval/proposal-approval-dark-original.jpg
+public/Dashboards/Admin/Proposal Approval/proposal-approval-dark-transparent.png
+public/Dashboards/Admin/Proposal Approval/proposal-approval-light-original.jpg
+public/Dashboards/Admin/Proposal Approval/proposal-approval-light-transparent.png
+public/Dashboards/Admin/Schedule Vivas/schedule-vivas-dark-original.jpg
+public/Dashboards/Admin/Schedule Vivas/schedule-vivas-dark-transparent.png
+public/Dashboards/Admin/Schedule Vivas/schedule-vivas-light-original.jpg
+public/Dashboards/Admin/Schedule Vivas/schedule-vivas-light-transparent.png
+public/Dashboards/Admin/Supervisor Assignments/supervisor-assignments-dark-original.jpg
+public/Dashboards/Admin/Supervisor Assignments/supervisor-assignments-dark-transparent.png
+public/Dashboards/Admin/Supervisor Assignments/supervisor-assignments-light-original.jpg
+public/Dashboards/Admin/Supervisor Assignments/supervisor-assignments-light-transparent.png
+public/Dashboards/Examiner/Assigned Proposals/assigned-proposals-dark-original.jpg
+public/Dashboards/Examiner/Assigned Proposals/assigned-proposals-dark-transparent.png
+public/Dashboards/Examiner/Assigned Proposals/assigned-proposals-light-original.jpg
+public/Dashboards/Examiner/Assigned Proposals/assigned-proposals-light-transparent.png
+public/Dashboards/Examiner/Assigned Vivas/assigned-vivas-dark-original.jpg
+public/Dashboards/Examiner/Assigned Vivas/assigned-vivas-dark-transparent.png
+public/Dashboards/Examiner/Assigned Vivas/assigned-vivas-light-original.jpg
+public/Dashboards/Examiner/Assigned Vivas/assigned-vivas-light-transparent.png
+public/Dashboards/HOD/Admission Decisions/admission-decisions-dark-original.jpg
+public/Dashboards/HOD/Admission Decisions/admission-decisions-dark-transparent.png
+public/Dashboards/HOD/Admission Decisions/admission-decisions-light-original.jpg
+public/Dashboards/HOD/Admission Decisions/admission-decisions-light-transparent.png
+public/Dashboards/HOD/Completion Decisions/academic-completion-dark-original.jpg
+public/Dashboards/HOD/Completion Decisions/academic-completion-dark-transparent.png
+public/Dashboards/HOD/Completion Decisions/academic-completion-light-original.jpg
+public/Dashboards/HOD/Completion Decisions/academic-completion-light-transparent.png
+public/Dashboards/HOD/Completion Decisions/correction-completion-alternate-dark-original.jpg
+public/Dashboards/HOD/Completion Decisions/correction-completion-alternate-dark-transparent.png
+public/Dashboards/HOD/Completion Decisions/correction-completion-alternate-light-original.jpg
+public/Dashboards/HOD/Completion Decisions/correction-completion-alternate-light-transparent.png
+public/Dashboards/HOD/Completion Decisions/correction-completion-dark-original.jpg
+public/Dashboards/HOD/Completion Decisions/correction-completion-dark-transparent.png
+public/Dashboards/HOD/Completion Decisions/correction-completion-light-original.jpg
+public/Dashboards/HOD/Completion Decisions/correction-completion-light-transparent.png
+public/Dashboards/HOD/Examination Decisions/examination-decisions-examination-readiness-dark-original.jpg
+public/Dashboards/HOD/Examination Decisions/examination-decisions-examination-readiness-dark-transparent.png
+public/Dashboards/HOD/Examination Decisions/examination-decisions-examination-readiness-light-original.jpg
+public/Dashboards/HOD/Examination Decisions/examination-decisions-examination-readiness-light-transparent.png
+public/Dashboards/HOD/Examination Decisions/examination-decisions-examiner-confirmations-dark-original.jpg
+public/Dashboards/HOD/Examination Decisions/examination-decisions-examiner-confirmations-dark-transparent.png
+public/Dashboards/HOD/Examination Decisions/examination-decisions-examiner-confirmations-light-original.jpg
+public/Dashboards/HOD/Examination Decisions/examination-decisions-examiner-confirmations-light-transparent.png
+public/Dashboards/HOD/Examination Decisions/examination-decisions-order-corrections-dark-original.jpg
+public/Dashboards/HOD/Examination Decisions/examination-decisions-order-corrections-dark-transparent.png
+public/Dashboards/HOD/Examination Decisions/examination-decisions-order-corrections-light-original.jpg
+public/Dashboards/HOD/Examination Decisions/examination-decisions-order-corrections-light-transparent.png
+public/Dashboards/HOD/Examination Decisions/examination-decisions-viva-outcomes-dark-original.jpg
+public/Dashboards/HOD/Examination Decisions/examination-decisions-viva-outcomes-dark-transparent.png
+public/Dashboards/HOD/Examination Decisions/examination-decisions-viva-outcomes-light-original.jpg
+public/Dashboards/HOD/Examination Decisions/examination-decisions-viva-outcomes-light-transparent.png
+public/Dashboards/Shared/Correction Reviews/correction-reviews-dark-original.jpg
+public/Dashboards/Shared/Correction Reviews/correction-reviews-dark-transparent.png
+public/Dashboards/Shared/Correction Reviews/correction-reviews-light-original.jpg
+public/Dashboards/Shared/Correction Reviews/correction-reviews-light-transparent.png
+public/Dashboards/Shared/Department Progress/department-progress-dark-original.jpg
+public/Dashboards/Shared/Department Progress/department-progress-dark-transparent.png
+public/Dashboards/Shared/Department Progress/department-progress-light-original.jpg
+public/Dashboards/Shared/Department Progress/department-progress-light-transparent.png
+public/Dashboards/Shared/Documents/documents-dark-original.jpg
+public/Dashboards/Shared/Documents/documents-dark-transparent.png
+public/Dashboards/Shared/Documents/documents-light-original.jpg
+public/Dashboards/Shared/Documents/documents-light-transparent.png
+public/Dashboards/Shared/Ethics Records/ethics-records-dark-original.jpg
+public/Dashboards/Shared/Ethics Records/ethics-records-dark-transparent.png
+public/Dashboards/Shared/Ethics Records/ethics-records-light-original.jpg
+public/Dashboards/Shared/Ethics Records/ethics-records-light-transparent.png
+public/Dashboards/Shared/Notifications/notifications-dark-original.jpg
+public/Dashboards/Shared/Notifications/notifications-dark-transparent.png
+public/Dashboards/Shared/Notifications/notifications-light-original.jpg
+public/Dashboards/Shared/Notifications/notifications-light-transparent.png
+public/Dashboards/Shared/Overview/overview-dark-original.jpg
+public/Dashboards/Shared/Overview/overview-dark-transparent.png
+public/Dashboards/Shared/Overview/overview-light-original.jpg
+public/Dashboards/Shared/Overview/overview-light-transparent.png
+public/Dashboards/Student/Corrections/corrections-capped-pen-dark-original.jpg
+public/Dashboards/Student/Corrections/corrections-capped-pen-dark-transparent.png
+public/Dashboards/Student/Corrections/corrections-capped-pen-light-original.jpg
+public/Dashboards/Student/Corrections/corrections-capped-pen-light-transparent.png
+public/Dashboards/Student/Corrections/corrections-empty-mailer-dark-original.jpg
+public/Dashboards/Student/Corrections/corrections-empty-mailer-dark-transparent.png
+public/Dashboards/Student/Corrections/corrections-empty-mailer-light-original.jpg
+public/Dashboards/Student/Corrections/corrections-empty-mailer-light-transparent.png
+public/Dashboards/Student/Ethics Approval/ethics-approval-dark-original.jpg
+public/Dashboards/Student/Ethics Approval/ethics-approval-dark-transparent.png
+public/Dashboards/Student/Ethics Approval/ethics-approval-light-original.jpg
+public/Dashboards/Student/Ethics Approval/ethics-approval-light-transparent.png
+public/Dashboards/Student/Progress Reports/progress-reports-dark-original.jpg
+public/Dashboards/Student/Progress Reports/progress-reports-dark-transparent.png
+public/Dashboards/Student/Progress Reports/progress-reports-light-original.jpg
+public/Dashboards/Student/Progress Reports/progress-reports-light-transparent.png
+public/Dashboards/Student/Proposals/proposals-dark-original.jpg
+public/Dashboards/Student/Proposals/proposals-dark-transparent.png
+public/Dashboards/Student/Proposals/proposals-light-original.jpg
+public/Dashboards/Student/Proposals/proposals-light-transparent.png
+public/Dashboards/Student/Thesis Submission/thesis-submission-dark-original.jpg
+public/Dashboards/Student/Thesis Submission/thesis-submission-dark-transparent.png
+public/Dashboards/Student/Thesis Submission/thesis-submission-light-original.jpg
+public/Dashboards/Student/Thesis Submission/thesis-submission-light-transparent.png
+public/Dashboards/Supervisor/Application Work/application-work-consent-requests-dark-original.jpg
+public/Dashboards/Supervisor/Application Work/application-work-consent-requests-dark-transparent.png
+public/Dashboards/Supervisor/Application Work/application-work-consent-requests-light-original.jpg
+public/Dashboards/Supervisor/Application Work/application-work-consent-requests-light-transparent.png
+public/Dashboards/Supervisor/Application Work/application-work-research-proposals-dark-original.jpg
+public/Dashboards/Supervisor/Application Work/application-work-research-proposals-dark-transparent.png
+public/Dashboards/Supervisor/Application Work/application-work-research-proposals-light-original.jpg
+public/Dashboards/Supervisor/Application Work/application-work-research-proposals-light-transparent.png
+public/Dashboards/Supervisor/Monitor Proposals/monitor-proposals-dark-original.jpg
+public/Dashboards/Supervisor/Monitor Proposals/monitor-proposals-dark-transparent.png
+public/Dashboards/Supervisor/Monitor Proposals/monitor-proposals-light-original.jpg
+public/Dashboards/Supervisor/Monitor Proposals/monitor-proposals-light-transparent.png
+public/Dashboards/Supervisor/Monitor Reports/monitor-reports-dark-original.jpg
+public/Dashboards/Supervisor/Monitor Reports/monitor-reports-dark-transparent.png
+public/Dashboards/Supervisor/Monitor Reports/monitor-reports-light-original.jpg
+public/Dashboards/Supervisor/Monitor Reports/monitor-reports-light-transparent.png
+public/Dashboards/Supervisor/Student Roster/student-roster-dark-original.jpg
+public/Dashboards/Supervisor/Student Roster/student-roster-dark-transparent.png
+public/Dashboards/Supervisor/Student Roster/student-roster-light-original.jpg
+public/Dashboards/Supervisor/Student Roster/student-roster-light-transparent.png
+public/Dashboards/Supervisor/Thesis Readiness/thesis-readiness-dark-original.jpg
+public/Dashboards/Supervisor/Thesis Readiness/thesis-readiness-dark-transparent.png
+public/Dashboards/Supervisor/Thesis Readiness/thesis-readiness-light-original.jpg
+public/Dashboards/Supervisor/Thesis Readiness/thesis-readiness-light-transparent.png
+public/Landing Page/Built for the full research journey/dark-mode-landing-animated.svg
+public/Landing Page/Built for the full research journey/dark-mode-landing-static.svg
+public/Landing Page/Built for the full research journey/light-mode-landing-animated.svg
+public/Landing Page/Built for the full research journey/light-mode-landing-static.svg
+public/Landing Page/Every milestone has a place/dark-mode-landing-animated.svg
+public/Landing Page/Every milestone has a place/dark-mode-landing-static.svg
+public/Landing Page/Every milestone has a place/light-mode-landing-animated.svg
+public/Landing Page/Every milestone has a place/light-mode-landing-static.svg
+public/icon.png
+public/image-08-animated.svg
+public/image-08-dark-animated.svg
+public/image-08-dark-static.svg
+public/image-08-static.svg
+public/uni-logo.png
+src/app/fonts/Inter-OFL.txt
+src/app/fonts/Montserrat-OFL.txt
+src/app/fonts/inter-latin.woff2
+src/app/fonts/montserrat-latin.woff2

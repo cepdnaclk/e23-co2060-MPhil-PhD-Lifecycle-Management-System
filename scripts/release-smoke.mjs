@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 
+const expected = process.env.GITHUB_SHA;
+assert.match(expected || "", /^[a-f0-9]{40}$/, "Supply the full reviewed GITHUB_SHA.");
 const origin = new URL(process.env.RELEASE_APP_URL || 'invalid');
 assert.equal(origin.protocol, 'https:', 'Production smoke target must use HTTPS.');
 assert.equal(origin.pathname, '/', 'RELEASE_APP_URL must be the application origin.');
@@ -14,6 +16,9 @@ async function request(path) {
     headers: { 'Cache-Control': 'no-cache' },
   });
   assert.equal(response.status, 200, `${path} did not return HTTP 200.`);
+  if (response.headers.get("x-pglms-commit") !== expected) {
+    throw Error("The deployed application did not serve the reviewed commit.");
+  }
   return response;
 }
 

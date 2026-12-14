@@ -34,6 +34,22 @@ export function checkPolicy(env) {
   run("scripts/check-migration-policy.mjs", [], env);
 }
 
+// Service-side access and signed URLs are the storage contract. Additional permissive
+// policies require review even when a bucket is marked private.
+export async function verifyStoragePolicies(prisma) {
+  const [row] = await prisma.$queryRaw`
+    SELECT
+      (SELECT count(*)::int FROM pg_class
+       WHERE relnamespace = 'storage'::regnamespace AND relname IN ('objects','buckets')
+         AND relkind IN ('r','p') AND relrowsecurity) AS protected_tables,
+      (SELECT count(*)::int FROM pg_policies
+       WHERE schemaname = 'storage' AND tablename IN ('objects','buckets')
+         AND permissive = 'PERMISSIVE') AS permissive_policies`;
+  if (row?.protected_tables !== 2 || row.permissive_policies !== 0) {
+    throw new SetupError("Review storage RLS and permissive policies before release.");
+  }
+}
+
 export async function verifyDatabase(prisma, env) {
   run(cli, ["migrate", "status"], env);
   run(cli, ["migrate", "diff", "--from-schema-datasource", "prisma/schema.prisma",
@@ -66,6 +82,7 @@ async function main() {
   checkPolicy(env);
   const prisma = new PrismaClient({ datasourceUrl: env.DATABASE_URL });
   try {
+    await verifyStoragePolicies(prisma);
     if (mode !== "--verify") {
       if (!env.RELEASE_BACKUP?.trim() || !env.RELEASE_REHEARSAL?.trim()) {
         throw new SetupError("Record the backup and staging rehearsal before release.");
@@ -80,6 +97,7 @@ async function main() {
     if (mode === "--preflight") return;
     if (mode === "--apply") run("scripts/deploy-migrations.mjs", [], env);
     await verifyDatabase(prisma, env);
+    await verifyStoragePolicies(prisma);
     await provisionStorage(storage, env);
   } finally {
     await prisma.$disconnect();

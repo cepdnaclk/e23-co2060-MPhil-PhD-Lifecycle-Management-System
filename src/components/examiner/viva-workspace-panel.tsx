@@ -1,5 +1,7 @@
 "use client";
 
+import { LocalDate } from "@/components/ui/local-date";
+
 import { secureFetch } from "@/lib/security/client-request";
 
 import { useRouter } from "next/navigation";
@@ -369,7 +371,7 @@ export function VivaWorkspacePanel({ vivas }: { vivas: ExaminerViva[] }) {
                     <div>
                       <div className="flex items-center gap-3 mb-2">
                         <Badge variant="outline">
-                          {new Date(viva.scheduledDate).toLocaleDateString()}
+                          <LocalDate value={viva.scheduledDate} />
                         </Badge>
                         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           {viva.venue}

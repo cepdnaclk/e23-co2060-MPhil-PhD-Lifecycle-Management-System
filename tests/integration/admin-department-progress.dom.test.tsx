@@ -33,26 +33,27 @@ it("shows one progress table at a time with the selected cohort's milestones and
 
   const tabList = screen.getByRole("tablist", { name: "Programme and study mode" });
   expect(within(tabList).getAllByRole("tab")).toHaveLength(4);
-  const defaultTab = within(tabList).getByRole("tab", { name: "M.Phil. Full-time" });
+  expect(within(tabList).getByRole("tab", { name: "MPhil Part-time" })).toBeVisible();
+  const defaultTab = within(tabList).getByRole("tab", { name: "MPhil Full-time" });
   expect(defaultTab).toHaveAttribute("aria-selected", "true");
-  const defaultPanel = screen.getByRole("tabpanel", { name: "M.Phil. Full-time" });
+  const defaultPanel = screen.getByRole("tabpanel", { name: "MPhil Full-time" });
   expect(within(defaultPanel).getByRole("columnheader", { name: "M4" })).toBeVisible();
   expect(within(defaultPanel).queryByRole("columnheader", { name: "M5" })).toBeNull();
 
-  const partTimeTab = within(tabList).getByRole("tab", { name: "Ph.D. Part-time" });
+  const partTimeTab = within(tabList).getByRole("tab", { name: "PhD Part-time" });
   await user.click(partTimeTab);
   expect(partTimeTab).toHaveAttribute("aria-selected", "true");
   expect(defaultPanel).not.toBeVisible();
-  const partTimePanel = screen.getByRole("tabpanel", { name: "Ph.D. Part-time" });
+  const partTimePanel = screen.getByRole("tabpanel", { name: "PhD Part-time" });
   expect(within(partTimePanel).getByRole("columnheader", { name: "M9" })).toBeVisible();
   expect(within(partTimePanel).getByRole("link", { name: "Export all filtered rows" }))
     .toHaveAttribute("href", "/api/progress-tables?programType=PHD&studyMode=PART_TIME&format=csv");
 
   await user.keyboard("{ArrowLeft}");
-  const fullTimeTab = within(tabList).getByRole("tab", { name: "Ph.D. Full-time" });
+  const fullTimeTab = within(tabList).getByRole("tab", { name: "PhD Full-time" });
   expect(fullTimeTab).toHaveFocus();
   expect(fullTimeTab).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByRole("tabpanel", { name: "Ph.D. Full-time" })).toBeVisible();
+  expect(screen.getByRole("tabpanel", { name: "PhD Full-time" })).toBeVisible();
   expect(screen.getAllByRole("table")).toHaveLength(1);
 });
 
@@ -122,8 +123,8 @@ it("combines student group filters and includes them in the selected cohort's ex
   expect(screen.getByRole("cell", { name: "Under review" })).toBeVisible();
   expect(screen.getByText("Showing 1 of 1 matching students")).toBeVisible();
 
-  await user.click(screen.getByRole("tab", { name: "Ph.D. Part-time" }));
-  const panel = screen.getByRole("tabpanel", { name: "Ph.D. Part-time" });
+  await user.click(screen.getByRole("tab", { name: "PhD Part-time" }));
+  const panel = screen.getByRole("tabpanel", { name: "PhD Part-time" });
   expect(within(panel).getByText("No students match these filters in this cohort.")).toBeVisible();
   const exportHref = within(panel).getByRole("link", { name: "Export all filtered rows" })
     .getAttribute("href");

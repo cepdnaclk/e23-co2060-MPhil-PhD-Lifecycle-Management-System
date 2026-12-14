@@ -76,6 +76,7 @@ export function ApplicationListPanel() {
       <Card>
         <DashboardEmptyState
           artwork="applications"
+          compact
           title="No pending applications"
           description="There are currently no new applications waiting for review."
         />
