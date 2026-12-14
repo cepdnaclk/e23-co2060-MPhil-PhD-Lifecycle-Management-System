@@ -34,6 +34,10 @@ describe("password recovery availability", () => {
   });
 
   it.each([
+    ["APP_BASE_URL", "http://localhost:3000"],
+    ["APP_BASE_URL", "https://localhost:3000"],
+    ["APP_BASE_URL", "https://127.0.0.1"],
+    ["APP_BASE_URL", "https://[::1]"],
     ["APP_BASE_URL", "http://pgsms.example"],
     ["APP_BASE_URL", "https://user@pgsms.example"],
     ["PUBLIC_RATE_LIMIT_SECRET", "x".repeat(31)],
@@ -56,7 +60,7 @@ describe("password recovery email destination", () => {
     generate.mockResolvedValue("https://pgsms.example/reset-password?mode=resetPassword&oobCode=code");
     send.mockResolvedValue({ success: true });
     await deliverPasswordRecovery("student@example.com", "https://pgsms.example");
-    expect(generate).toHaveBeenCalledWith("student@example.com", { url: "https://pgsms.example/login" }, "reset");
+    expect(generate).toHaveBeenCalledWith("student@example.com", "https://pgsms.example", "reset");
     expect(send).toHaveBeenCalledWith(expect.objectContaining({
       text: expect.stringContaining("https://pgsms.example/reset-password?mode=resetPassword&oobCode=code"),
       html: expect.stringContaining('href="https://pgsms.example/reset-password?mode=resetPassword&amp;oobCode=code"'),

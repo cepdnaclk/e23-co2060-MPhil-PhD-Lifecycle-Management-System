@@ -64,6 +64,20 @@ describe("admin user management", () => {
     );
   });
 
+  it("blocks a local-only administrator invitation before creating a Firebase identity", async () => {
+    vi.stubEnv("APP_BASE_URL", "http://localhost:3000");
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    try {
+      await expect(createAdminManagedUser({
+        email: "admin@example.test", displayName: "New Admin", role: UserRole.ADMINISTRATOR,
+      })).rejects.toMatchObject({ status: 503, message: expect.stringContaining("APP_BASE_URL") });
+      expect(createFirebaseAuthUser).not.toHaveBeenCalled();
+      expect(notifyWelcomeAccountCreated).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("creates the User and Supervisor records within a single transaction", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue(null as never);
     vi.mocked(createFirebaseAuthUser).mockResolvedValue({
@@ -123,6 +137,7 @@ describe("admin user management", () => {
       UserRole.SUPERVISOR,
     );
     expect(notifyWelcomeAccountCreated).toHaveBeenCalledTimes(1);
+    expect(generateFirebasePasswordSetupLink).toHaveBeenCalledWith("supervisor@example.com", "https://pgsms.example");
     expect(createFirebaseAuthUser).toHaveBeenCalledWith(
       expect.objectContaining({
         email: "supervisor@example.com",

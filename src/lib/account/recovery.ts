@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { trustedAuthOrigin } from "@/lib/auth/email-actions";
 import { generateFirebasePasswordSetupLink } from "@/lib/firebase/admin";
 import { sendEmail } from "@/lib/email";
+import { emailButton, emailNote } from "@/lib/email-layout";
 import { prisma } from "@/lib/prisma/client";
 import { AccountError } from "./service";
 
@@ -19,7 +20,7 @@ export function passwordRecoveryOrigin() {
   if (required.some((value) => !value?.trim() || /replace[-_ ]?me|example\.invalid/i.test(value))) return null;
 
   try {
-    return trustedAuthOrigin(process.env.APP_BASE_URL ?? "");
+    return trustedAuthOrigin();
   } catch {
     return null;
   }
@@ -56,13 +57,14 @@ export async function deliverPasswordRecovery(email: string, origin: string) {
     where: { email }, select: { isActive: true, firebaseUid: true },
   });
   if (!account?.isActive || !account.firebaseUid) return;
-  const actionLink = await generateFirebasePasswordSetupLink(email, { url: new URL("/login", origin).href }, "reset");
-  const escapedLink = actionLink.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+  const actionLink = await generateFirebasePasswordSetupLink(email, origin, "reset");
+  const instructions = "We received a request to reset your PGSMS password. Use this one-time link to choose a new password.";
+  const notice = "If you did not request a reset, you can ignore this message. Your password will stay the same.";
   const result = await sendEmail({
     to: email,
     subject: "Reset your PGSMS password",
-    text: `If you requested a password reset, use this link: ${actionLink}\nIf you did not request this, you can ignore this email.`,
-    html: `<p>If you requested a password reset, <a href="${escapedLink}">reset your PGSMS password</a>.</p><p>If you did not request this, you can ignore this email.</p>`,
+    text: `${instructions}\n\nReset your password: ${actionLink}\n\n${notice}`,
+    html: `<p>${instructions}</p>${emailButton("Reset your password", actionLink)}${emailNote(notice)}`,
   });
   // Do not include the recipient, action link or raw provider error in logs.
   if (!result.success) console.warn("Account recovery email delivery was unsuccessful.");

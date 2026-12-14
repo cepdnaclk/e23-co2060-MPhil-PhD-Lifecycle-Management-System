@@ -23,7 +23,7 @@ export default async function AuthActionPage({ searchParams }: {
     if (Array.isArray(value)) value.forEach((entry) => query.append(key, entry));
     else if (value !== undefined) query.set(key, value);
   }
-  const destination = emailActionDestination(query, process.env.APP_BASE_URL ?? "http://localhost:3000");
+  const destination = emailActionDestination(query, process.env.APP_BASE_URL ?? "");
   if (destination) redirect(destination);
 
   return (

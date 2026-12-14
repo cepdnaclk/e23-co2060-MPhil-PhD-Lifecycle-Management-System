@@ -111,7 +111,8 @@ export async function runLifecycleE2E(environment = process.env) {
     PGLMS_E2E_LIFECYCLE: "true",
     PLAYWRIGHT_BASE_URL: "",
     PLAYWRIGHT_PORT: playwrightPort,
-    APP_BASE_URL: `http://localhost:${playwrightPort}`,
+    // This disposable installation has SMTP disabled. Keep email links synthetic.
+    APP_BASE_URL: "https://pgsms-e2e.example.test",
     CI: "true",
     SMTP_HOST: "",
     SMTP_PORT: "",

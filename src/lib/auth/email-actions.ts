@@ -8,13 +8,14 @@ export const AUTH_COMPLETION_PATHS = {
   recoverEmail: "/email-restored",
 } as const;
 
-export function trustedAuthOrigin(value: string) {
-  const url = new URL(value);
-  const local = process.env.NODE_ENV !== "production" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (url.username || url.password ||
-      (url.protocol !== "https:" && !(local && url.protocol === "http:"))) {
-    throw new Error("Password action links require a trusted application URL.");
+// Email is opened on the recipient's device. Even a development server must
+// use the configured deployment, never a request header or a loopback URL.
+export function trustedAuthOrigin(value = process.env.APP_BASE_URL) {
+  const url = value ? URL.parse(value) : null;
+  const host = url?.hostname.replace(/\.$/, "") ?? "";
+  if (!url || url.protocol !== "https:" || url.username || url.password ||
+      !host.includes(".") || /\.(?:localhost|local|internal|invalid|\d+)$/i.test(host)) {
+    throw new Error("Set APP_BASE_URL to a trusted application URL with a public HTTPS hostname.");
   }
   return url.origin;
 }
@@ -22,7 +23,8 @@ export function trustedAuthOrigin(value: string) {
 export function buildAppPasswordActionLink(providerLink: string, appUrl: string, purpose: PasswordActionPurpose) {
   const provider = new URL(providerLink);
   const code = provider.searchParams.get("oobCode");
-  if (provider.searchParams.get("mode") !== "resetPassword" || !code) {
+  if (provider.searchParams.get("mode") !== "resetPassword" || !code ||
+      provider.searchParams.getAll("mode").length !== 1 || provider.searchParams.getAll("oobCode").length !== 1) {
     throw new Error("Unable to generate a password action link.");
   }
   const link = new URL(purpose === "setup" ? "/set-password" : "/reset-password", trustedAuthOrigin(appUrl));
@@ -36,7 +38,7 @@ export function buildAppPasswordActionLink(providerLink: string, appUrl: string,
 export function normalizeWelcomePasswordLink(value: string, appUrl: string) {
   const url = new URL(value);
   const hostedByFirebase = url.hostname.endsWith(".firebaseapp.com") || url.hostname.endsWith(".web.app");
-  return hostedByFirebase && url.pathname === "/__/auth/action"
+  return (hostedByFirebase && url.pathname === "/__/auth/action") || url.pathname === "/set-password"
     ? buildAppPasswordActionLink(value, appUrl, "setup")
     : value;
 }
