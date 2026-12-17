@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, SkeletonRows } from "@/components/dashboard/dashboard-skeletons";
 import { secureFetch } from "@/lib/security/client-request";
 
 import { useEffect, useState } from "react";
@@ -460,12 +461,16 @@ export function ProposalSubmissionPanel() {
               onClick={() => void refreshOverview()}
               disabled={isLoading}
             >
-              <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
               Refresh
             </Button>
           </CardHeader>
           <CardContent>
-            {!proposal ? (
+            {isLoading ? (
+              <LoadingStatus label="Loading proposal history">
+                <SkeletonRows />
+              </LoadingStatus>
+            ) : !proposal ? (
               <DashboardEmptyState
                 artwork="proposals"
                 title="No proposal submitted"

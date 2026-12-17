@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, SkeletonRows } from "@/components/dashboard/dashboard-skeletons";
 import { useId, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -67,7 +68,8 @@ export function ThreadSearch({ id, viewerId, participants, handleError, onJump }
         </div>
         <Button type="submit" size="sm" variant="outline" disabled={busy}>Search messages</Button>
       </form>
-      {busy && <p role="status" className="mt-2 text-sm text-muted-foreground">Searching…</p>}
+      {busy && !results && <LoadingStatus label="Searching messages"><SkeletonRows /></LoadingStatus>}
+      {busy && results && <p role="status" className="mt-2 text-sm text-muted-foreground">Searching…</p>}
       {error && <p role="alert" className="mt-2 text-sm text-destructive-foreground">{error}</p>}
       {results?.messages.length === 0 && <p role="status" className="mt-2 text-sm text-muted-foreground">No matching messages.</p>}
       {results && results.messages.length > 0 && <ul className="mt-2 max-h-56 divide-y overflow-y-auto" aria-label="Message search results">

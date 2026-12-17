@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingStatus } from "@/components/dashboard/dashboard-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowLeft, Check, CheckCheck, Ellipsis, MessageCircle, Search, Send, X } from "lucide-react";
 
@@ -54,7 +56,7 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [failure, setFailure] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [status, setStatus] = useState("Loading messages…");
+  const [status, setStatus] = useState<string | null>(null);
   const [delivered, setDelivered] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
   const [moreInWindow, setMoreInWindow] = useState(false);
@@ -470,7 +472,14 @@ export function MessageThread({ conversation, viewerId, draft, updateDraft, hand
         <div ref={scroller} role="region" aria-label="Message history" tabIndex={0} onScroll={onScroll}
           className="h-full overflow-y-auto overscroll-contain px-2.5 py-3 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 sm:py-4">
           {older !== null && !unavailable && <div className="mb-3 text-center"><Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => void loadOlder()} disabled={loadingOlder}>Load older messages</Button></div>}
-          {messages.length === 0 && !status && !unavailable && <div className="grid h-full place-content-center gap-2 text-center text-sm text-muted-foreground">
+          {status === null && messages.length === 0 && !unavailable && (
+            <LoadingStatus label="Loading messages" className="space-y-4">
+              <Skeleton className="h-14 w-3/5 rounded-2xl" />
+              <Skeleton className="ml-auto h-10 w-2/5 rounded-2xl" />
+              <Skeleton className="h-20 w-2/3 rounded-2xl" />
+            </LoadingStatus>
+          )}
+          {messages.length === 0 && status === "" && !unavailable && <div className="grid h-full place-content-center gap-2 text-center text-sm text-muted-foreground">
             <MessageCircle className="mx-auto size-7 text-primary/65" aria-hidden /><p>No messages yet.</p>
           </div>}
           <ol className="space-y-2.5">

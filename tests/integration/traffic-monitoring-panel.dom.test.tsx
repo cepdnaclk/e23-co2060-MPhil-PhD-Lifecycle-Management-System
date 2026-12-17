@@ -30,7 +30,10 @@ it("shows interactive, clearly labeled sample charts when collection is disabled
   const user = userEvent.setup();
   render(<TrafficMonitoringPanel />);
 
+  expect(screen.getByRole("status", { name: "Loading traffic data" })).toHaveAttribute("aria-busy", "true");
+  expect(document.querySelector('[class*="animate-spin"]')).toBeNull();
   expect(await screen.findByText("Sample data", { exact: true })).toBeVisible();
+  expect(screen.queryByRole("status", { name: "Loading traffic data" })).toBeNull();
   expect(screen.getByText(/The charts show fictional traffic/)).toBeVisible();
   expect(screen.queryByText("Last successful read")).toBeNull();
   expect(screen.getByRole("group", { name: "Requests by interval" })).toBeVisible();
@@ -54,6 +57,21 @@ it("shows interactive, clearly labeled sample charts when collection is disabled
   expect(await screen.findByText("No traffic observations in this time range")).toBeVisible();
   expect(fetchTraffic.mock.calls.at(-1)?.[0]).toContain("range=6h&group=APPLICATIONS");
   expect(screen.queryByText("Sample data", { exact: true })).toBeNull();
+});
+
+it("shows skeletons during a manual refresh of existing traffic data", async () => {
+  let finish!: (response: Response) => void;
+  const refresh = new Promise<Response>((resolve) => { finish = resolve; });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(liveEmpty)).mockReturnValueOnce(refresh));
+  const user = userEvent.setup();
+  render(<TrafficMonitoringPanel />);
+  await screen.findByText("Last successful read");
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  expect(screen.getByRole("status", { name: "Loading traffic data" })).toBeVisible();
+  expect(document.querySelector('[class*="animate-spin"]')).toBeNull();
+  finish(Response.json(liveEmpty));
+  expect(await screen.findByText("Last successful read")).toBeVisible();
+  expect(screen.queryByRole("status", { name: "Loading traffic data" })).toBeNull();
 });
 
 it("keeps live gaps visible and lets administrators preview without mixing data", async () => {

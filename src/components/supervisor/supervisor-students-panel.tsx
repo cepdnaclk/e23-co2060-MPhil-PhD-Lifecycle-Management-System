@@ -1,5 +1,7 @@
 "use client";
 
+import { TableLoadingRows } from "@/components/dashboard/dashboard-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { ProgramType, RegistrationStatus } from "@prisma/client";
 import { useEffect, useState } from "react";
@@ -210,9 +212,9 @@ export function SupervisorStudentsPanel({
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Filtered results
           </p>
-          <p className="mt-1 text-3xl font-bold">
-            {filteredStudents.length}
-          </p>
+          {isLoading ? <Skeleton className="mt-1 h-9 w-14" /> : (
+            <p className="mt-1 text-3xl font-bold">{filteredStudents.length}</p>
+          )}
         </Card>
       </div>
 
@@ -234,11 +236,7 @@ export function SupervisorStudentsPanel({
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
-                    Loading assigned students...
-                  </TableCell>
-                </TableRow>
+                <TableLoadingRows label="Loading assigned students" columns={3} />
               ) : (
                 filteredStudents.map((entry) => {
                   const registrationLabel = getRegistrationLabel(entry.currentRegistration);

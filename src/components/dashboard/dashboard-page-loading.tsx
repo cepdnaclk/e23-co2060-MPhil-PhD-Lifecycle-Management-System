@@ -1,24 +1,47 @@
-import { Loader } from "@/components/ui/loader";
+"use client";
+
+import { usePathname } from "next/navigation";
+import { CalendarSkeleton } from "@/components/calendar/calendar-skeleton";
+import { DASHBOARD_ROLES } from "@/types/dashboard";
+import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DashboardSkeletonGrid,
+  LoadingStatus,
+  RecordSkeleton,
+  SkeletonHeading,
+  SkeletonRows,
+} from "./dashboard-skeletons";
 
 export function DashboardPageLoading() {
+  const pathname = usePathname();
+  const [, , role, section] = pathname.split("/");
+  const inRoleLayout = DASHBOARD_ROLES.some((name) => name === role);
+  const split = section === "assignments" ||
+    (role === "student" && ["ethics", "proposals", "progress-reports"].includes(section));
+
   return (
-    <div
-      data-dashboard-page-loading
-      className="flex min-h-[clamp(24rem,62vh,38rem)] w-full items-center justify-center px-4 py-12"
-      role="status"
-      aria-label="Loading dashboard content"
-      aria-live="polite"
-      aria-busy="true"
-    >
-      <div className="flex max-w-sm flex-col items-center text-center">
-        <Loader />
-        <p className="mt-5 text-lg font-semibold tracking-[-0.02em] text-foreground">
-          Preparing your workspace
-        </p>
-        <p className="mt-2 max-w-[34ch] text-sm leading-6 text-muted-foreground">
-          Loading the latest student and workflow information.
-        </p>
-      </div>
+    <div data-dashboard-page-loading className={cn(!inRoleLayout && "p-4 sm:p-8")}>
+      {inRoleLayout && !section ? (
+        <DashboardSkeletonGrid student={role === "student"} />
+      ) : role === "calendar" ? (
+        <CalendarSkeleton />
+      ) : (
+        <LoadingStatus label="Loading dashboard content" className="space-y-6">
+          <SkeletonHeading />
+          {role === "messages" ? (
+            <div className="grid gap-5 rounded-2xl border bg-card p-4 md:grid-cols-[18rem_1fr]">
+              <SkeletonRows avatar />
+              <Skeleton className="hidden h-80 md:block" />
+            </div>
+          ) : (
+            <div className={cn("grid gap-6", split && "lg:grid-cols-2")}>
+              <RecordSkeleton columns={!split} />
+              {split && <RecordSkeleton />}
+            </div>
+          )}
+        </LoadingStatus>
+      )}
     </div>
   );
 }

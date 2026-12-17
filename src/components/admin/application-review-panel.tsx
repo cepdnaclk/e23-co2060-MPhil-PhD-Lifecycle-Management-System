@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, RecordSkeleton, SkeletonHeading } from "@/components/dashboard/dashboard-skeletons";
 import { secureFetch } from "@/lib/security/client-request";
 
 import { useEffect, useState } from "react";
@@ -173,10 +174,10 @@ export function ApplicationReviewPanel({ applicationId }: { applicationId: strin
 
   if (isLoading) {
     return (
-      <div className="flex animate-pulse flex-col space-y-6">
-        <div className="h-8 w-1/3 rounded bg-transparent"></div>
-        <div className="h-64 w-full rounded-2xl bg-transparent"></div>
-      </div>
+      <LoadingStatus label="Loading application details" className="space-y-6">
+        <SkeletonHeading />
+        <RecordSkeleton />
+      </LoadingStatus>
     );
   }
 

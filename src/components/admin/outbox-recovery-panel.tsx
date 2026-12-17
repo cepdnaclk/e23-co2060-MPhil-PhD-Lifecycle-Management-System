@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Loader } from "@/components/ui/loader";
+import { TableLoadingRows } from "@/components/dashboard/dashboard-skeletons";
 import {
   Select,
   SelectContent,
@@ -191,11 +191,7 @@ export function OutboxRecoveryPanel({
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-40 text-center">
-                    <Loader />
-                  </TableCell>
-                </TableRow>
+                <TableLoadingRows label="Loading outbox messages" columns={7} />
               ) : (
                 messages.map((item) => {
                   const canRetry =

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, SkeletonRows } from "@/components/dashboard/dashboard-skeletons";
 import {
   Archive,
   Download,
@@ -427,11 +428,7 @@ export function DocumentRepositoryPanel({ role }: { role: RepositoryRole }) {
                 Reset
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? (
-                  <RefreshCw className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Search aria-hidden="true" />
-                )}
+                <Search aria-hidden="true" />
                 {isLoading ? "Searching..." : "Search"}
               </Button>
             </div>
@@ -448,10 +445,9 @@ export function DocumentRepositoryPanel({ role }: { role: RepositoryRole }) {
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="flex min-h-48 flex-col items-center justify-center gap-3 px-6 text-sm text-muted-foreground">
-              <RefreshCw className="size-5 animate-spin text-primary" aria-hidden="true" />
-              <span>Loading documents...</span>
-            </div>
+            <LoadingStatus label="Loading documents" className="px-5">
+              <SkeletonRows columns />
+            </LoadingStatus>
           ) : documents.length === 0 ? (
             <DashboardEmptyState
               artwork={role === "admin" ? "adminDocuments" : "documents"}

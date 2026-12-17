@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, SkeletonRows } from "@/components/dashboard/dashboard-skeletons";
 import { useState, type FormEvent } from "react";
 import { ChevronRight, UsersRound, X } from "lucide-react";
 
@@ -172,7 +173,7 @@ export function GroupSettings({ group, id, viewerId, handleError, onLeave, files
       <DialogTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-9 rounded-full" aria-label="Group info" title="Group info"><UsersRound aria-hidden /></Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>{group.name}</DialogTitle><DialogDescription>{groupLabels[group.scope]} group</DialogDescription></DialogHeader>
-        {!details && busy && <p role="status" className="text-sm">Loading group details…</p>}
+        {!details && busy && <LoadingStatus label="Loading group details"><SkeletonRows avatar /></LoadingStatus>}
         {details && <div className="space-y-4">
           {/* Group images use the same session-bound download route as attachments. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}

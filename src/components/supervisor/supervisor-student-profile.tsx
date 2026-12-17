@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, MetricSkeletons, RecordSkeleton, SkeletonHeading } from "@/components/dashboard/dashboard-skeletons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -98,9 +99,14 @@ export function SupervisorStudentProfile({
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <div className="text-muted-foreground text-sm">Loading student profile...</div>
-      </div>
+      <LoadingStatus label="Loading student profile" className="space-y-4">
+        <SkeletonHeading />
+        <MetricSkeletons count={3} />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <RecordSkeleton />
+          <RecordSkeleton />
+        </div>
+      </LoadingStatus>
     );
   }
 

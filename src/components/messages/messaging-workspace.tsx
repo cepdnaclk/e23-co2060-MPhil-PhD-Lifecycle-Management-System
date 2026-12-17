@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, SkeletonRows } from "@/components/dashboard/dashboard-skeletons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, ChevronRight, CirclePlus, MessageCircle, Pin, Search, UsersRound, VolumeX } from "lucide-react";
 
@@ -298,7 +299,7 @@ function Inbox({ viewerId, viewerRole, handleError, endSession, initialConversat
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
           {error && <p role="status" className="p-3 text-sm text-muted-foreground">{error}</p>}
-          {!first && !error && <p role="status" className="p-3 text-sm text-muted-foreground">Loading chats…</p>}
+          {!first && !error && <LoadingStatus label="Loading chats" className="px-3"><SkeletonRows avatar /></LoadingStatus>}
           {first && conversations.length === 0 && <div className="px-3 py-7 text-center text-sm text-muted-foreground">
             <p>{term ? "No chats match your search." : filter === "Unread" ? "You’re all caught up." : filter === "Groups" ? "No group chats yet." : filter === "Archived" ? "No archived chats." : "No chats yet."}</p>
             {filter === "All" && <Button type="button" size="sm" variant="link" className="mt-1" onClick={() => beginDialog("people")}>Find people</Button>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, SkeletonRows } from "@/components/dashboard/dashboard-skeletons";
 import { secureFetch } from "@/lib/security/client-request";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -197,11 +198,9 @@ export function DashboardNotificationsMenu({ trigger }: { trigger?: React.ReactN
         ) : null}
 
         {isLoading ? (
-          <div className="mt-4 space-y-3">
-            {[1, 2, 3].map((item) => (
-              <div key={item} className="h-20 animate-pulse rounded-lg bg-muted" />
-            ))}
-          </div>
+          <LoadingStatus label="Loading notifications" className="mt-4">
+            <SkeletonRows />
+          </LoadingStatus>
         ) : notifications.length === 0 ? (
           <DashboardEmptyState
             artwork="notifications"
