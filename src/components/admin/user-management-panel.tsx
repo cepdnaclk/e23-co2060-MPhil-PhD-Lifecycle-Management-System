@@ -1,5 +1,6 @@
 "use client";
 
+import { TableLoadingRows } from "@/components/dashboard/dashboard-skeletons";
 import { secureFetch } from "@/lib/security/client-request";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -276,11 +277,7 @@ export function UserManagementPanel() {
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                    Loading user records...
-                  </TableCell>
-                </TableRow>
+                <TableLoadingRows label="Loading user records" columns={5} />
               ) : (
                 users.map((user) => (
                   <TableRow key={user.id}>

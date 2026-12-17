@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, RecordSkeleton } from "@/components/dashboard/dashboard-skeletons";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import useSWR from "swr";
 
@@ -211,7 +212,12 @@ export function ProgressReportList() {
   }
 
   if (isLoading) {
-    return <div className="h-40 animate-pulse rounded-md border bg-muted" />;
+    return (
+      <LoadingStatus label="Loading progress reports" className="grid gap-4 lg:grid-cols-2">
+        <RecordSkeleton />
+        <RecordSkeleton />
+      </LoadingStatus>
+    );
   }
 
   if (error || !data) {

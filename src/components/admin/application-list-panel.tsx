@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
-import { Loader } from "@/components/ui/loader";
+import { LoadingStatus, RecordSkeleton } from "@/components/dashboard/dashboard-skeletons";
 import {
   Card,
   CardContent,
@@ -56,10 +56,9 @@ export function ApplicationListPanel() {
 
   if (isLoading) {
     return (
-      <div className="p-12 flex flex-col items-center justify-center gap-4 text-muted-foreground">
-        <Loader />
-        <span>Loading applications...</span>
-      </div>
+      <LoadingStatus label="Loading applications">
+        <RecordSkeleton columns />
+      </LoadingStatus>
     );
   }
 

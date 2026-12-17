@@ -81,7 +81,7 @@ test.describe("Calendar @external", () => {
     await expect(page.getByText("Unscheduled tasks")).toBeVisible();
     for (const name of ["Week", "Day", "Agenda", "Upcoming", "Tasks", "Month"]) {
       await page.getByRole("button", { name, exact: true }).click();
-      await expect(page.getByText("Loading calendar…")).toHaveCount(0);
+      await expect(page.getByRole("status", { name: "Loading calendar" })).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
   });

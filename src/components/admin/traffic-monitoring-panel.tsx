@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Activity, ChevronDown, Clock3, FlaskConical, RefreshCw } from "lucide-react";
 import useSWR, { SWRConfig } from "swr";
 
 import { TrafficMonitoringCharts } from "@/components/admin/traffic-monitoring-charts";
 import { TrafficOperationsTools } from "@/components/admin/traffic-operations-tools";
+import { LoadingStatus, MetricSkeletons } from "@/components/dashboard/dashboard-skeletons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   FRESHNESS_MS,
   TRAFFIC_GROUPS,
@@ -16,7 +18,6 @@ import {
   type TrafficSnapshot,
 } from "@/lib/monitoring/traffic-contract";
 import { getTrafficSample } from "@/lib/monitoring/traffic-sample";
-import { cn } from "@/lib/utils";
 
 const REFRESH_MS = 60_000;
 const DEFAULT_FILTERS: TrafficFilters = { range: "1h", group: "all" };
@@ -78,6 +79,7 @@ function TrafficMonitoringContent() {
   const [filters, setFilters] = useState<TrafficFilters>(DEFAULT_FILTERS);
   const [collectorDisabled, setCollectorDisabled] = useState(false);
   const [sampleRequested, setSampleRequested] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
   const query = new URLSearchParams(collectorDisabled ? DEFAULT_FILTERS : filters);
   const { data, error, isValidating, mutate } = useSWR<TrafficSnapshot, TrafficReadError>(
     sampleRequested ? null : `/api/admin/monitoring/traffic?${query}`,
@@ -95,6 +97,7 @@ function TrafficMonitoringContent() {
   const liveSnapshot = !accessLost && data?.state === "available" ? data : undefined;
   const showSample = !accessLost && (sampleRequested || disabled);
   const chartData = showSample ? getTrafficSample(filters) : liveSnapshot;
+  const loadingCharts = !showSample && (refreshing || (isValidating && !chartData && !error));
 
   return (
     <div className="min-w-0 space-y-4">
@@ -139,8 +142,13 @@ function TrafficMonitoringContent() {
         </label>
         <div className="flex flex-wrap gap-2 sm:ml-auto">
           {!sampleRequested && (
-            <Button className="h-10" variant="outline" disabled={isValidating} onClick={() => void mutate()}>
-              <RefreshCw className={cn("size-4", isValidating && "motion-safe:animate-spin")} aria-hidden="true" />
+            <Button
+              className="h-10"
+              variant="outline"
+              disabled={isValidating || refreshing}
+              onClick={() => startRefresh(async () => { await mutate(); })}
+            >
+              <RefreshCw className="size-4" aria-hidden="true" />
               {error ? "Retry" : disabled ? "Check collector" : "Refresh"}
             </Button>
           )}
@@ -155,7 +163,12 @@ function TrafficMonitoringContent() {
 
       {!accessLost && <TrafficOperationsTools snapshot={showSample ? undefined : liveSnapshot} filters={filters} />}
 
-      {isValidating && !chartData && !error && <p role="status">Loading traffic data…</p>}
+      {loadingCharts && (
+        <LoadingStatus label="Loading traffic data" className="space-y-4">
+          <MetricSkeletons />
+          <Skeleton className="h-72 rounded-xl" />
+        </LoadingStatus>
+      )}
       {error && (
         <p role="alert" className="rounded-xl border border-destructive/40 bg-muted px-4 py-3 text-sm">
           {accessLost
@@ -165,7 +178,7 @@ function TrafficMonitoringContent() {
               : "Traffic data is unavailable. Try refreshing."}
         </p>
       )}
-      {!showSample && liveSnapshot && (
+      {!loadingCharts && !showSample && liveSnapshot && (
         <>
           <ObservationStatus snapshot={liveSnapshot} />
           {!liveSnapshot.totals && (
@@ -177,7 +190,11 @@ function TrafficMonitoringContent() {
         </>
       )}
 
-      {chartData && <TrafficMonitoringCharts key={showSample ? "sample" : "live"} data={chartData} sample={showSample} />}
+      {chartData && (
+        <div hidden={loadingCharts}>
+          <TrafficMonitoringCharts key={showSample ? "sample" : "live"} data={chartData} sample={showSample} />
+        </div>
+      )}
 
       <details className="rounded-xl border bg-card px-4 py-3 text-sm">
         <summary className="flex cursor-pointer items-center justify-between gap-2 rounded-sm font-medium">

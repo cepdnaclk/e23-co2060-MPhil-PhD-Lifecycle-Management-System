@@ -15,6 +15,24 @@ describe("ProposalSubmissionPanel staged multi-file flow", () => {
     vi.clearAllMocks();
   });
 
+  it("loads and refreshes history without flashing the empty state or replacing the form", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () =>
+      Response.json({ proposal: null, canSubmitNewVersion: true }),
+    ));
+    render(<ProposalSubmissionPanel />);
+    const title = screen.getByPlaceholderText("Research title...");
+    const loading = () => screen.getByRole("status", { name: "Loading proposal history" });
+    expect(loading().querySelector('[data-slot="skeleton"]')).toBeInTheDocument();
+    expect(screen.queryByText("No proposal submitted")).toBeNull();
+    expect(await screen.findByText("No proposal submitted")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(loading()).toHaveAttribute("aria-busy", "true");
+    expect(document.querySelector(".animate-spin")).toBeNull();
+    expect(title).toBeInTheDocument();
+    expect(await screen.findByText("No proposal submitted")).toBeVisible();
+    expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
+  });
+
   it("presents a multi-file picker and rejects more than 10 files", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,

@@ -6,7 +6,9 @@ function Skeleton({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("animate-pulse rounded-md bg-primary/10 dark:bg-placeholder-surface", className)}
+      aria-hidden="true"
+      data-slot="skeleton"
+      className={cn("motion-safe:animate-pulse rounded-md bg-border dark:bg-placeholder-surface", className)}
       {...props}
     />
   )

@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { RefreshCw } from "lucide-react";
 
-import {
-  DashboardSkeletonGrid,
-  DashboardSummaryPanel,
-} from "@/components/dashboard/dashboard-summary-panel";
+import { DashboardSkeletonGrid } from "@/components/dashboard/dashboard-skeletons";
+import { DashboardSummaryPanel } from "@/components/dashboard/dashboard-summary-panel";
 import { Button } from "@/components/ui/button";
 import { getPageGreetingFormat } from "@/lib/dashboard/workspace-greeting";
 import type { DashboardRole, DashboardSummary } from "@/types/dashboard";
@@ -42,7 +40,7 @@ export function DashboardSummaryClient({
     setGreetingFormat(getPageGreetingFormat());
   }, []);
 
-  const { data, error, mutate, isLoading } = useSWR(
+  const { data, error, mutate, isLoading, isValidating } = useSWR(
     `/api/dashboard/${role}/summary`,
     fetchDashboardSummary,
     {
@@ -53,11 +51,14 @@ export function DashboardSummaryClient({
     },
   );
 
+  if ((isLoading && !data) || (error && isValidating)) {
+    return <DashboardSkeletonGrid student={role === "student"} />;
+  }
+
   if (error) {
     return (
       <div className="space-y-4">
-        <DashboardSkeletonGrid />
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-5 py-5 sm:px-6 dark:border-destructive-border dark:bg-destructive">
+        <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/10 px-5 py-5 sm:px-6 dark:border-destructive-border dark:bg-destructive">
           <p className="font-semibold text-destructive-foreground">
             We could not refresh the latest dashboard metrics.
           </p>
@@ -75,10 +76,6 @@ export function DashboardSummaryClient({
         </div>
       </div>
     );
-  }
-
-  if (isLoading && !data) {
-    return <DashboardSkeletonGrid />;
   }
 
   return (

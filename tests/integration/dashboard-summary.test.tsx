@@ -50,7 +50,7 @@ describe("dashboard summary integration", () => {
     global.fetch = vi.fn().mockRejectedValue(new Error("API failure"));
   });
 
-  it("shows skeleton loaders and offers a retry button when refresh fails", async () => {
+  it("ends the loading state and offers a retry when refresh fails", async () => {
     const user = userEvent.setup();
 
     render(
@@ -63,9 +63,15 @@ describe("dashboard summary integration", () => {
       ).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId("dashboard-skeleton-grid")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading dashboard overview" })).toBeNull();
+    let finish!: (response: Response) => void;
+    vi.mocked(global.fetch).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(global.fetch).toHaveBeenCalled();
+    expect(screen.getByRole("status", { name: "Loading dashboard overview" })).toBeInTheDocument();
+    finish(Response.json({ summary: fallbackSummary }));
+    expect(await screen.findByText("Open items")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

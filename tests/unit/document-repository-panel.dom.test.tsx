@@ -49,10 +49,15 @@ describe("DocumentRepositoryPanel", () => {
 
     render(<DocumentRepositoryPanel role="admin" />);
 
+    expect(screen.getByRole("status", { name: "Loading documents" })).toHaveAttribute("aria-busy", "true");
+    expect(document.querySelector('[data-slot="skeleton"]')).toBeInTheDocument();
+    expect(document.querySelector(".animate-spin")).toBeNull();
     expect(await screen.findAllByText("Adaptive Systems Thesis")).toHaveLength(2);
+    expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
     expect(screen.getAllByRole("button", { name: "Archive" })).toHaveLength(2);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Download" })[0]);
+    expect(document.querySelector(".animate-spin")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith("/api/documents/doc-1", {

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, SkeletonRows } from "@/components/dashboard/dashboard-skeletons";
 import { secureFetch } from "@/lib/security/client-request";
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
@@ -460,12 +461,16 @@ export function EthicsApprovalPanel() {
               onClick={() => void refreshOverview()}
               disabled={isLoading}
             >
-              <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
               Refresh
             </Button>
           </CardHeader>
           <CardContent>
-            {!overview || overview.approvals.length === 0 ? (
+            {isLoading ? (
+              <LoadingStatus label="Loading ethics history">
+                <SkeletonRows />
+              </LoadingStatus>
+            ) : !overview || overview.approvals.length === 0 ? (
               <DashboardEmptyState
                 artwork="ethicsApproval"
                 title="No ethics submissions"

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, SkeletonRows } from "@/components/dashboard/dashboard-skeletons";
 import { useEffect, useId, useState } from "react";
 import { Check, ChevronRight, Search } from "lucide-react";
 
@@ -43,7 +44,7 @@ export function PeoplePicker({ endpoint, viewerId, handleError, onPick, selected
           className="min-h-11 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           onChange={(event) => setQuery(event.target.value)} />
       </div>
-      {!ready && <p role="status" className="px-2 py-5 text-sm text-muted-foreground">Finding people…</p>}
+      {!ready && <LoadingStatus label="Finding people" className="px-2"><SkeletonRows avatar /></LoadingStatus>}
       {ready && result.error && <div className="px-2 py-3 text-sm">
         <p role="alert" className="text-destructive-foreground">{result.error}</p>
         <button type="button" className="mt-2 font-medium text-primary underline" onClick={() => { setResult(null); setRetry((x) => x + 1); }}>Try again</button>

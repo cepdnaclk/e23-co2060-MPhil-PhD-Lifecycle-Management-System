@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
+import { CalendarSkeleton } from "./calendar-skeleton";
 import { CalendarDays, Check, CheckSquare, ChevronLeft, ChevronRight, Circle, Clock3,
   GraduationCap, Landmark, ListChecks, Plus, Repeat2, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export function Planner(props: Props) {
     const timer = setInterval(refresh, 30_000);
     return () => clearInterval(timer);
   }, []);
-  return local ? <CalendarWorkspace {...props} {...local} /> : <p role="status">Opening calendar…</p>;
+  return local ? <CalendarWorkspace {...props} {...local} /> : <CalendarSkeleton />;
 }
 
 function CalendarWorkspace({ viewer, session, initial, zone, today, now }: Props & { zone: string; today: string; now: number }) {
@@ -218,7 +219,7 @@ function CalendarWorkspace({ viewer, session, initial, zone, today, now }: Props
     </div>
     {problem && !panel && <p role="alert">{problem}</p>}
     {error ? <div role="alert" className={styles.empty}>{error.message} <Button variant="outline" onClick={() => void mutate()}>Retry</Button></div>
-      : !data ? <div role="status" className={styles.empty}>Loading calendar…</div>
+      : !data ? <CalendarSkeleton days={grid ? days.length : 0} />
       : grid ? <div className={styles.layout} data-week={view === "Week"}>
         <div>
           <div className={styles.grid}>

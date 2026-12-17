@@ -44,7 +44,7 @@ import {
 } from "@/components/ui/card";
 import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
-import { Loader } from "@/components/ui/loader";
+import { LoadingStatus, RecordSkeleton, SkeletonHeading } from "@/components/dashboard/dashboard-skeletons";
 import {
   Select,
   SelectContent,
@@ -178,10 +178,13 @@ export function SupervisorAssignmentPanel() {
 
   if (isLoading)
     return (
-      <div className="p-12 flex flex-col items-center justify-center gap-4 text-muted-foreground">
-        <Loader />
-        <span>Loading assignments...</span>
-      </div>
+      <LoadingStatus label="Loading assignments" className="space-y-6">
+        <SkeletonHeading />
+        <div className="grid gap-6 lg:grid-cols-3 lg:gap-10">
+          <div className="lg:col-span-2"><RecordSkeleton columns /></div>
+          <RecordSkeleton />
+        </div>
+      </LoadingStatus>
     );
 
   const selectedStudent = students.find((s) => s.id === selectedStudentId);

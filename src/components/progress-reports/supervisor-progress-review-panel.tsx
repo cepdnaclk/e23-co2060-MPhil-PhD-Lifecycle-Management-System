@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, RecordSkeleton } from "@/components/dashboard/dashboard-skeletons";
 import { useState } from "react";
 import useSWR from "swr";
 import { CheckCircle2, Loader2, RotateCcw } from "lucide-react";
@@ -137,7 +138,12 @@ export function SupervisorProgressReviewPanel() {
   }
 
   if (isLoading) {
-    return <div className="h-40 animate-pulse rounded-md border bg-muted" />;
+    return (
+      <LoadingStatus label="Loading progress report reviews" className="grid gap-4">
+        <RecordSkeleton />
+        <RecordSkeleton />
+      </LoadingStatus>
+    );
   }
 
   if (error || !data) {

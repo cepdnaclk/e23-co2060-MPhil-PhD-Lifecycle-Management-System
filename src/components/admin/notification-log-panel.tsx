@@ -12,7 +12,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Button } from "@/components/ui/button";
-import { Loader } from "@/components/ui/loader";
+import { TableLoadingRows } from "@/components/dashboard/dashboard-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -239,20 +240,20 @@ export function NotificationLogPanel() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total matching records</CardDescription>
-            <CardTitle className="text-3xl">{total}</CardTitle>
+            <CardTitle className="text-3xl">{isLoading ? <Skeleton className="h-9 w-16" /> : total}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Sent on this page</CardDescription>
-            <CardTitle className="text-3xl">{currentPageStats.sent}</CardTitle>
+            <CardTitle className="text-3xl">{isLoading ? <Skeleton className="h-9 w-16" /> : currentPageStats.sent}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Failed on this page</CardDescription>
             <CardTitle className="text-3xl text-destructive-foreground">
-              {currentPageStats.failed}
+              {isLoading ? <Skeleton className="h-9 w-16" /> : currentPageStats.failed}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -421,14 +422,7 @@ export function NotificationLogPanel() {
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-48 text-center">
-                    <div className="flex flex-col items-center justify-center gap-4 text-muted-foreground">
-                      <Loader />
-                      <span>Loading notification logs...</span>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <TableLoadingRows label="Loading notification logs" columns={6} />
               ) : (
                 logs.map((log) => (
                   <TableRow key={log.id}>

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader } from "@/components/ui/loader";
+import { LoadingStatus, RecordSkeleton } from "@/components/dashboard/dashboard-skeletons";
 import { Textarea } from "@/components/ui/textarea";
 import { secureFetch } from "@/lib/security/client-request";
 
@@ -227,9 +227,7 @@ export function EthicsWorkflowPanel({ role }: { role: StaffRole }) {
           onClick={() => void loadRecords()}
           disabled={isLoading}
         >
-          <RefreshCw
-            className={`mr-2 h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
-          />
+          <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
           Refresh
         </Button>
       </div>
@@ -246,12 +244,9 @@ export function EthicsWorkflowPanel({ role }: { role: StaffRole }) {
       )}
 
       {isLoading ? (
-        <Card>
-          <CardContent className="flex items-center justify-center gap-3 p-12 text-muted-foreground">
-            <Loader />
-            Loading ethics records...
-          </CardContent>
-        </Card>
+        <LoadingStatus label="Loading ethics records">
+          <RecordSkeleton />
+        </LoadingStatus>
       ) : records.length === 0 ? (
         <Card>
           <DashboardEmptyState

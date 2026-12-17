@@ -337,31 +337,6 @@ function EmptyOverview({ roleLabel }: { roleLabel: string }) {
   );
 }
 
-export function DashboardSkeletonGrid() {
-  return (
-    <div
-      data-testid="dashboard-skeleton-grid"
-      className="overflow-hidden rounded-2xl border bg-card"
-      role="status"
-      aria-label="Loading dashboard overview"
-    >
-      <div className="animate-pulse bg-primary px-5 py-8 dark:bg-feature sm:px-8">
-        <div className="h-8 w-48 rounded bg-primary-foreground/20 dark:bg-placeholder-surface" />
-        <div className="mt-3 h-4 w-full max-w-md rounded bg-primary-foreground/15 dark:bg-placeholder-surface" />
-      </div>
-      <div className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="animate-pulse bg-card px-5 py-5 sm:px-6">
-            <div className="h-4 w-1/2 rounded bg-muted" />
-            <div className="mt-5 h-8 w-14 rounded bg-muted" />
-            <div className="mt-3 h-3 w-3/4 rounded bg-muted" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function AdminOverviewArtwork({ scene }: { scene: "report" | "archive" }) {
   const isReport = scene === "report";
 

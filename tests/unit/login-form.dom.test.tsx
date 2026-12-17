@@ -120,6 +120,9 @@ describe("LoginForm", () => {
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(expected);
     });
+    expect(screen.getByRole("status")).toHaveTextContent("Signing in...");
+    expect(document.querySelectorAll("[data-loader-ring]")).toHaveLength(2);
+    expect(document.querySelector('[data-slot="skeleton"]')).not.toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
   });
 
