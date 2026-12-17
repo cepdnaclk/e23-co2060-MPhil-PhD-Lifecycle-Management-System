@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({ usePathname: vi.fn() }));
 
 import { DashboardPageLoading } from "@/components/dashboard/dashboard-page-loading";
 import { LoadingScreen } from "@/components/ui/loading-screen";
+import AppLoading from "@/app/loading";
 import DashboardLoading from "@/app/dashboard/loading";
 import AdminDashboardLoading from "@/app/dashboard/admin/loading";
 import ExaminerDashboardLoading from "@/app/dashboard/examiner/loading";
@@ -41,6 +42,24 @@ function expectSkeleton(name: string) {
 }
 
 describe("Loading states", () => {
+  it("keeps the app spinner for sign-in navigation", () => {
+    vi.mocked(usePathname).mockReturnValue("/login");
+    render(<AppLoading />);
+    expect(document.querySelectorAll("[data-loader-ring]")).toHaveLength(2);
+    expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
+  });
+
+  it.each(["/dashboard/calendar", "/dashboard/admin", "/dashboard/student/documents"])(
+    "avoids the app spinner before the nested boundary streams for %s",
+    (pathname) => {
+      vi.mocked(usePathname).mockReturnValue(pathname);
+      render(<AppLoading />);
+      expect(document.querySelector("[data-dashboard-page-loading]")).toBeInTheDocument();
+      expect(document.querySelector('[data-slot="skeleton"]')).toBeInTheDocument();
+      expect(document.querySelector("[data-loader-ring]")).toBeNull();
+    },
+  );
+
   it("announces a branded full-screen loading message", () => {
     render(<LoadingScreen message="Signing you out…" />);
 
