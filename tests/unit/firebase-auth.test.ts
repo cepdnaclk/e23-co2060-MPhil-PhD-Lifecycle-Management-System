@@ -24,7 +24,7 @@ import {
 import { getAuth } from "firebase-admin/auth";
 
 describe("password email action links", () => {
-  const settings = { url: "https://pgsms.example/login" };
+  const origin = "https://pgsms.example";
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -39,11 +39,9 @@ describe("password email action links", () => {
     );
     vi.mocked(getAuth).mockReturnValue({ generatePasswordResetLink: generate } as never);
 
-    const link = new URL(await generateFirebasePasswordSetupLink("student@example.com", settings, purpose));
+    const link = new URL(await generateFirebasePasswordSetupLink("student@example.com", origin, purpose));
 
-    expect(generate).toHaveBeenCalledWith("student@example.com", {
-      url: `https://pgsms.example/${purpose === "setup" ? "account-ready" : "password-reset-success"}`,
-    });
+    expect(generate).toHaveBeenCalledWith("student@example.com");
     expect(link.origin).toBe("https://pgsms.example");
     expect(link.pathname).toBe(pathname);
     expect(link.searchParams.get("mode")).toBe("resetPassword");
@@ -55,7 +53,7 @@ describe("password email action links", () => {
     vi.mocked(getAuth).mockReturnValue({
       generatePasswordResetLink: vi.fn().mockResolvedValue("https://project.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=code"),
     } as never);
-    expect(await generateFirebasePasswordSetupLink("new@example.com", settings)).toBe(
+    expect(await generateFirebasePasswordSetupLink("new@example.com", origin)).toBe(
       "https://pgsms.example/set-password?mode=resetPassword&oobCode=code",
     );
   });
@@ -63,9 +61,9 @@ describe("password email action links", () => {
   it("rejects malformed provider links and untrusted application URLs", async () => {
     const generate = vi.fn().mockResolvedValue("https://project.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=code");
     vi.mocked(getAuth).mockReturnValue({ generatePasswordResetLink: generate } as never);
-    await expect(generateFirebasePasswordSetupLink("student@example.com", settings)).rejects.toThrow("Unable to generate");
+    await expect(generateFirebasePasswordSetupLink("student@example.com", origin)).rejects.toThrow("Unable to generate");
     generate.mockClear();
-    await expect(generateFirebasePasswordSetupLink("student@example.com", { url: "http://remote.example/login" })).rejects.toThrow("trusted application URL");
+    await expect(generateFirebasePasswordSetupLink("student@example.com", "http://remote.example/login")).rejects.toThrow("trusted application URL");
     expect(generate).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,5 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import {
-  type ActionCodeSettings,
   type CreateRequest,
   type UpdateRequest,
   getAuth,
@@ -13,7 +12,7 @@ import {
   SESSION_ABSOLUTE_MAX_AGE_MS,
   SESSION_ABSOLUTE_MAX_AGE_SECONDS,
 } from "@/lib/security/session";
-import { AUTH_COMPLETION_PATHS, buildAppPasswordActionLink, trustedAuthOrigin } from "@/lib/auth/email-actions";
+import { buildAppPasswordActionLink, trustedAuthOrigin, type PasswordActionPurpose } from "@/lib/auth/email-actions";
 import { isAppUserRole, type AppUserRole } from "@/types/auth";
 
 const FIREBASE_ADMIN_APP_NAME = "pglms-firebase-admin";
@@ -100,14 +99,13 @@ export async function deleteFirebaseAuthUser(uid: string): Promise<void> {
 
 export async function generateFirebasePasswordSetupLink(
   email: string,
-  actionCodeSettings?: ActionCodeSettings,
-  purpose: "setup" | "reset" = "setup",
+  appUrl: string,
+  purpose: PasswordActionPurpose = "setup",
 ): Promise<string> {
-  const origin = trustedAuthOrigin(actionCodeSettings?.url ?? process.env.APP_BASE_URL ?? "http://localhost:3000");
-  const providerLink = await getFirebaseAdminAuth().generatePasswordResetLink(
-    email,
-    { ...actionCodeSettings, url: new URL(AUTH_COMPLETION_PATHS[purpose], origin).href },
-  );
+  const origin = trustedAuthOrigin(appUrl);
+  // The app verifies the code and navigates to its own completion page.
+  // A Firebase-hosted continue URL is unused by this flow.
+  const providerLink = await getFirebaseAdminAuth().generatePasswordResetLink(email);
   return buildAppPasswordActionLink(providerLink, origin, purpose);
 }
 

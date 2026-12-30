@@ -227,7 +227,7 @@ Start the local development server:
 npm run dev
 ```
 
-The application will be accessible at `http://localhost:3000`. Use `APP_BASE_URL` matching that origin for local email links.
+Open the development server at `http://localhost:3000`. For email delivery, set `APP_BASE_URL` to the public HTTPS origin of the matching deployment, even when sending from a laptop. A localhost link opens the recipient's own machine. See [account email configuration](docs/AUTH_EMAIL_ACTIONS.md) before sending invitations.
 
 ### Account testing
 

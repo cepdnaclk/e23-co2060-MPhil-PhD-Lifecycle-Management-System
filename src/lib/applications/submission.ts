@@ -26,6 +26,7 @@ import {
   setCustomClaimsForUser,
 } from "@/lib/firebase/admin";
 import { assertValidApplicationStatusTransition } from "@/lib/prisma/application-status";
+import { trustedAuthOrigin } from "@/lib/auth/email-actions";
 import { prisma } from "@/lib/prisma/client";
 import { processOutboxMessage } from "@/lib/outbox/service";
 import { withSerializableRetry } from "@/lib/prisma/transactions";
@@ -81,12 +82,6 @@ export class ApplicationSubmissionError extends Error {
     this.name = "ApplicationSubmissionError";
     this.status = status;
   }
-}
-
-function buildLoginUrl() {
-  return process.env.APP_BASE_URL
-    ? `${process.env.APP_BASE_URL.replace(/\/$/, "")}/login`
-    : "http://localhost:3000/login";
 }
 
 export function assertValidApplicationUploadFile(input: {
@@ -769,6 +764,7 @@ export async function executeApprovedAdmission(
     );
   }
 
+  const origin = trustedAuthOrigin();
   const firebaseUser = await createFirebaseAuthUser({
     email: application.applicantEmail,
     displayName: application.applicantName,
@@ -778,7 +774,7 @@ export async function executeApprovedAdmission(
   try {
     const accountSetupUrl = await generateFirebasePasswordSetupLink(
       application.applicantEmail,
-      { url: buildLoginUrl() },
+      origin,
     );
     await setCustomClaimsForUser(firebaseUser.uid, UserRole.STUDENT);
 

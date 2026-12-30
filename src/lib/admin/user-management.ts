@@ -9,6 +9,7 @@ import {
   updateFirebaseAuthUser,
 } from "@/lib/firebase/admin";
 import { notifyWelcomeAccountCreated } from "@/lib/email";
+import { trustedAuthOrigin } from "@/lib/auth/email-actions";
 import { prisma } from "@/lib/prisma/client";
 import { isAppUserRole } from "@/types/auth";
 
@@ -70,12 +71,6 @@ function assertAdminManagedRole(role: string): asserts role is AdminManagedRole 
 function normalizeOptionalText(value?: string | null) {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
-}
-
-function buildLoginUrl() {
-  return process.env.APP_BASE_URL
-    ? `${process.env.APP_BASE_URL.replace(/\/$/, "")}/login`
-    : "http://localhost:3000/login";
 }
 
 async function createRoleProfile(
@@ -241,6 +236,14 @@ export async function createAdminManagedUser(input: CreateAdminUserInput) {
     );
   }
 
+  let origin: string;
+  try {
+    origin = trustedAuthOrigin();
+  } catch {
+    throw new AdminUserManagementError(
+      "Invitations require a public HTTPS site. Ask University IT to configure APP_BASE_URL.", 503,
+    );
+  }
   const firebaseUser = await createFirebaseAuthUser({
     email,
     displayName,
@@ -258,9 +261,7 @@ export async function createAdminManagedUser(input: CreateAdminUserInput) {
     | undefined;
 
   try {
-    const accountSetupUrl = await generateFirebasePasswordSetupLink(email, {
-      url: buildLoginUrl(),
-    });
+    const accountSetupUrl = await generateFirebasePasswordSetupLink(email, origin);
 
     createdUser = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
@@ -290,13 +291,15 @@ export async function createAdminManagedUser(input: CreateAdminUserInput) {
       throw new AdminUserManagementError("User creation did not complete.", 500);
     }
 
-    void notifyWelcomeAccountCreated({
+    // Finish SMTP delivery before the serverless request ends. A mail failure
+    // must not undo an account that is already provisioned.
+    await notifyWelcomeAccountCreated({
       recipientUserId: createdUser.id,
       to: createdUser.email,
       recipientName: createdUser.displayName,
       roleLabel: createdUser.role,
       accountSetupUrl,
-    });
+    }).catch(() => console.warn("Account invitation could not be prepared."));
 
     return {
       user: createdUser,

@@ -18,6 +18,7 @@ import nodemailer from "nodemailer";
 
 import {
   notifyProposalStatusChange,
+  notifyWelcomeAccountCreated,
   resetEmailTransporterForTests,
   sendEmailInBackground,
 } from "@/lib/email";
@@ -50,6 +51,8 @@ describe("email workflow integration", () => {
     });
 
     expect(sendMail).toHaveBeenCalledTimes(1);
+    expect(sendMail.mock.calls[0][0].html).toContain("University of Peradeniya");
+    expect(sendMail.mock.calls[0][0].html).toContain('href="https://pgsms.example/login"');
     expect(prisma.notificationLog.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -59,6 +62,25 @@ describe("email workflow integration", () => {
         }),
       }),
     );
+  });
+
+  it("sends one branded administrator invitation with an escaped name and public links", async () => {
+    const sendMail = vi.fn().mockResolvedValue({ messageId: "welcome" });
+    vi.mocked(nodemailer.createTransport).mockReturnValue({ sendMail } as never);
+    await notifyWelcomeAccountCreated({
+      recipientUserId: "admin-1", to: "admin@example.test", recipientName: "Alex <script>",
+      roleLabel: "ADMINISTRATOR",
+      accountSetupUrl: "http://localhost:3000/set-password?mode=resetPassword&oobCode=a%2Bb&apiKey=discard",
+    });
+    const { html, text } = sendMail.mock.calls[0][0];
+    expect(html.match(/<!doctype html>/g)).toHaveLength(1);
+    expect(html).toContain("University of Peradeniya");
+    expect(html).toContain("Alex &lt;script&gt;");
+    expect(html).toContain('href="https://pgsms.example/set-password?mode=resetPassword&amp;oobCode=a%2Bb"');
+    expect(html).toContain('href="https://pgsms.example/forgot-password"');
+    expect(text).toContain("https://pgsms.example/set-password?mode=resetPassword&oobCode=a%2Bb");
+    expect(html + text).not.toMatch(/localhost|apiKey/);
+    expect(html).not.toContain("<script>");
   });
 
   it("handles asynchronous execution without blocking the caller", async () => {

@@ -140,6 +140,7 @@ describe("target checks", () => {
   it("pins both Firebase projects and the invitation destination", () => {
     expect(validateIdentityTarget(env)).toBe(env.APP_BASE_URL);
     for (const change of [{ FIREBASE_PROJECT_ID: "other" }, { NEXT_PUBLIC_FIREBASE_PROJECT_ID: "other" },
+      { APP_BASE_URL: "https://localhost", RELEASE_APP_URL: "https://localhost" },
       { APP_BASE_URL: "https://other.test" }, { PGLMS_SEED_SAMPLE_DATA: "true" }, { FILE_SCAN_MODE: "structural" }]) {
       expect(() => validateIdentityTarget({ ...env, ...change })).toThrow();
     }

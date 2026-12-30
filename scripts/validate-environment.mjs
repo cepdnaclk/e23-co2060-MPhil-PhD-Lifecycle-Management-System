@@ -1,5 +1,6 @@
 import nextEnv from "@next/env";
 import { pathToFileURL } from "node:url";
+import { trustedAuthOrigin } from "../src/lib/auth/email-actions.ts";
 
 const { loadEnvConfig } = nextEnv;
 
@@ -71,7 +72,16 @@ export function validateEnvironment(
       requireConfigured(environment, name, errors);
     }
 
-    requireUrl(environment, "APP_BASE_URL", ["https:", "http:"], errors);
+    const appUrl = environment.APP_BASE_URL?.trim();
+    if (appUrl && !isPlaceholder(appUrl)) {
+      try {
+        if (new URL(appUrl).href !== trustedAuthOrigin(appUrl) + "/") {
+          errors.push("APP_BASE_URL must contain only the public HTTPS origin.");
+        }
+      } catch {
+        errors.push("APP_BASE_URL must be a public HTTPS origin without credentials.");
+      }
+    }
     requireUrl(environment, "DATABASE_URL", ["postgresql:", "postgres:"], errors);
     requireUrl(environment, "SUPABASE_URL", ["https:"], errors);
 

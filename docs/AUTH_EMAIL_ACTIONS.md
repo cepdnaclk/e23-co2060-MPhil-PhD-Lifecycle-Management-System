@@ -2,7 +2,7 @@
 
 University IT sends the first invitation through the [installation commands](operations/HANDOVER.md). The CLI sends a Firebase password setup link through SMTP after committing the linked account. If delivery fails, use `npm run admin:resend -- --apply` for a recipient who has never signed in. The regular recovery form serves returning users.
 
-1 December 2026
+14 December 2026
 
 ## Routes and coverage
 
@@ -21,13 +21,13 @@ Existing public application success and revision pages, role dashboards, and the
 
 ## Link generation and completion
 
-The Firebase Admin SDK still generates and validates the one-time credential action. Its continuation URL now points to the appropriate branded completion page. The URL included in application-generated emails points directly to the application's password form, with only the action mode and one-time code. The client uses the application's configured Firebase instance; a query-string API key cannot change its project.
+The Firebase Admin SDK generates the one-time action. The application sends a direct link to its own password form with only the action mode and one-time code. This flow omits Firebase's optional continuation URL because the form handles completion. The client uses the application's configured Firebase instance. A query-string API key cannot change its project.
 
 After Firebase confirms a password action, client navigation replaces the code-bearing URL with its completion page. Completion pages are informational and grant no session, role, or account activation. Users sign in through the existing role-aware login flow.
 
 Email verification and restoration first check the code and operation. Applying the action requires an explicit confirmation button, so merely opening an email link does not consume it. Restoring a Firebase sign-in email does not rewrite institutional records; the page tells the user when to contact the postgraduate office.
 
-Welcome templates normalize Firebase-hosted password URLs to the app's setup page and contain a working password-recovery link. Delivery applies the same normalization to older welcome emails still waiting in the outbox, without creating a new code or sending another email. Already-delivered emails cannot be rewritten.
+Welcome templates convert Firebase-hosted password URLs to the app's setup page and include a recovery link. At delivery the server updates previously queued setup, reset, recovery, revision and thesis download links to the configured origin while preserving their codes. No new code is issued during delivery. All application SMTP messages, including IT invitations, have a university-branded HTML version and a plain-text alternative.
 
 ## Deployment configuration
 
@@ -35,11 +35,10 @@ The sign-in page always links to `/forgot-password`. The recovery page and API c
 
 Recovery defaults to enabled when the database, Firebase Admin credentials, Firebase browser API key, SMTP credentials, trusted `APP_BASE_URL` and `PUBLIC_RATE_LIMIT_SECRET` (at least 32 characters) are configured. Set `ACCOUNT_PASSWORD_RECOVERY_ENABLED=false` to disable it explicitly. Existing installations with that setting must switch it to `true` after validating delivery in staging. Each local Git worktree needs its own environment configuration.
 
-1. Set `APP_BASE_URL` to the public HTTPS origin recipients can reach. Localhost URLs are suitable only for development on that same computer. The helper rejects remote HTTP origins and URLs containing credentials.
-2. Ensure the application's domain is authorized in Firebase Authentication for continuation URLs.
-3. Application-generated welcome and recovery emails already link directly to the app. To use the same UI for emails generated directly by Firebase, set the custom action URL in Firebase Authentication's email templates to `https://YOUR-APPLICATION-DOMAIN/auth/action`.
-4. Deploy or restart the application before generating new links. Existing links already delivered with a `firebaseapp.com` host still open Firebase's host. They can be replaced through the application's password-recovery flow. Their original continuation URLs also remain unchanged.
-5. No Firebase console settings, user passwords, account roles, database records, SMTP deliveries, or queued records are changed by this implementation or its mocked tests.
+1. Set `APP_BASE_URL` on every sender and outbox worker to the public HTTPS origin of the deployment using the same Firebase project and database. Use a DNS hostname with no credentials, path, query or fragment. A local browser can still open the development server on localhost. Email recipients need the public site. Hosted validation rejects local addresses and the server never infers a destination from request headers.
+2. Test `/set-password`, `/reset-password` and `/forgot-password` in a signed-out browser on a second network. Confirm the current deployment is reachable without a preview access prompt. For isolated tests, use a matching staging site and a test mailbox.
+3. For emails sent directly by Firebase, configure the project's authorized domains and custom action URL `https://YOUR-APPLICATION-DOMAIN/auth/action` in Firebase Authentication. Firebase manages its own templates separately from application SMTP mail.
+4. Restart local senders and redeploy hosted senders after a configuration change. Previously delivered messages cannot be changed. Ask recipients to select **Forgot password** on the public sign-in page and use the newest email. Never forward a one-time link or paste it in a support ticket.
 
 The dispatcher accepts only supported modes and unambiguous one-time codes. It does not follow arbitrary continuation URLs. Only a same-origin `/account-ready` continuation selects the new-account variant of a password reset; other continuations have no effect on navigation.
 
@@ -47,9 +46,7 @@ The dispatcher accepts only supported modes and unambiguous one-time codes. It d
 
 Unit and component coverage checks code verification before mutation, operation matching, missing/expired/consumed links, temporary failures, branded success navigation, local redirect allowlists, duplicate parameters, and normalization of new and queued welcome emails. Playwright coverage uses mocked Firebase endpoints and adds all new destinations to light/dark small-viewport accessibility checks. No live credential action is required.
 
-Verified locally: 89 focused tests across 13 files, TypeScript checking, lint, and `git diff --check` pass. Browser review confirmed the account-ready layout on desktop and mobile and the unsupported-action error page.
-
-Full production and Playwright verification remain incomplete in this environment. `npm run build` stops because the configured malware-scanner URL is HTTP while validation requires HTTPS. A separate Next compilation also encountered unavailable Google Fonts DNS and a filesystem `EPERM` creating an existing API route's build directory. No scanner configuration was changed to work around validation.
+Run `npm test -- tests/unit/email.test.ts tests/unit/firebase-auth.test.ts tests/unit/password-recovery.test.ts tests/unit/email-action-links.test.ts tests/unit/environment-validation.test.mjs tests/integration/email-workflow.test.ts` for mocked link and template checks. In approved staging, verify delivery and completion on a second device with a synthetic account. Include a text-only mail client and a client with images disabled.
 
 ## Provider references
 

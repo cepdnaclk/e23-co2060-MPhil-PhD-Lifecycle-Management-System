@@ -32,6 +32,15 @@ const hostedEnvironment = {
 };
 
 describe("environment validation", () => {
+  it.each([
+    "http://localhost:3000", "https://127.1", "https://sub.localhost.",
+    "https://[::1]", "https://192.168.1.42", "https://user@campus.test",
+    "https://campus.test/login", "https://campus.test/?token=x", "http://campus.test",
+  ])("rejects a hosted APP_BASE_URL that cannot serve as a public email origin (%s)", (APP_BASE_URL) => {
+    const result = validateEnvironment({ ...hostedEnvironment, APP_BASE_URL }, { validateHostedServer: true });
+    expect(result.errors).toContainEqual(expect.stringContaining("APP_BASE_URL"));
+  });
+
   it("rejects missing public values during every production build", () => {
     const result = validateEnvironment({});
 

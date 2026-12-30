@@ -289,6 +289,8 @@ describe("Department application workflow boundaries", () => {
           email: expect.objectContaining({
             to: "applicant@example.com",
             subject: "PGSMS proposal revision requested",
+            text: expect.stringContaining("https://pgsms.example/apply/revise?applicationId=application-1&token="),
+            html: expect.stringContaining('href="https://pgsms.example/apply/revise?applicationId=application-1&amp;token='),
           }),
         },
       }),

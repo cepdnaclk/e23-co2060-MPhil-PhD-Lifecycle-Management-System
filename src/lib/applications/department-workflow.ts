@@ -12,6 +12,8 @@ import {
   LIFECYCLE_EVENT,
 } from "@/lib/audit/lifecycle";
 import { prisma } from "@/lib/prisma/client";
+import { trustedAuthOrigin } from "@/lib/auth/email-actions";
+import { emailButton, escapeHtml } from "@/lib/email-layout";
 import type { AuthenticatedUserContext } from "@/types/auth";
 
 export class DepartmentApplicationError extends Error {
@@ -27,19 +29,9 @@ export class DepartmentApplicationError extends Error {
 const REVISION_CAPABILITY_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
 function buildRevisionUrl(applicationId: string, token: string) {
-  const path = `/apply/revise?applicationId=${encodeURIComponent(applicationId)}&token=${encodeURIComponent(token)}`;
-  return process.env.APP_BASE_URL
-    ? `${process.env.APP_BASE_URL.replace(/\/$/, "")}${path}`
-    : `http://127.0.0.1:3000${path}`;
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+  const url = new URL("/apply/revise", trustedAuthOrigin());
+  url.search = new URLSearchParams({ applicationId, token }).toString();
+  return url.href;
 }
 
 export async function recordProposedSupervisorConsent(
@@ -401,8 +393,12 @@ export async function recordHodAdmissionDecision(
                 email: {
                   to: application.applicantEmail,
                   subject: "PGSMS proposal revision requested",
-                  text: `Hello ${application.applicantName},\n\nThe Department requested a proposal revision:\n${input.reason}\n\nSubmit the protected revision here: ${revisionUrl}`,
-                  html: `<p>Hello ${escapeHtml(application.applicantName)},</p><p>The Department requested a proposal revision.</p><p>${escapeHtml(input.reason)}</p><p><a href="${escapeHtml(revisionUrl)}">Submit the protected revision</a></p>`,
+                  text: `Dear ${application.applicantName},\n\nThe department has requested changes to your proposal.\n\n${input.reason}\n\nSubmit your revision within seven days: ${revisionUrl}`,
+                  html: `<p>Dear ${escapeHtml(application.applicantName)},</p>
+                    <p>The department has requested changes to your proposal.</p>
+                    <p>${escapeHtml(input.reason)}</p>
+                    <p>This private link expires in seven days.</p>
+                    ${emailButton("Submit your revision", revisionUrl)}`,
                 },
               },
             },

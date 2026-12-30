@@ -15,6 +15,7 @@ Historical report 05 is held with the private investigation. [Recovery log](../.
 | D07 | Unlocated standalone news implementation or standalone dashboard calendar widget. Keep group announcements, message updates and planner links. | direct-messages and calendar protect the located features only | BLOCKED |
 | D08 | Two calendar database suites omitted from CI. Require both alongside real message and student tests. | 5a6fe63 · npm run test:database | VERIFIED |
 | D09 | Pages success provided no application identity. Require protected release and deployed SHA. | release-approval, release-smoke and production checklist | BLOCKED |
+| D10 | Local senders put localhost in account and revision links. Require a public HTTPS origin, preserve one-time codes on queued mail and render both HTML and text. | admin-user-management, email, email-workflow, department-application-workflow, environment-validation, password-recovery. Live cross-device delivery pending. | PARTIALLY_VERIFIED |
 | N01 | Browser/server date locale mismatch. Hydrate stable markup on archive and viva pages. | c172aa7, 041c5c9 · local-date and page-error checks | VERIFIED |
 | N02 | Removed clearance variable broke history height and narrow composer visibility. | eed9e8f, 3db9d4d · direct-messages tall thread and mobile tests | VERIFIED |
 | N03 | Stale dashboard test assumed a static role heading. Check role workspace, greeting, active link and session. | d1d3e79, c073c31 · login.spec.ts | VERIFIED |
