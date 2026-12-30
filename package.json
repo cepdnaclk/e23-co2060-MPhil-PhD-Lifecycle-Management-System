@@ -122,7 +122,10 @@
     "next": {
       "sharp": "0.35.5"
     },
-    "glob": "14.0.6"
+    "glob": "14.0.6",
+    "jsdom": {
+      "parse5": "8.1.1"
+    }
   },
   "prisma": {
     "seed": "node prisma/seed.mjs"
