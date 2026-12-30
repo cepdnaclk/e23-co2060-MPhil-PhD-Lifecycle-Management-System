@@ -85,6 +85,7 @@ describe("sendEmail", () => {
         text: "Set your password: https://pgsms.example/set-password?mode=resetPassword&oobCode=queued-code",
         html: expect.stringContaining('href="https://pgsms.example/set-password?mode=resetPassword&amp;oobCode=queued-code"'),
       }));
+      expect(sendMail.mock.calls[0][0].html.match(/University of Peradeniya/g)).toHaveLength(1);
     } finally {
       vi.unstubAllEnvs();
     }

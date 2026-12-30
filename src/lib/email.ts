@@ -4,6 +4,15 @@ import {
 } from "@prisma/client";
 import nodemailer from "nodemailer";
 
+import {
+  emailButton,
+  emailHeading,
+  emailHtml,
+  escapeHtml,
+  optionalLabeledParagraph,
+  renderEmailForDelivery,
+  validateEmailLink,
+} from "@/lib/email-layout";
 import { prisma } from "@/lib/prisma/client";
 import { normalizeWelcomePasswordLink, trustedAuthOrigin } from "@/lib/auth/email-actions";
 import { ACCOUNT_ROLE_LABELS } from "@/lib/account/model";
@@ -39,72 +48,6 @@ export type SendEmailResult = {
   messageId?: string;
   error?: string;
 };
-
-type TrustedEmailHtml = {
-  readonly value: string;
-  readonly trusted: true;
-};
-
-function escapeHtml(value: unknown) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
-function trustedEmailHtml(value: string): TrustedEmailHtml {
-  return { value, trusted: true };
-}
-
-function isTrustedEmailHtml(value: unknown): value is TrustedEmailHtml {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "trusted" in value &&
-    value.trusted === true &&
-    "value" in value &&
-    typeof value.value === "string"
-  );
-}
-
-function emailHtml(
-  strings: TemplateStringsArray,
-  ...values: Array<unknown | TrustedEmailHtml>
-) {
-  return strings.reduce((result, part, index) => {
-    const value = values[index];
-    const renderedValue =
-      isTrustedEmailHtml(value)
-        ? value.value
-        : value === undefined
-          ? ""
-          : escapeHtml(value);
-
-    return result + part + renderedValue;
-  }, "");
-}
-
-function optionalLabeledParagraph(label: string, value?: string) {
-  return trustedEmailHtml(
-    value ? emailHtml`<p><strong>${label}:</strong><br />${value}</p>` : "",
-  );
-}
-
-function validateEmailLink(value: string) {
-  const url = new URL(value);
-
-  if (
-    (url.protocol !== "https:" && url.protocol !== "http:") ||
-    url.username ||
-    url.password
-  ) {
-    throw new Error("Email links must use an HTTP(S) URL without credentials.");
-  }
-
-  return url.toString();
-}
 
 function sanitizeEmailHeader(value: string) {
   return value.replace(/[\r\n]+/g, " ").trim();
@@ -214,7 +157,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       from: fromAddress,
       to: safeInput.to,
       subject: safeInput.subject,
-      html: safeInput.html,
+      ...renderEmailForDelivery(safeInput.html),
       text: safeInput.text,
     });
 
@@ -267,6 +210,7 @@ export function buildProposalStatusChangeTemplate(input: {
     .filter(Boolean)
     .join("\n");
   const html = emailHtml`
+    ${emailHeading("Proposal status update")}
     <p>Dear ${input.studentName},</p>
     <p>Your proposal "<strong>${input.proposalTitle}</strong>" is now <strong>${input.statusLabel}</strong>.</p>
     ${feedbackHtml}
@@ -289,6 +233,7 @@ export function buildEthicsApprovalSubmittedTemplate(input: {
     "Please review the application in the ethics approval workflow.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("Ethics application submitted")}
     <p>Dear ${input.administratorName},</p>
     <p><strong>${input.studentName}</strong> has submitted an ethics approval application.</p>
     <p><strong>Application title:</strong> ${input.applicationTitle}</p>
@@ -311,6 +256,7 @@ export function buildProgressReportSubmittedTemplate(input: {
     "Please sign in to view and monitor the submitted report.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("Progress report submitted")}
     <p>Dear ${input.supervisorName},</p>
     <p><strong>${input.studentName}</strong> has submitted a progress report for <strong>${input.periodLabel}</strong>.</p>
     <p>Please sign in to view and monitor the submitted report.</p>
@@ -340,11 +286,15 @@ export function buildWelcomeAccountTemplate(input: {
     `This link can be used once and expires automatically. If it expires or has already been used, request a new password link: ${recoveryUrl}`,
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("Welcome to PGSMS")}
     <p>Dear ${input.recipientName},</p>
-    <p>An account has been created for you in the Postgraduate Student Management System. Your role is <strong>${roleLabel}</strong>.</p>
-    <p><a href="${accountSetupUrl}">Set your password</a></p>
-    <p>After creating your password, continue to sign in with the email address that received this message.</p>
-    <p>This link can be used once and expires automatically. If it expires or has already been used, <a href="${recoveryUrl}">request a new password link</a>.</p>
+    <p>Your <span style="color:#721c24"><strong>${roleLabel}</strong></span> account is ready.</p>
+    <p>Set your password, then sign in using this email address.</p>
+    ${emailButton("Set your password", accountSetupUrl)}
+    <div style="padding:14px 18px;border-left:4px solid #ffb606;border-radius:0 8px 8px 0;background-color:#fff6db;color:#543d1c;font-size:14px;line-height:1.55">
+      You can use this link once. If it expires or you’ve already used it,
+      <a href="${recoveryUrl}" style="color:#721c24;text-decoration:underline;font-weight:bold">request a new password link</a>.
+    </div>
   `;
 
   return { subject, html, text };
@@ -367,6 +317,7 @@ export function buildApplicationSubmittedTemplate(input: {
     "Please review the application in the admissions workflow.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("New postgraduate application")}
     <p>Dear ${input.administratorName},</p>
     <p><strong>${input.applicantName}</strong> has submitted a new <strong>${input.programTypeLabel}</strong> application.</p>
     <p><strong>Applicant email:</strong> ${input.applicantEmail}</p>
@@ -394,6 +345,7 @@ export function buildProposalEvaluationSubmittedTemplate(input: {
     "You can review the submitted text feedback in the proposal workflow.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("Proposal review received")}
     <p>Dear ${input.administratorName},</p>
     <p><strong>${input.supervisorName}</strong> has submitted a proposal review for <strong>${input.studentName}</strong>.</p>
     <p><strong>Proposal title:</strong> ${input.proposalTitle}</p>
@@ -419,6 +371,7 @@ export function buildSupervisorAssignmentTemplate(input: {
     "Please sign in to the Postgraduate Student Management System to review the student record.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("New supervision assignment")}
     <p>Dear ${input.supervisorName},</p>
     <p>You have been assigned as <strong>${input.assignmentRoleLabel.toLowerCase()}</strong> for <strong>${input.studentName}</strong>.</p>
     <p><strong>Assigned by:</strong> ${input.assignedByName}</p>
@@ -446,11 +399,12 @@ export function buildExaminerAssignmentTemplate(input: {
     "Please review the thesis using the secure link above.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("Thesis examination assignment")}
     <p>Dear ${input.examinerName},</p>
     <p>You have been assigned as an examiner for <strong>${input.studentName}</strong>'s thesis titled <strong>${input.thesisTitle}</strong>.</p>
     <p><strong>Assigned by:</strong> ${input.assignedByName}</p>
-    <p><a href="${secureDownloadUrl}">Open the secure thesis download link</a></p>
-    <p>Please review the thesis using the secure link above.</p>
+    <p>Use the secure link below to download the thesis for review.</p>
+    ${emailButton("Download thesis", secureDownloadUrl)}
   `;
 
   return { subject, html, text };
@@ -471,6 +425,7 @@ export function buildThesisSubmittedTemplate(input: {
     "Please review the submission workflow and proceed with the examination process.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("New thesis submission")}
     <p>Dear ${input.administratorName},</p>
     <p><strong>${input.studentName}</strong> has submitted a thesis manuscript for the <strong>${input.programTypeLabel}</strong> programme.</p>
     <p><strong>Thesis title:</strong> ${input.thesisTitle}</p>
@@ -494,6 +449,7 @@ export function buildCorrectionSubmittedTemplate(input: {
     "Please review the uploaded correction package in the thesis workflow.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("Thesis corrections submitted")}
     <p>Dear ${input.administratorName},</p>
     <p><strong>${input.studentName}</strong> has submitted a <strong>${input.correctionTypeLabel.toLowerCase()}</strong> correction document for <strong>${input.thesisTitle}</strong>.</p>
     <p>Please review the uploaded correction package in the thesis workflow.</p>
@@ -699,6 +655,7 @@ export function buildVivaScheduledTemplate(input: {
     "Please check your dashboard for further details.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("Viva scheduled")}
     <p>Dear ${input.recipientName},</p>
     <p>A viva has been scheduled for the thesis titled <strong>${input.thesisTitle}</strong>.</p>
     <p><strong>Date & Time:</strong> ${formattedDate}</p>
@@ -744,6 +701,7 @@ export function buildApplicationStatusChangedTemplate(input: {
     "Please sign in to the system to view further details.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("Application status update")}
     <p>Dear ${input.studentName},</p>
     <p>The status of your <strong>${input.programTypeLabel}</strong> application has been updated to: <strong>${input.newStatus}</strong>.</p>
     <p>Please sign in to the system to view further details.</p>
@@ -785,6 +743,7 @@ export function buildThesisArchivedTemplate(input: {
     "No further action is required. Congratulations on completing your programme.",
   ].join("\n");
   const html = emailHtml`
+    ${emailHeading("Thesis archived")}
     <p>Dear ${input.studentName},</p>
     <p>Your thesis titled <strong>${input.thesisTitle}</strong> has been successfully archived in the Postgraduate Student Management System.</p>
     <p>No further action is required. Congratulations on completing your programme.</p>
