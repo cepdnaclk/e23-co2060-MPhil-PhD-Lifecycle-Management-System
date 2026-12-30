@@ -11,6 +11,7 @@ import {
   appendLifecycleEvent,
   LIFECYCLE_EVENT,
 } from "@/lib/audit/lifecycle";
+import { emailButton, emailHeading, emailHtml } from "@/lib/email-layout";
 import { prisma } from "@/lib/prisma/client";
 import type { AuthenticatedUserContext } from "@/types/auth";
 
@@ -31,15 +32,6 @@ function buildRevisionUrl(applicationId: string, token: string) {
   return process.env.APP_BASE_URL
     ? `${process.env.APP_BASE_URL.replace(/\/$/, "")}${path}`
     : `http://127.0.0.1:3000${path}`;
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 export async function recordProposedSupervisorConsent(
@@ -402,7 +394,13 @@ export async function recordHodAdmissionDecision(
                   to: application.applicantEmail,
                   subject: "PGSMS proposal revision requested",
                   text: `Hello ${application.applicantName},\n\nThe Department requested a proposal revision:\n${input.reason}\n\nSubmit the protected revision here: ${revisionUrl}`,
-                  html: `<p>Hello ${escapeHtml(application.applicantName)},</p><p>The Department requested a proposal revision.</p><p>${escapeHtml(input.reason)}</p><p><a href="${escapeHtml(revisionUrl)}">Submit the protected revision</a></p>`,
+                  html: emailHtml`
+                    ${emailHeading("Proposal revision requested")}
+                    <p>Hello ${application.applicantName},</p>
+                    <p>The Department requested a proposal revision.</p>
+                    <p>${input.reason}</p>
+                    ${emailButton("Submit your revision", revisionUrl)}
+                  `,
                 },
               },
             },

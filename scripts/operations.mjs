@@ -8,6 +8,7 @@ import { cert, deleteApp, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { z } from "zod";
 import { AUTH_COMPLETION_PATHS, buildAppPasswordActionLink } from "../src/lib/auth/email-actions.ts";
+import { emailButton, emailHeading, emailHtml, renderEmailForDelivery } from "../src/lib/email-layout.ts";
 import { checkConfiguration, checkPolicy, run, storageClient, verifyDatabase } from "./release-backend.mjs";
 import { validateReleaseTarget, requiredBuckets } from "./lib/release-contract.mjs";
 import {
@@ -96,6 +97,12 @@ async function main() {
     const link = buildAppPasswordActionLink(provider, env.APP_BASE_URL, "setup");
     const info = await transport.sendMail({
       from: env.SMTP_FROM, to: email, subject: "Set up your PGSMS administrator account",
+      ...renderEmailForDelivery(emailHtml`
+        ${emailHeading("Set up your administrator account")}
+        <p>University IT has created your PG Coordinator account. Use this one-time link to choose your password.</p>
+        ${emailButton("Set your password", link)}
+        <p>If you did not expect this invitation, contact University IT.</p>
+      `),
       text: "University IT has provisioned your PG Coordinator account. Set your own password using this one-time link:\n\n" +
         link + "\n\nIf you did not expect this invitation, contact University IT.",
     });

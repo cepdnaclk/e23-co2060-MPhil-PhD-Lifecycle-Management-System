@@ -276,7 +276,7 @@ describe("Department application workflow boundaries", () => {
       "application-1",
       {
         decision: DepartmentDecision.REVISION_REQUIRED,
-        reason: "Please revise the research methodology and resubmit the proposal.",
+        reason: "Please revise <methods> & resubmit your proposal.",
       },
       hodAuth,
     );
@@ -289,9 +289,13 @@ describe("Department application workflow boundaries", () => {
           email: expect.objectContaining({
             to: "applicant@example.com",
             subject: "PGSMS proposal revision requested",
+            html: expect.stringContaining("Please revise &lt;methods&gt; &amp; resubmit your proposal."),
           }),
         },
       }),
     });
+    const { email } = createOutbox.mock.calls[0][0].data.payload;
+    expect(email.html).toContain("Submit your revision");
+    expect(email.html).toContain(`href="${email.text.split("here: ")[1].replaceAll("&", "&amp;")}"`);
   });
 });
