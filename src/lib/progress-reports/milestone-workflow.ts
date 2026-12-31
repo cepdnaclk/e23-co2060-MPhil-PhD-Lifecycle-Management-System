@@ -1,3 +1,5 @@
+import { withSerializableRetry } from "@/lib/prisma/transactions";
+import { claimUpload, verifiedMetadata } from "@/lib/uploads/claim";
 import {
   AcademicStatus,
   DocumentType,
@@ -18,7 +20,6 @@ import {
 } from "@/lib/audit/lifecycle";
 import { prisma } from "@/lib/prisma/client";
 import {
-  reopenUploadSessionAfterFinalizeFailure,
   UploadSessionError,
   verifyUploadSessionForFinalize,
   type VerifiedUploadSession,
@@ -81,7 +82,8 @@ export async function submitMilestoneProgress(
   }
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await withSerializableRetry(async (tx) => {
+    if (verifiedSession) await claimUpload(tx, verifiedSession.id, new MilestoneProgressError("Upload expired or already used. Refresh before retrying.", 409));
     const milestone = await tx.studentMilestone.findUnique({
       where: { id: milestoneId },
       include: {
@@ -242,8 +244,8 @@ export async function submitMilestoneProgress(
       });
       for (const [index, file] of verifiedSession.files.entries()) {
         await tx.stagedUploadFile.update({
-          where: { id: file.id },
-          data: { documentId: documentIds[index] },
+          where: { id: file.id, AND: { documentId: null }, uploadSessionId: verifiedSession.id },
+          data: { ...verifiedMetadata(file), documentId: documentIds[index] },
         });
       }
       await tx.uploadSession.update({
@@ -297,21 +299,16 @@ export async function submitMilestoneProgress(
 
     return report;
     }, {
+
       maxWait: 10_000,
       timeout: 20_000,
     });
   } catch (error) {
-    if (verifiedSession) {
-      await reopenUploadSessionAfterFinalizeFailure(
-        verifiedSession.id,
-        error instanceof Error ? error.message : "Progress finalization failed.",
-      );
-    }
     if (error instanceof MilestoneProgressError) {
       throw error;
     }
     throw new MilestoneProgressError(
-      error instanceof Error ? error.message : "Unable to submit progress.",
+      "Unable to submit progress.",
       500,
     );
   }
@@ -413,7 +410,7 @@ export async function decideMilestoneProgress(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const report = await tx.progressReport.findUnique({
       where: { id: progressReportId },
       include: {
@@ -504,6 +501,7 @@ export async function decideMilestoneProgress(
 
     return updated;
   }, {
+
     maxWait: 10_000,
     timeout: 20_000,
   });

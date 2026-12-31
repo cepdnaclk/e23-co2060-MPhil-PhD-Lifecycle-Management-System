@@ -1,3 +1,5 @@
+import { claimUpload, verifiedMetadata } from "@/lib/uploads/claim";
+import { withSerializableRetry } from "@/lib/prisma/transactions";
 import { randomUUID } from "node:crypto";
 
 import {
@@ -14,7 +16,7 @@ import {
   UploadPurpose,
   UploadSessionStatus,
   UserRole,
-  type Prisma,
+  Prisma,
 } from "@prisma/client";
 
 import {
@@ -27,7 +29,6 @@ import { prisma } from "@/lib/prisma/client";
 import type { StagedUploadFileInput } from "@/lib/uploads/schemas";
 import {
   createStagedUploadSession,
-  reopenUploadSessionAfterFinalizeFailure,
   UploadSessionError,
   verifyUploadSessionForFinalize,
 } from "@/lib/uploads/sessions";
@@ -147,7 +148,7 @@ export async function requestThesisReadiness(
       403,
     );
   }
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const student = await tx.student.findUnique({
       where: { userId: auth.userId },
       select: { id: true, readinessCertifications: { take: 1 } },
@@ -234,7 +235,7 @@ export async function certifyThesisReadiness(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const readiness = await tx.thesisReadinessCertification.findUnique({
       where: { id: readinessId },
       include: {
@@ -352,7 +353,7 @@ export async function recordHodReadinessDecision(
       403,
     );
   }
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const readiness = await tx.thesisReadinessCertification.findUnique({
       where: { id: readinessId },
       select: {
@@ -437,7 +438,7 @@ export async function confirmThesisExaminerAssignment(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const assignment = await tx.thesisExaminerAssignment.findUnique({
       where: { id: assignmentId },
       include: {
@@ -571,10 +572,6 @@ export async function submitThesisExaminerReport(
     verification.session.files.length !== 1 ||
     verification.session.files[0]?.mimeType !== "application/pdf"
   ) {
-    await reopenUploadSessionAfterFinalizeFailure(
-      verification.session.id,
-      "An independent examiner report requires exactly one PDF file.",
-    );
     throw new DepartmentExaminationError(
       "Upload exactly one PDF examiner report.",
       400,
@@ -583,7 +580,8 @@ export async function submitThesisExaminerReport(
 
   const verifiedSession = verification.session;
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await withSerializableRetry(async (tx) => {
+      await claimUpload(tx, verifiedSession.id, new DepartmentExaminationError("Upload expired or already used. Refresh before retrying.", 409));
     const assignment = await tx.thesisExaminerAssignment.findUnique({
       where: { id: assignmentId },
       select: {
@@ -644,8 +642,8 @@ export async function submitThesisExaminerReport(
       },
     });
     await tx.stagedUploadFile.update({
-      where: { id: file.id },
-      data: { documentId },
+      where: { id: file.id, AND: { documentId: null }, uploadSessionId: verifiedSession.id },
+      data: { ...verifiedMetadata(file), documentId },
     });
     await tx.uploadSession.update({
       where: { id: verifiedSession.id },
@@ -670,10 +668,9 @@ export async function submitThesisExaminerReport(
     return report;
     });
   } catch (error) {
-    await reopenUploadSessionAfterFinalizeFailure(
-      verifiedSession.id,
-      error instanceof Error ? error.message : "Examiner report finalization failed.",
-    );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new DepartmentExaminationError("A conflicting record already exists. Refresh before retrying.", 409);
+    }
     throw error;
   }
 }
@@ -785,10 +782,6 @@ export async function attachExaminerReportPdf(
     verification.session.files.length !== 1 ||
     verification.session.files[0]?.mimeType !== "application/pdf"
   ) {
-    await reopenUploadSessionAfterFinalizeFailure(
-      verification.session.id,
-      "An independent examiner report requires exactly one PDF file.",
-    );
     throw new DepartmentExaminationError(
       "Upload exactly one PDF examiner report.",
       400,
@@ -797,7 +790,8 @@ export async function attachExaminerReportPdf(
 
   const verifiedSession = verification.session;
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await withSerializableRetry(async (tx) => {
+      await claimUpload(tx, verifiedSession.id, new DepartmentExaminationError("Upload expired or already used. Refresh before retrying.", 409));
       const assignment = await tx.thesisExaminerAssignment.findUnique({
         where: { id: assignmentId },
         select: {
@@ -858,8 +852,8 @@ export async function attachExaminerReportPdf(
         },
       });
       await tx.stagedUploadFile.update({
-        where: { id: file.id },
-        data: { documentId },
+        where: { id: file.id, AND: { documentId: null }, uploadSessionId: verifiedSession.id },
+        data: { ...verifiedMetadata(file), documentId },
       });
       await tx.uploadSession.update({
         where: { id: verifiedSession.id },
@@ -873,10 +867,9 @@ export async function attachExaminerReportPdf(
       return document;
     });
   } catch (error) {
-    await reopenUploadSessionAfterFinalizeFailure(
-      verifiedSession.id,
-      error instanceof Error ? error.message : "Examiner report PDF attachment failed.",
-    );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new DepartmentExaminationError("A conflicting record already exists. Refresh before retrying.", 409);
+    }
     throw error;
   }
 }
@@ -896,7 +889,7 @@ export async function submitVivaRecommendation(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const viva = await tx.viva.findUnique({
       where: { id: vivaId },
       select: {
@@ -981,7 +974,7 @@ export async function recordHodVivaOutcome(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const viva = await tx.viva.findUnique({
       where: { id: vivaId },
       select: {

@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+import { claimUpload, verifiedMetadata } from "@/lib/uploads/claim";
 import { randomUUID } from "node:crypto";
 
 import {
@@ -30,7 +32,6 @@ import {
 } from "@/lib/theses/schemas";
 import {
   createStagedUploadSession,
-  reopenUploadSessionAfterFinalizeFailure,
   UploadSessionError,
   verifyUploadSessionForFinalize,
 } from "@/lib/uploads/sessions";
@@ -86,11 +87,11 @@ type ThesisStudentContext = {
 };
 
 export class ThesisSubmissionError extends Error {
-  status: 400 | 403 | 404 | 409 | 410 | 413 | 500;
+  status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503;
 
   constructor(
     message: string,
-    status: 400 | 403 | 404 | 409 | 410 | 413 | 500 = 400,
+    status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503 = 400,
   ) {
     super(message);
     this.name = "ThesisSubmissionError";
@@ -254,7 +255,7 @@ async function findThesisStudentContext(
   });
 }
 
-async function requireStudentThesisContext(auth: AuthenticatedUserContext) {
+async function requireStudentThesisContext(auth: AuthenticatedUserContext, checkReceipt = false) {
   const student = await findThesisStudentContext(auth);
 
   if (!student) {
@@ -312,7 +313,7 @@ async function requireStudentThesisContext(auth: AuthenticatedUserContext) {
     );
   }
 
-  if (activeThesis) {
+  if (activeThesis && !checkReceipt) {
     throw new ThesisSubmissionError(
       "Only one active thesis submission is allowed at a time.",
       409,
@@ -426,7 +427,7 @@ export async function submitThesis(
     );
   }
 
-  const student = await requireStudentThesisContext(auth);
+  const student = await requireStudentThesisContext(auth, true);
   let verification;
   try {
     verification = await verifyUploadSessionForFinalize(
@@ -443,7 +444,7 @@ export async function submitThesis(
 
   if (verification.state === "FINALIZED") {
     const existing = await prisma.thesis.findUnique({
-      where: { id: verification.finalizedEntityId },
+      where: { id: verification.finalizedEntityId, studentId: student.id, isArchived: false },
       select: {
         id: true,
         title: true,
@@ -479,6 +480,7 @@ export async function submitThesis(
   let thesisId: string;
   try {
     thesisId = await withSerializableRetry(async (tx) => {
+      await claimUpload(tx, verifiedSession.id, new ThesisSubmissionError("Upload expired or already used. Refresh before retrying.", 409));
       let thesis = await tx.thesis.findFirst({
         where: {
           studentId: student.id,
@@ -520,7 +522,7 @@ export async function submitThesis(
           select: { id: true, status: true },
         });
         await tx.thesisReadinessCertification.update({
-          where: { studentId: student.id },
+          where: { studentId: student.id, decision: ReadinessDecision.HOD_APPROVED, AND: { thesisId: null } },
           data: { thesisId: thesis.id },
         });
       }
@@ -586,8 +588,8 @@ export async function submitThesis(
 
       for (const [index, file] of verifiedSession.files.entries()) {
         await tx.stagedUploadFile.update({
-          where: { id: file.id },
-          data: { documentId: documentIds[index] },
+          where: { id: file.id, AND: { documentId: null }, uploadSessionId: verifiedSession.id },
+          data: { ...verifiedMetadata(file), documentId: documentIds[index] },
         });
       }
 
@@ -604,10 +606,9 @@ export async function submitThesis(
       return thesis.id;
     });
   } catch (error) {
-    await reopenUploadSessionAfterFinalizeFailure(
-      verifiedSession.id,
-      error instanceof Error ? error.message : "Thesis finalization failed.",
-    );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2025"].includes(error.code)) {
+      throw new ThesisSubmissionError("A conflicting record already exists. Refresh before retrying.", 409);
+    }
     throw error;
   }
 

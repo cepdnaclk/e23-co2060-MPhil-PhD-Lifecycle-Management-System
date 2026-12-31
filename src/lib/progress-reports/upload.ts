@@ -19,7 +19,7 @@ import type { AuthenticatedUserContext } from "@/types/auth";
 export class ProgressReportUploadError extends Error {
   constructor(
     message: string,
-    public readonly status: 400 | 403 | 404 | 409 | 410 | 413 | 500 = 400,
+    public readonly status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503 = 400,
   ) {
     super(message);
     this.name = "ProgressReportUploadError";

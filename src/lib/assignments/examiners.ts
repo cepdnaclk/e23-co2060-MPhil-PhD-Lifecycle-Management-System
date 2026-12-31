@@ -1,5 +1,6 @@
 import {
   AssignmentStatus,
+  type Prisma,
   DocumentType,
   ReadinessDecision,
   ThesisStatus,
@@ -7,7 +8,7 @@ import {
 import { z } from "zod";
 
 import { appendLifecycleEvent, LIFECYCLE_EVENT } from "@/lib/audit/lifecycle";
-import { prisma } from "@/lib/prisma/client";
+import { withSerializableRetry } from "@/lib/prisma/transactions";
 import type { AuthenticatedUserContext } from "@/types/auth";
 
 export const examinerAssignmentSchema = z.object({
@@ -88,9 +89,10 @@ type ThesisAssignmentView = {
 };
 
 async function requireAdministratorContext(
+  db: Prisma.TransactionClient,
   auth: AuthenticatedUserContext,
 ): Promise<AdministratorContext> {
-  const administrator = await prisma.administrator.findUnique({
+  const administrator = await db.administrator.findUnique({
     where: {
       userId: auth.userId,
     },
@@ -111,8 +113,8 @@ async function requireAdministratorContext(
   return administrator;
 }
 
-async function requireExaminer(examinerId: string): Promise<ExaminerContext> {
-  const examiner = await prisma.examiner.findUnique({
+async function requireExaminer(db: Prisma.TransactionClient, examinerId: string): Promise<ExaminerContext> {
+  const examiner = await db.examiner.findUnique({
     where: {
       id: examinerId,
     },
@@ -141,8 +143,8 @@ async function requireExaminer(examinerId: string): Promise<ExaminerContext> {
   return examiner;
 }
 
-async function requireThesis(thesisId: string): Promise<ThesisAssignmentView> {
-  const thesis = await prisma.thesis.findUnique({
+async function requireThesis(db: Prisma.TransactionClient, thesisId: string): Promise<ThesisAssignmentView> {
+  const thesis = await db.thesis.findUnique({
     where: {
       id: thesisId,
     },
@@ -310,20 +312,20 @@ export async function assignExaminerToThesis(
     );
   }
 
-  const [administrator, thesis, examiner] = await Promise.all([
-    requireAdministratorContext(auth),
-    requireThesis(parsed.data.thesisId),
-    requireExaminer(parsed.data.examinerId),
-  ]);
+  const assignment = await withSerializableRetry(async (tx) => {
+    const [administrator, thesis, examiner] = await Promise.all([
+      requireAdministratorContext(tx, auth),
+      requireThesis(tx, parsed.data.thesisId),
+      requireExaminer(tx, parsed.data.examinerId),
+    ]);
 
-  assertValidThesisState(thesis);
-  assertNotAlreadyAssigned(thesis, examiner);
-  assertNoSupervisorConflict(thesis, examiner);
+    assertValidThesisState(thesis);
+    assertNotAlreadyAssigned(thesis, examiner);
+    assertNoSupervisorConflict(thesis, examiner);
 
-  getCurrentThesisDocument(thesis);
-  const currentVersion = getCurrentThesisVersion(thesis);
+    getCurrentThesisDocument(thesis);
+    const currentVersion = getCurrentThesisVersion(thesis);
 
-  const assignment = await prisma.$transaction(async (tx) => {
     const created = await tx.thesisExaminerAssignment.create({
       data: {
         thesisId: thesis.id,

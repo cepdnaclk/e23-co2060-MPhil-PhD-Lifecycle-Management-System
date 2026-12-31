@@ -141,6 +141,21 @@ describe("POST /api/auth/session", () => {
     vi.useRealTimers();
   });
 
+  it.each(["provider", "database"])("fails closed without deleting cookies during a %s outage", async (failure) => {
+    const verifySessionCookie = vi.fn().mockResolvedValue({ uid: "fixture", role: "STUDENT" });
+    vi.mocked(getAuth).mockReturnValue({ verifySessionCookie } as never);
+    if (failure === "provider") verifySessionCookie.mockRejectedValueOnce({ code: "app/network-error" });
+    else vi.mocked(prisma.user.findUnique).mockRejectedValueOnce(new Error("offline"));
+    const response = await PATCH(new Request("http://localhost/api/auth/session", {
+      method: "PATCH",
+      headers: { origin: "http://localhost", "x-pglms-csrf": "csrf-token",
+        cookie: "pglms_session=fixture; pglms_session_activity=" + Date.now() + "; pglms_csrf=csrf-token" },
+    }));
+    expect(response.status).toBe(503);
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+
   it("expires the session when the inactivity window is older than 30 minutes", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-01T10:00:00.000Z"));

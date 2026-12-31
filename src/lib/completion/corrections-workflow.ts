@@ -1,3 +1,4 @@
+import { claimUpload, verifiedMetadata } from "@/lib/uploads/claim";
 import { randomUUID } from "node:crypto";
 
 import {
@@ -13,7 +14,7 @@ import {
   UploadPurpose,
   UploadSessionStatus,
   UserRole,
-  type Prisma,
+  Prisma,
 } from "@prisma/client";
 
 import {
@@ -30,18 +31,17 @@ import {
 } from "@/lib/theses/schemas";
 import {
   createStagedUploadSession,
-  reopenUploadSessionAfterFinalizeFailure,
   UploadSessionError,
   verifyUploadSessionForFinalize,
 } from "@/lib/uploads/sessions";
 import type { AuthenticatedUserContext } from "@/types/auth";
 
 export class CorrectionWorkflowError extends Error {
-  status: 400 | 403 | 404 | 409 | 410 | 413 | 500;
+  status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503;
 
   constructor(
     message: string,
-    status: 400 | 403 | 404 | 409 | 410 | 413 | 500 = 400,
+    status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503 = 400,
   ) {
     super(message);
     this.name = "CorrectionWorkflowError";
@@ -372,6 +372,7 @@ export async function submitOrderedCorrections(
 
   try {
     await withSerializableRetry(async (tx) => {
+      await claimUpload(tx, verifiedSession.id, new CorrectionWorkflowError("Upload expired or already used. Refresh before retrying.", 409));
       const order = await tx.correctionOrder.findUnique({
         where: { id: correctionOrderId },
         include: {
@@ -491,8 +492,8 @@ export async function submitOrderedCorrections(
       }
       for (const [index, file] of verifiedSession.files.entries()) {
         await tx.stagedUploadFile.update({
-          where: { id: file.id },
-          data: { documentId: documentIds[index] },
+          where: { id: file.id, AND: { documentId: null }, uploadSessionId: verifiedSession.id },
+          data: { ...verifiedMetadata(file), documentId: documentIds[index] },
         });
       }
       await tx.uploadSession.update({
@@ -557,10 +558,9 @@ export async function submitOrderedCorrections(
       );
     });
   } catch (error) {
-    await reopenUploadSessionAfterFinalizeFailure(
-      verifiedSession.id,
-      error instanceof Error ? error.message : "Correction finalization failed.",
-    );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new CorrectionWorkflowError("A conflicting record already exists. Refresh before retrying.", 409);
+    }
     throw error;
   }
 

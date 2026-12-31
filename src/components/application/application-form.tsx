@@ -32,6 +32,7 @@ type UploadedSupportingDocument = {
   storagePath: string;
   mimeType: string;
   sizeBytes: number;
+  pending?: boolean;
 };
 
 type ApplicationDocumentMimeType =
@@ -160,6 +161,7 @@ export function ApplicationForm() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     void (async () => {
       const storedCapability = window.sessionStorage.getItem(DRAFT_SESSION_KEY);
       if (storedCapability) {
@@ -171,10 +173,15 @@ export function ApplicationForm() {
           if (capability.draftId && capability.draftToken) {
             const response = await fetch("/api/applications/drafts", {
               method: "PUT",
+              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(capability),
             });
+            if (!response.ok && ![400, 403, 404, 410].includes(response.status)) {
+              throw new Error("Draft unavailable");
+            }
             const payload = (await response.json()) as {
+              submitted?: { id: string; submittedAt?: string };
               draft?: {
                 values: typeof formValues;
                 currentStep: number;
@@ -186,6 +193,13 @@ export function ApplicationForm() {
             };
             if (response.ok) {
               if (!active) return;
+              if (payload.submitted?.id) {
+                const params = new URLSearchParams({ reference: payload.submitted.id });
+                if (payload.submitted.submittedAt) params.set("submittedAt", payload.submitted.submittedAt);
+                window.sessionStorage.removeItem(DRAFT_SESSION_KEY);
+                router.replace("/apply/success?" + params.toString());
+                return;
+              }
               setDraftId(capability.draftId);
               setDraftToken(capability.draftToken);
               if (payload.draft) {
@@ -206,12 +220,15 @@ export function ApplicationForm() {
             }
           }
         } catch {
-          // Invalid or expired session capabilities are replaced below.
+          if (!active) return;
+          // Never discard the only recovery capability on a timeout or a 5xx.
+          throw new Error("Could not reopen your draft. Reconnect and reload this tab to try again.");
         }
+        if (!active) return;
         window.sessionStorage.removeItem(DRAFT_SESSION_KEY);
       }
 
-      const response = await fetch("/api/applications/drafts", { method: "POST" });
+      const response = await fetch("/api/applications/drafts", { method: "POST", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) });
       const payload = (await response.json()) as {
         draftId?: string;
         draftToken?: string;
@@ -248,8 +265,9 @@ export function ApplicationForm() {
       });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (!draftReadyRef.current || !draftId || !draftToken || isSubmitting) return;
@@ -270,6 +288,7 @@ export function ApplicationForm() {
         .then(async () => {
           const response = await fetch("/api/applications/drafts", {
             method: "PATCH",
+            signal: AbortSignal.timeout(15_000),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               draftId,
@@ -309,7 +328,8 @@ export function ApplicationForm() {
   }, [saveStatus]);
 
   useEffect(() => {
-    void fetch("/api/public/supervisors", { cache: "no-store" })
+    const controller = new AbortController();
+    void fetch("/api/public/supervisors", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
       .then(async (response) => {
         const payload = (await response.json()) as {
           supervisors?: typeof supervisors;
@@ -326,7 +346,8 @@ export function ApplicationForm() {
           }));
         }
       })
-      .catch(() => setSupervisors([]));
+      .catch(() => { if (!controller.signal.aborted) setSupervisors([]); });
+    return () => controller.abort();
   }, []);
 
   function updateField(name: keyof typeof formValues, value: string) {
@@ -393,6 +414,10 @@ export function ApplicationForm() {
     }
 
     if (stepToValidate === 2) {
+      if (documents.some(file => file.pending)) {
+        setErrorMessage("Remove incomplete uploads and upload those files again.");
+        return false;
+      }
       const parsed = documentsStepSchema.safeParse({
         supportingDocuments: documents,
       });
@@ -439,8 +464,6 @@ export function ApplicationForm() {
     setIsUploadingDocument(true);
 
     try {
-      const uploadedDocuments: UploadedSupportingDocument[] = [];
-
       for (const file of selectedFiles) {
         const contentType = getApplicationDocumentMimeType(file);
         if (!contentType) {
@@ -457,6 +480,7 @@ export function ApplicationForm() {
         try {
           const targetResponse = await fetch("/api/applications/upload-url", {
             method: "POST",
+            signal: AbortSignal.timeout(95_000),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               draftId,
@@ -489,6 +513,7 @@ export function ApplicationForm() {
           storageFormData.append("", file);
           const storageResponse = await fetch(targetPayload.signedUrl, {
             method: "PUT",
+            signal: AbortSignal.timeout(180_000),
             headers: { "x-upsert": "false" },
             body: storageFormData,
           });
@@ -500,6 +525,7 @@ export function ApplicationForm() {
 
           const uploadResponse = await fetch("/api/applications/upload/verify", {
             method: "POST",
+            signal: AbortSignal.timeout(95_000),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ draftId, draftToken, storagePath }),
           });
@@ -523,17 +549,20 @@ export function ApplicationForm() {
             );
           }
 
-          uploadedDocuments.push({
+          const uploaded = {
             fileName: uploadPayload.fileName,
             storagePath: uploadPayload.storagePath,
             mimeType: uploadPayload.mimeType,
             sizeBytes: uploadPayload.sizeBytes,
-          });
+          };
+          setDocuments((current) => [...current, uploaded]);
+          setIsReviewConfirmed(false);
         } catch (error) {
           if (storagePath) {
             try {
               await fetch("/api/applications/upload", {
                 method: "DELETE",
+                signal: AbortSignal.timeout(15_000),
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ draftId, draftToken, storagePath }),
               });
@@ -545,18 +574,6 @@ export function ApplicationForm() {
           throw error;
         }
       }
-
-      setDocuments((current) => [
-        ...current,
-        ...uploadedDocuments.filter(
-          (nextDocument) =>
-            !current.some(
-              (currentDocument) =>
-                currentDocument.storagePath === nextDocument.storagePath,
-            ),
-        ),
-      ]);
-      setIsReviewConfirmed(false);
     } catch (error) {
       setErrorMessage(
         error instanceof TypeError
@@ -588,6 +605,7 @@ export function ApplicationForm() {
     try {
       const response = await fetch("/api/applications/upload", {
         method: "DELETE",
+        signal: AbortSignal.timeout(15_000),
         headers: {
           "Content-Type": "application/json",
         },
@@ -676,6 +694,7 @@ export function ApplicationForm() {
     event.preventDefault();
     setErrorMessage(null);
 
+    if (isSubmitting || !validateStep(2)) return;
     const parsed = applicationSubmissionSchema.safeParse({
       draftId,
       draftToken,
@@ -693,6 +712,7 @@ export function ApplicationForm() {
     try {
       const response = await fetch("/api/applications", {
         method: "POST",
+        signal: AbortSignal.timeout(95_000),
         headers: {
           "Content-Type": "application/json",
         },
@@ -703,6 +723,7 @@ export function ApplicationForm() {
         application?: { id?: string; submittedAt?: string };
       };
 
+      if (response.status >= 500 || (response.ok && !payload.application?.id)) throw new TypeError();
       if (!response.ok) {
         throw new Error(payload.error ?? "Application submission failed.");
       }
@@ -721,9 +742,9 @@ export function ApplicationForm() {
       router.push(params.size > 0 ? `/apply/success?${params.toString()}` : "/apply/success");
     } catch (error) {
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Application submission failed.",
+        error instanceof TypeError || error instanceof SyntaxError || (error instanceof Error && error.name === "TimeoutError")
+          ? "Submission could not be confirmed. Reconnect and reload this tab to check your application before retrying."
+          : error instanceof Error ? error.message : "Application submission failed.",
       );
     } finally {
       setIsSubmitting(false);
@@ -1089,6 +1110,7 @@ export function ApplicationForm() {
                     <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-foreground">{document.fileName}</p>
+                        {document.pending && <p role="alert">Incomplete upload. Remove and upload this file again.</p>}
                         <p className="mt-0.5 text-xs uppercase tracking-wider text-muted-foreground">
                           {(document.sizeBytes / (1024 * 1024)).toFixed(2)} MB · {document.mimeType.includes("zip") ? "ZIP" : "PDF"}
                         </p>

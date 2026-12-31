@@ -7,7 +7,8 @@ declare global {
 const basePrisma =
   global.prisma ??
   new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+    // Raw database errors can contain query values. Report failures at the HTTP boundary.
+    log: process.env.NODE_ENV === "development" ? ["warn"] : [],
   });
 
 export const prisma = basePrisma.$extends({

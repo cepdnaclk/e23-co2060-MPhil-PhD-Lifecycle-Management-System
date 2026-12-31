@@ -186,6 +186,20 @@ jobs:
       - name: Real database integration test
         run: npm run test:database
 
+      - name: Restore the synthetic database and compare recovery checks
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec "$PG_CONTAINER" pg_dump -U pglms -Fc -f /tmp/ci.dump pglms_ci
+          docker exec "$PG_CONTAINER" createdb -U pglms restored_ci
+          docker exec "$PG_CONTAINER" pg_restore -U pglms -e --single-transaction -d restored_ci /tmp/ci.dump
+          for database in pglms_ci restored_ci; do
+            docker exec -i "$PG_CONTAINER" psql -X -U pglms -d "$database" -v ON_ERROR_STOP=1 -qAt \
+              < scripts/check-recovery.sql > "$RUNNER_TEMP/$database.counts"
+          done
+          diff -u "$RUNNER_TEMP/pglms_ci.counts" "$RUNNER_TEMP/restored_ci.counts"
+
   browser:
     name: Browser smoke
     runs-on: ubuntu-24.04

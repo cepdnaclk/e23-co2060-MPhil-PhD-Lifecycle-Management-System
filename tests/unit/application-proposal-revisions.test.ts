@@ -178,7 +178,7 @@ describe("application proposal revision capability", () => {
       ],
     });
     expect(applicationUpdate).toHaveBeenCalledWith({
-      where: { id: "application-1" },
+      where: expect.objectContaining({ id: "application-1", departmentDecision: "REVISION_REQUIRED" }),
       data: expect.objectContaining({
         departmentDecision: DepartmentDecision.PENDING,
         revisionCapabilityTokenHash: null,

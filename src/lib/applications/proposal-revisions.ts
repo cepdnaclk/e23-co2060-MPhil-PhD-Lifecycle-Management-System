@@ -1,10 +1,11 @@
+import { withSerializableRetry } from "@/lib/prisma/transactions";
+import { claimUpload, verifiedMetadata } from "@/lib/uploads/claim";
 import {
   ApplicationStatus,
   AssignmentStatus,
   DepartmentDecision,
   DocumentType,
   DocumentVerificationStatus,
-  UploadFileStatus,
   UploadSessionStatus,
 } from "@prisma/client";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
@@ -45,7 +46,7 @@ type ProposalRevisionInput = z.infer<
 export class ProposalRevisionError extends Error {
   constructor(
     message: string,
-    public readonly status: 400 | 403 | 404 | 409 | 410 | 429 | 500 = 400,
+    public readonly status: 400 | 403 | 404 | 409 | 410 | 429 | 500 | 503 = 400,
   ) {
     super(message);
     this.name = "ProposalRevisionError";
@@ -162,34 +163,11 @@ export async function submitApplicationProposalRevision(
     );
   }
 
-  const claimed = await prisma.uploadSession.updateMany({
-    where: { id: draft.id, status: UploadSessionStatus.OPEN },
-    data: { status: UploadSessionStatus.FINALIZING },
-  });
-  if (claimed.count !== 1) {
-    throw new ProposalRevisionError(
-      "The protected upload is already being finalized.",
-      409,
-    );
-  }
-
   const verifiedFiles: VerifiedUploadFile[] = [];
   try {
     for (const file of draft.files) {
       const verified = await verifyStagedUploadFile(file);
       verifiedFiles.push(verified);
-      await prisma.stagedUploadFile.update({
-        where: { id: file.id },
-        data: {
-          actualMimeType: verified.mimeType,
-          actualSizeBytes: verified.sizeBytes,
-          actualSha256: verified.checksumSha256,
-          status: UploadFileStatus.VERIFIED,
-          malwareScanStatus: verified.malwareScanStatus,
-          verifiedAt: new Date(),
-          rejectionReason: null,
-        },
-      });
     }
 
     const versionId = randomUUID();
@@ -204,7 +182,8 @@ export async function submitApplicationProposalRevision(
     ];
     const assignmentIds = reviewerUserIds.map(() => randomUUID());
 
-    const version = await prisma.$transaction(async (tx) => {
+    const version = await withSerializableRetry(async (tx) => {
+      await claimUpload(tx, draft.id, new ProposalRevisionError("Draft changed or expired. Refresh before retrying.", 409), verifiedFiles);
       await tx.applicationProposalVersion.updateMany({
         where: { applicationId: application.id, isCurrent: true },
         data: { isCurrent: false },
@@ -258,7 +237,12 @@ export async function submitApplicationProposalRevision(
         });
       }
       await tx.application.update({
-        where: { id: application.id },
+        where: {
+          id: application.id, departmentDecision: DepartmentDecision.REVISION_REQUIRED,
+          revisionCapabilityTokenHash: hashToken(parsed.data.revisionToken).toString("hex"),
+          revisionCapabilityExpiresAt: { gt: new Date() },
+          status: { not: ApplicationStatus.ADMITTED }, isArchived: false,
+        },
         data: {
           proposalTitle: parsed.data.title,
           proposalAbstract: parsed.data.abstract,
@@ -271,10 +255,10 @@ export async function submitApplicationProposalRevision(
           revisionCapabilityExpiresAt: null,
         },
       });
-      for (const [index, file] of draft.files.entries()) {
+      for (const [index, file] of verifiedFiles.entries()) {
         await tx.stagedUploadFile.update({
-          where: { id: file.id },
-          data: { documentId: documentIds[index] },
+          where: { id: file.id, uploadSessionId: draft.id, AND: { documentId: null }, status: { not: "REJECTED" } },
+          data: { ...verifiedMetadata(file), documentId: documentIds[index] },
         });
       }
       await tx.uploadSession.update({
@@ -312,25 +296,10 @@ export async function submitApplicationProposalRevision(
 
     return version;
   } catch (error) {
-    await prisma.uploadSession.updateMany({
-      where: { id: draft.id, status: UploadSessionStatus.FINALIZING },
-      data: {
-        status: UploadSessionStatus.OPEN,
-        failureReason:
-          error instanceof Error
-            ? error.message.slice(0, 1_000)
-            : "Proposal revision finalization failed.",
-      },
-    });
     if (error instanceof ProposalRevisionError) throw error;
     if (error instanceof UploadVerificationError) {
-      throw new ProposalRevisionError(error.message, 409);
+      throw new ProposalRevisionError(error.message, error.unavailable ? 503 : 409);
     }
-    throw new ProposalRevisionError(
-      error instanceof Error
-        ? error.message
-        : "Unable to submit proposal revision.",
-      500,
-    );
+    throw error;
   }
 }

@@ -52,6 +52,9 @@ describe("sendEmail", () => {
       event: "PROPOSAL_STATUS_CHANGED",
     });
 
+    expect(nodemailer.createTransport).toHaveBeenCalledWith(expect.objectContaining({
+      connectionTimeout: 8_000, greetingTimeout: 8_000, socketTimeout: 20_000,
+    }));
     expect(sendMail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "student@example.com",
@@ -92,7 +95,7 @@ describe("sendEmail", () => {
   });
 
   it("writes FAILED to NotificationLog when the SMTP transporter throws", async () => {
-    const sendMail = vi.fn().mockRejectedValue(new Error("SMTP unavailable"));
+    const sendMail = vi.fn().mockRejectedValue(new Error("Rejected private-recipient@example.test"));
     vi.mocked(nodemailer.createTransport).mockReturnValue({
       sendMail,
     } as never);

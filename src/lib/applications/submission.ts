@@ -1,10 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { claimUpload, verifiedMetadata } from "@/lib/uploads/claim";
+import { createHash, randomUUID } from "node:crypto";
 
 import {
   AcademicStatus,
   ApplicationStatus,
   DocumentVerificationStatus,
   DocumentType,
+  Prisma,
   RegistrationStatus,
   UploadFileStatus,
   UploadSessionStatus,
@@ -13,7 +15,7 @@ import {
 
 import {
   buildWelcomeAccountTemplate,
-  notifyApplicationSubmittedToAdministrator,
+  buildApplicationSubmittedTemplate,
 } from "@/lib/email";
 import {
   appendLifecycleEventAndEnqueue,
@@ -144,15 +146,19 @@ export async function createApplicationUploadUrl(
       fileSizeBytes: parsed.data.fileSizeBytes,
       path: storagePath,
     });
-    await prisma.stagedUploadFile.create({
+    await prisma.uploadSession.update({
+      where: { id: draft.id, status: UploadSessionStatus.OPEN, expiresAt: { gt: new Date() } },
       data: {
-        id: fileId,
-        uploadSessionId: draft.id,
-        ordinal: draft.files.length,
-        fileName: parsed.data.fileName,
-        expectedMimeType: parsed.data.contentType,
-        expectedSizeBytes: parsed.data.fileSizeBytes,
-        storagePath,
+        lastRequestAt: new Date(),
+        files: { create: {
+          id: fileId,
+          // Rejected files can still occupy an ordinal while storage cleanup is offline.
+          ordinal: Math.max(draft.requestCount, ...draft.files.map(({ ordinal }) => ordinal + 1)),
+          fileName: parsed.data.fileName,
+          expectedMimeType: parsed.data.contentType,
+          expectedSizeBytes: parsed.data.fileSizeBytes,
+          storagePath,
+        } },
       },
     });
     stagedFileId = fileId;
@@ -187,33 +193,31 @@ export async function createApplicationUploadUrl(
         503,
       );
     }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2025"].includes(error.code)) {
+      throw new ApplicationSubmissionError("Draft changed. Refresh before uploading again.", 409);
+    }
 
     throw error;
   }
 }
 
-async function discardFailedApplicationUpload(input: {
-  stagedFileId: string;
-  storagePath: string;
-}) {
-  const cleanupResults = await Promise.allSettled([
-    deleteFile(input.storagePath),
-    prisma.stagedUploadFile.deleteMany({
-      where: { id: input.stagedFileId, documentId: null },
-    }),
-  ]);
-
-  for (const result of cleanupResults) {
-    if (result.status === "rejected") {
-      console.error("Failed to clean up a rejected application upload.", {
-        stagedFileId: input.stagedFileId,
-        error:
-          result.reason instanceof Error
-            ? result.reason.message
-            : "Unknown cleanup error",
-      });
-    }
+async function discardApplicationUpload(id: string, storagePath: string, pendingOnly: boolean) {
+  // Detach first. A concurrent document link makes this conditional write lose.
+  const detached = await prisma.stagedUploadFile.updateMany({
+    where: {
+      id, storagePath, documentId: null, uploadSession: { status: UploadSessionStatus.OPEN },
+      ...(pendingOnly ? { status: UploadFileStatus.PENDING } : {}),
+    },
+    data: { status: UploadFileStatus.REJECTED },
+  });
+  if (detached.count !== 1) return false;
+  try {
+    await deleteFile(storagePath);
+    await prisma.stagedUploadFile.deleteMany({ where: { id, documentId: null, status: UploadFileStatus.REJECTED } });
+  } catch {
+    console.warn(JSON.stringify({ event: "upload.cleanup_deferred" }));
   }
+  return true;
 }
 
 export async function verifyApplicationDocument(
@@ -276,7 +280,7 @@ export async function verifyApplicationDocument(
 
     const verified = await verifyStagedUploadFile(stagedFile);
     await prisma.stagedUploadFile.update({
-      where: { id: stagedFile.id },
+      where: { id: stagedFile.id, AND: { documentId: null }, status: UploadFileStatus.PENDING, uploadSession: { status: UploadSessionStatus.OPEN } },
       data: {
         actualMimeType: verified.mimeType,
         actualSizeBytes: verified.sizeBytes,
@@ -294,14 +298,8 @@ export async function verifyApplicationDocument(
       sizeBytes: verified.sizeBytes,
     };
   } catch (error) {
-    if (
-      stagedFile &&
-      !(error instanceof ApplicationSubmissionError)
-    ) {
-      await discardFailedApplicationUpload({
-        stagedFileId: stagedFile.id,
-        storagePath: stagedFile.storagePath,
-      });
+    if (stagedFile && error instanceof UploadVerificationError && !error.unavailable) {
+      await discardApplicationUpload(stagedFile.id, stagedFile.storagePath, true);
     }
     if (error instanceof ApplicationSubmissionError) {
       throw error;
@@ -310,14 +308,14 @@ export async function verifyApplicationDocument(
       throw new ApplicationSubmissionError(error.message, error.status);
     }
     if (error instanceof UploadVerificationError) {
-      throw new ApplicationSubmissionError(error.message, 409);
+      throw new ApplicationSubmissionError(error.message, error.unavailable ? 503 : 409);
     }
     if (error instanceof StorageAccessError) {
       throw new ApplicationSubmissionError(error.message, error.status);
     }
 
     throw new ApplicationSubmissionError(
-      error instanceof Error ? error.message : "Unable to upload the document.",
+      "Unable to upload the document.",
       500,
     );
   }
@@ -356,14 +354,10 @@ export async function deleteUploadedApplicationDocument(
       );
     }
 
-    await deleteFile(normalizedStoragePath);
-    await prisma.stagedUploadFile.deleteMany({
-      where: {
-        uploadSessionId: draft.id,
-        storagePath: normalizedStoragePath,
-        documentId: null,
-      },
-    });
+    const file = draft.files.find((item) => item.storagePath === normalizedStoragePath);
+    if (!file || file.documentId || !await discardApplicationUpload(file.id, normalizedStoragePath, false)) {
+      throw new ApplicationSubmissionError("This document is no longer removable.", 409);
+    }
   } catch (error) {
     if (error instanceof ApplicationSubmissionError) {
       throw error;
@@ -377,7 +371,7 @@ export async function deleteUploadedApplicationDocument(
     }
 
     throw new ApplicationSubmissionError(
-      error instanceof Error ? error.message : "Unable to remove the document.",
+      "Unable to remove the document.",
       500,
     );
   }
@@ -395,6 +389,7 @@ export async function createApplicationSubmission(
     );
   }
 
+  const fingerprint = createHash("sha256").update(JSON.stringify(parsed.data)).digest("hex");
   let draft;
   try {
     draft = await requirePublicApplicationDraft(
@@ -413,41 +408,17 @@ export async function createApplicationSubmission(
     draft.status === UploadSessionStatus.FINALIZED &&
     draft.finalizedEntityId
   ) {
+    const receipt = draft.result;
+    if (!receipt || typeof receipt !== "object" || Array.isArray(receipt) || receipt.applicationId !== draft.finalizedEntityId) {
+      throw new ApplicationSubmissionError("This draft was used for another operation.", 409);
+    }
+    if (receipt.fingerprint && receipt.fingerprint !== fingerprint) {
+      throw new ApplicationSubmissionError("This draft was already submitted with different details. Reload to check its receipt.", 409);
+    }
     return prisma.application.findUniqueOrThrow({
       where: { id: draft.finalizedEntityId },
       include: { documents: true },
     });
-  }
-
-  const proposedSupervisor = await prisma.supervisor.findUnique({
-    where: { id: parsed.data.proposedSupervisorId },
-    select: {
-      id: true,
-      userId: true,
-      user: {
-        select: {
-          isActive: true,
-        },
-      },
-    },
-  });
-
-  if (!proposedSupervisor?.user.isActive) {
-    throw new ApplicationSubmissionError(
-      "The selected proposed supervisor is not available.",
-      409,
-    );
-  }
-
-  const claimed = await prisma.uploadSession.updateMany({
-    where: { id: draft.id, status: UploadSessionStatus.OPEN },
-    data: { status: UploadSessionStatus.FINALIZING },
-  });
-  if (claimed.count !== 1) {
-    throw new ApplicationSubmissionError(
-      "Application draft is already being finalized.",
-      409,
-    );
   }
 
   const verifiedFiles: VerifiedUploadFile[] = [];
@@ -470,17 +441,6 @@ export async function createApplicationSubmission(
             }
           : await verifyStagedUploadFile(file);
       verifiedFiles.push(verified);
-      await prisma.stagedUploadFile.update({
-        where: { id: file.id },
-        data: {
-          actualMimeType: verified.mimeType,
-          actualSizeBytes: verified.sizeBytes,
-          actualSha256: verified.checksumSha256,
-          status: UploadFileStatus.VERIFIED,
-          malwareScanStatus: verified.malwareScanStatus,
-          verifiedAt: new Date(),
-        },
-      });
     }
 
     if (verifiedFiles.length < 1 || verifiedFiles.length > 10) {
@@ -496,6 +456,7 @@ export async function createApplicationSubmission(
       ),
     );
     if (
+      claimedPaths.size !== parsed.data.supportingDocuments.length ||
       claimedPaths.size !== verifiedFiles.length ||
       verifiedFiles.some((file) => !claimedPaths.has(file.storagePath))
     ) {
@@ -505,7 +466,15 @@ export async function createApplicationSubmission(
       );
     }
 
-    const applicationId = await withSerializableRetry(async (tx) => {
+    const { applicationId, emailIds } = await withSerializableRetry(async (tx) => {
+      await claimUpload(tx, draft.id, new ApplicationSubmissionError("Draft changed or expired. Refresh before retrying.", 409), verifiedFiles);
+      const proposedSupervisor = await tx.supervisor.findUnique({
+        where: { id: parsed.data.proposedSupervisorId },
+        select: { id: true, userId: true, user: { select: { isActive: true, role: true } } },
+      });
+      if (!proposedSupervisor?.user.isActive || proposedSupervisor.user.role !== UserRole.SUPERVISOR) {
+        throw new ApplicationSubmissionError("The selected proposed supervisor is not available.", 409);
+      }
       const existingApplication = await tx.application.findFirst({
         where: {
           applicantEmail: parsed.data.applicantEmail,
@@ -573,8 +542,8 @@ export async function createApplicationSubmission(
 
       for (const [index, file] of verifiedFiles.entries()) {
         await tx.stagedUploadFile.update({
-          where: { id: file.id },
-          data: { documentId: documentIds[index] },
+          where: { id: file.id, uploadSessionId: draft.id, AND: { documentId: null }, status: { not: "REJECTED" } },
+          data: { ...verifiedMetadata(file), documentId: documentIds[index] },
         });
       }
       await tx.uploadSession.update({
@@ -583,11 +552,15 @@ export async function createApplicationSubmission(
           status: UploadSessionStatus.FINALIZED,
           finalizedAt: new Date(),
           finalizedEntityId: application.id,
-          result: { applicationId: application.id },
+          result: { applicationId: application.id, fingerprint },
         },
       });
 
-      await appendLifecycleEventAndEnqueue(
+      const administrators = await tx.user.findMany({
+        where: { role: UserRole.ADMINISTRATOR, isActive: true, email: { not: "" } },
+        select: { id: true, displayName: true, email: true },
+      });
+      const { outboxMessages } = await appendLifecycleEventAndEnqueue(
         tx as never,
         {
           eventKey: `application:${application.id}:submitted`,
@@ -610,9 +583,26 @@ export async function createApplicationSubmission(
             message: `${parsed.data.applicantName} named you as proposed supervisor for "${parsed.data.proposalTitle}".`,
             actionUrl: "/dashboard/supervisor/applications",
           },
+          ...administrators.map((admin) => ({
+            eventKey: "application:" + application.id + ":submitted:notify:" + admin.id,
+            recipientId: admin.id,
+            notificationEvent: "APPLICATION_STATUS_CHANGED" as const,
+            payload: {
+              email: {
+                to: admin.email,
+                ...buildApplicationSubmittedTemplate({
+                  administratorName: admin.displayName,
+                  applicantName: parsed.data.applicantName,
+                  applicantEmail: parsed.data.applicantEmail,
+                  programTypeLabel: parsed.data.programType,
+                  researchArea: parsed.data.researchArea,
+                }),
+              },
+            },
+          })),
         ],
       );
-      return application.id;
+      return { applicationId: application.id, emailIds: outboxMessages.slice(1).map(({ id }) => id) };
     });
 
     const application = await prisma.application.findUniqueOrThrow({
@@ -620,45 +610,14 @@ export async function createApplicationSubmission(
       include: { documents: true },
     });
 
-    const administrators = await prisma.user.findMany({
-    where: {
-      role: UserRole.ADMINISTRATOR,
-      isActive: true,
-      email: {
-        not: "",
-      },
-    },
-    select: {
-      id: true,
-      displayName: true,
-      email: true,
-    },
-  });
-
-    await Promise.all(
-    administrators.map((administrator) =>
-      notifyApplicationSubmittedToAdministrator({
-        recipientUserId: administrator.id,
-        to: administrator.email,
-        administratorName: administrator.displayName,
-        applicantName: application.applicantName,
-        applicantEmail: application.applicantEmail,
-        programTypeLabel: application.programType,
-        researchArea: application.researchArea ?? "Not specified",
-      }),
-    ),
-    );
-
+    await Promise.allSettled(emailIds.map((id) => processOutboxMessage({
+      id, workerId: "application:" + randomUUID(),
+    })));
     return application;
   } catch (error) {
-    await prisma.uploadSession.updateMany({
-      where: { id: draft.id, status: UploadSessionStatus.FINALIZING },
-      data: {
-        status: UploadSessionStatus.OPEN,
-        failureReason:
-          error instanceof Error ? error.message.slice(0, 1000) : "Finalization failed.",
-      },
-    });
+    if (error instanceof UploadVerificationError) {
+      throw new ApplicationSubmissionError(error.message, error.unavailable ? 503 : 409);
+    }
     throw error;
   }
 }
@@ -704,7 +663,7 @@ export async function updateApplicationStatus(
   }
 
   return prisma.application.update({
-    where: { id: applicationId },
+    where: { id: applicationId, status: application.status, isArchived: false },
     data: { status: nextStatus },
   });
 }
@@ -775,6 +734,7 @@ export async function executeApprovedAdmission(
     disabled: false,
   });
 
+  let callbackCompleted = false;
   try {
     const accountSetupUrl = await generateFirebasePasswordSetupLink(
       application.applicantEmail,
@@ -848,7 +808,7 @@ export async function executeApprovedAdmission(
       }
 
       await tx.application.update({
-        where: { id: application.id },
+        where: { id: application.id, AND: { studentId: null }, departmentDecision: "APPROVED", isArchived: false },
         data: {
           status: ApplicationStatus.ADMITTED,
           studentId: student.id,
@@ -898,6 +858,7 @@ export async function executeApprovedAdmission(
         ],
       );
 
+      callbackCompleted = true;
       return outboxMessages[0]?.id ?? null;
     }, {
       maxWait: 10000,
@@ -908,11 +869,8 @@ export async function executeApprovedAdmission(
       await processOutboxMessage({
         id: welcomeOutboxId,
         workerId: `admission:${application.id}:${randomUUID()}`,
-      }).catch((deliveryError) => {
-        console.error(
-          "Immediate admission welcome delivery failed; the outbox will retry it.",
-          deliveryError,
-        );
+      }).catch(() => {
+        console.warn(JSON.stringify({ event: "admission.welcome_deferred" }));
       });
     }
 
@@ -920,14 +878,16 @@ export async function executeApprovedAdmission(
       where: { id: application.id },
     });
   } catch (error) {
-    await deleteFirebaseAuthUser(firebaseUser.uid).catch((cleanupError) => {
-      console.error("Failed to roll back Firebase student account.", cleanupError);
-    });
-    throw error instanceof ApplicationSubmissionError
-      ? error
-      : new ApplicationSubmissionError(
-          error instanceof Error ? error.message : "Unable to execute admission.",
-          500,
-        );
+    // A lost COMMIT acknowledgement must never delete the identity of an admitted student.
+    if (!callbackCompleted) {
+      await deleteFirebaseAuthUser(firebaseUser.uid).catch(() => {
+        console.error(JSON.stringify({ event: "admission.identity_cleanup_failed" }));
+      });
+    } else {
+      console.error(JSON.stringify({ event: "admission.commit_unconfirmed" }));
+      throw new ApplicationSubmissionError("Admission could not be confirmed. Check its status before retrying.", 503);
+    }
+    if (error instanceof ApplicationSubmissionError) throw error;
+    throw new ApplicationSubmissionError("Unable to execute admission.", 500);
   }
 }

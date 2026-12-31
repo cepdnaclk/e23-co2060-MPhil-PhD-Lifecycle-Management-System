@@ -47,7 +47,7 @@ const ALLOWED_ARCHIVE_EXTENSIONS = new Set([
 ]);
 
 export class UploadVerificationError extends Error {
-  constructor(message: string) {
+  constructor(message: string, public readonly unavailable = false) {
     super(message);
     this.name = "UploadVerificationError";
   }
@@ -215,7 +215,7 @@ function getMalwareScannerConfig() {
 
   if (!configuredUrl) {
     throw new UploadVerificationError(
-      "Malware scanning is required but MALWARE_SCANNER_URL is not configured.",
+      "Malware scanning is required but MALWARE_SCANNER_URL is not configured.", true,
     );
   }
 
@@ -224,7 +224,7 @@ function getMalwareScannerConfig() {
     url = new URL(configuredUrl);
   } catch {
     throw new UploadVerificationError(
-      "MALWARE_SCANNER_URL must be a valid HTTP(S) URL.",
+      "MALWARE_SCANNER_URL must be a valid HTTP(S) URL.", true,
     );
   }
 
@@ -235,19 +235,19 @@ function getMalwareScannerConfig() {
     url.hash
   ) {
     throw new UploadVerificationError(
-      "MALWARE_SCANNER_URL must be an HTTP(S) URL without credentials or a fragment.",
+      "MALWARE_SCANNER_URL must be an HTTP(S) URL without credentials or a fragment.", true,
     );
   }
 
   if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
     throw new UploadVerificationError(
-      "Production malware scanning requires an HTTPS endpoint.",
+      "Production malware scanning requires an HTTPS endpoint.", true,
     );
   }
 
   if (process.env.NODE_ENV === "production" && !token) {
     throw new UploadVerificationError(
-      "Production malware scanning requires MALWARE_SCANNER_TOKEN.",
+      "Production malware scanning requires MALWARE_SCANNER_TOKEN.", true,
     );
   }
 
@@ -280,13 +280,13 @@ async function readScannerResponse(response: Response) {
     declaredLength > MAX_SCANNER_RESPONSE_BYTES
   ) {
     throw new UploadVerificationError(
-      "The malware scanner returned an invalid response.",
+      "The malware scanner returned an invalid response.", true,
     );
   }
 
   if (!response.body) {
     throw new UploadVerificationError(
-      "The malware scanner returned an invalid response.",
+      "The malware scanner returned an invalid response.", true,
     );
   }
 
@@ -305,7 +305,7 @@ async function readScannerResponse(response: Response) {
       if (totalBytes > MAX_SCANNER_RESPONSE_BYTES) {
         await reader.cancel();
         throw new UploadVerificationError(
-          "The malware scanner returned an invalid response.",
+          "The malware scanner returned an invalid response.", true,
         );
       }
 
@@ -319,7 +319,7 @@ async function readScannerResponse(response: Response) {
     return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
   } catch {
     throw new UploadVerificationError(
-      "The malware scanner returned an invalid response.",
+      "The malware scanner returned an invalid response.", true,
     );
   }
 }
@@ -353,12 +353,12 @@ async function assertMalwareScanClean(
     });
   } catch {
     throw new UploadVerificationError(
-      "The malware scanner could not verify the file.",
+      "The malware scanner could not verify the file.", true,
     );
   }
 
   if (!response.ok) {
-    throw new UploadVerificationError("The malware scanner could not verify the file.");
+    throw new UploadVerificationError("The malware scanner could not verify the file.", true);
   }
 
   const result = await readScannerResponse(response);

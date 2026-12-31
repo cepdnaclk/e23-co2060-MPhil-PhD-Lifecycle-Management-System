@@ -141,6 +141,7 @@ describe("fixed milestone progress workflow", () => {
     expect(prisma.$transaction).toHaveBeenCalledWith(
       expect.any(Function),
       {
+        isolationLevel: "Serializable",
         maxWait: 10_000,
         timeout: 20_000,
       },

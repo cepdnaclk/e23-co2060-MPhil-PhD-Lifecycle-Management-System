@@ -1,3 +1,4 @@
+import { withSerializableRetry } from "@/lib/prisma/transactions";
 import {
   AcademicStatus,
   ArchiveStatus,
@@ -19,7 +20,6 @@ import {
   LIFECYCLE_EVENT,
 } from "@/lib/audit/lifecycle";
 import { assertEthicsGateSatisfied } from "@/lib/ethics/department-record";
-import { prisma } from "@/lib/prisma/client";
 import { assertValidThesisStatusTransition } from "@/lib/prisma/thesis-status";
 import { getProgrammeRule } from "@/lib/programmes/rules";
 import type { AuthenticatedUserContext } from "@/types/auth";
@@ -204,7 +204,7 @@ export async function approveProgrammeCompletion(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const { student, thesis, thesisVersion } = await loadCompletionEvidence(
       tx as never,
       studentId,
@@ -319,7 +319,7 @@ export async function recordProgrammeCompletion(
     "Only the PG Coordinator can record programme completion.",
   );
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const approvedCompletion = await tx.programmeCompletion.findUnique({
       where: { studentId },
     });
@@ -476,7 +476,7 @@ export async function recordGraduation(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const student = await tx.student.findUnique({
       where: { id: studentId },
       include: {
@@ -590,7 +590,7 @@ export async function archiveStudentRecord(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const student = await tx.student.findUnique({
       where: { id: studentId },
       include: {

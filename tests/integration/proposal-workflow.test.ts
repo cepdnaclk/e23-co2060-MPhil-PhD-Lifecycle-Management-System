@@ -214,6 +214,18 @@ describe("proposal staged workflow", () => {
 
     expect(proposal.currentVersion).toBe(1);
     expect(proposal.documents).toHaveLength(2);
+    vi.mocked(prisma.student.findUnique).mockResolvedValueOnce({
+      id: "student-1", registrations: [{ id: "registration-1" }], supervisorAssignments: [],
+      application: { id: "application-1", status: ApplicationStatus.ADMITTED, researchProposal: proposal },
+    } as never);
+    vi.mocked(verifyUploadSessionForFinalize).mockResolvedValueOnce({
+      state: "FINALIZED", finalizedEntityId: "proposal-1", result: { versionNumber: 1 },
+    });
+    await expect(submitResearchProposal({
+      title: "Adaptive Thesis Supervision", abstract: "A complete proposal package.",
+      uploadSessionId: "f7697667-a155-4a45-aa8a-172f24ad38d1",
+    }, auth)).resolves.toMatchObject({ id: "proposal-1", currentVersion: 1 });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(proposalVersionCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

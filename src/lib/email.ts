@@ -70,6 +70,8 @@ let cachedTransporter:
   | ReturnType<typeof nodemailer.createTransport>
   | undefined;
 
+class SmtpConfigurationError extends Error {}
+
 function getRequiredSmtpConfig() {
   const host = process.env.SMTP_HOST;
   const port = process.env.SMTP_PORT;
@@ -77,7 +79,7 @@ function getRequiredSmtpConfig() {
   const pass = process.env.SMTP_PASS;
 
   if (!host || !port || !user || !pass) {
-    throw new Error(
+    throw new SmtpConfigurationError(
       "Missing SMTP configuration. Set SMTP_HOST, SMTP_PORT, SMTP_USER, and SMTP_PASS.",
     );
   }
@@ -102,6 +104,9 @@ export function getEmailTransporter() {
     host: config.host,
     port: config.port,
     secure: config.port === 465,
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 20_000,
     auth: {
       user: config.user,
       pass: config.pass,
@@ -139,8 +144,8 @@ async function writeNotificationLog(
         },
       },
     });
-  } catch (error) {
-    console.error("Failed to write NotificationLog entry.", error);
+  } catch {
+    console.error(JSON.stringify({ event: "notification.log_failed" }));
   }
 }
 
@@ -168,8 +173,9 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       messageId: result.messageId,
     };
   } catch (error) {
-    const failureReason =
-      error instanceof Error ? error.message : "Unknown SMTP transport error.";
+    // SMTP replies may contain private recipient addresses or message data.
+    const failureReason = error instanceof SmtpConfigurationError ? error.message : "SMTP unavailable";
+    console.warn(JSON.stringify({ event: "notification.smtp_failed" }));
 
     await writeNotificationLog(
       input,

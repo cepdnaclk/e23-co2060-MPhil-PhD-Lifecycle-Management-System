@@ -1,3 +1,4 @@
+import { withSerializableRetry } from "@/lib/prisma/transactions";
 import {
   AssignmentStatus,
   DepartmentDecision,
@@ -12,7 +13,6 @@ import {
   LIFECYCLE_EVENT,
 } from "@/lib/audit/lifecycle";
 import { emailButton, emailHeading, emailHtml } from "@/lib/email-layout";
-import { prisma } from "@/lib/prisma/client";
 import type { AuthenticatedUserContext } from "@/types/auth";
 
 export class DepartmentApplicationError extends Error {
@@ -46,7 +46,7 @@ export async function recordProposedSupervisorConsent(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const application = await tx.application.findUnique({
       where: { id: applicationId },
       select: {
@@ -108,7 +108,7 @@ export async function assignProposalReviewer(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const application = await tx.application.findUnique({
       where: { id: applicationId },
       select: {
@@ -206,7 +206,7 @@ export async function submitAssignedProposalReview(
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const assignment = await tx.proposalReviewerAssignment.findUnique({
       where: { id: assignmentId },
     });
@@ -290,12 +290,13 @@ export async function recordHodAdmissionDecision(
     ? createHash("sha256").update(revisionToken).digest("hex")
     : null;
 
-  return prisma.$transaction(async (tx) => {
+  return withSerializableRetry(async (tx) => {
     const application = await tx.application.findUnique({
       where: { id: applicationId },
       select: {
         id: true,
         departmentDecision: true,
+        proposalVersions: { where: { isCurrent: true }, select: { id: true }, take: 1 },
         supervisorConsentStatus: true,
         applicantName: true,
         applicantEmail: true,
@@ -366,13 +367,14 @@ export async function recordHodAdmissionDecision(
           : null,
       },
     });
+    const decisionScope = application.proposalVersions?.[0]?.id ?? application.id;
     const revisionUrl = revisionToken
       ? buildRevisionUrl(application.id, revisionToken)
       : null;
     await appendLifecycleEventAndEnqueue(
       tx as never,
       {
-        eventKey: `application:${application.id}:hod-decision:${input.decision.toLowerCase()}`,
+        eventKey: `application:${application.id}:proposal:${decisionScope}:hod-decision:${input.decision.toLowerCase()}`,
         eventType: LIFECYCLE_EVENT.HOD_ADMISSION_DECIDED,
         aggregateType: "Application",
         aggregateId: application.id,
@@ -385,7 +387,7 @@ export async function recordHodAdmissionDecision(
       revisionUrl
         ? [
             {
-              eventKey: `application:${application.id}:revision-request:email`,
+              eventKey: `application:${application.id}:proposal:${decisionScope}:revision-request:email`,
               title: "Proposal revision requested",
               message: input.reason,
               actionUrl: revisionUrl,

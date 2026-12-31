@@ -97,8 +97,8 @@ describe("public application draft capabilities", () => {
     });
 
     expect(saved.savedAt).toEqual(expect.any(String));
-    expect(prisma.uploadSession.update).toHaveBeenCalledWith({
-      where: { id: "d8e54622-7149-49e8-95d8-37d2d6206db5" },
+    expect(prisma.uploadSession.updateMany).toHaveBeenCalledWith({
+      where: { id: "d8e54622-7149-49e8-95d8-37d2d6206db5", status: "OPEN", expiresAt: { gt: expect.any(Date) } },
       data: {
         result: {
           draft: expect.objectContaining({

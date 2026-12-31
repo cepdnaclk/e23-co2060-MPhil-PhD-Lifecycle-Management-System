@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma/client", () => ({
   prisma: {
+    uploadSession: { update: vi.fn() },
     stagedUploadFile: {
-      create: vi.fn(),
       deleteMany: vi.fn(),
+      updateMany: vi.fn(),
       update: vi.fn(),
     },
   },
@@ -90,7 +91,8 @@ function stagedFile() {
 describe("public application direct uploads", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(prisma.stagedUploadFile.create).mockResolvedValue(stagedFile());
+    vi.mocked(prisma.uploadSession.update).mockResolvedValue({} as never);
+    vi.mocked(prisma.stagedUploadFile.updateMany).mockResolvedValue({ count: 1 });
     vi.mocked(prisma.stagedUploadFile.deleteMany).mockResolvedValue({ count: 1 });
     vi.mocked(prisma.stagedUploadFile.update).mockResolvedValue(stagedFile());
     vi.mocked(deleteFile).mockResolvedValue(undefined);
@@ -100,6 +102,7 @@ describe("public application direct uploads", () => {
   it("creates a signed target without sending file bytes through the application server", async () => {
     vi.mocked(requirePublicApplicationDraft).mockResolvedValue({
       id: draftId,
+      requestCount: 7,
       files: [],
     } as never);
     vi.mocked(generateUploadSignedUrl).mockResolvedValue(
@@ -115,6 +118,9 @@ describe("public application direct uploads", () => {
     });
 
     expect(result.signedUrl).toContain("storage.example.test");
+    expect(prisma.uploadSession.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ files: { create: expect.objectContaining({ ordinal: 7 }) } }),
+    }));
     expect(generateUploadSignedUrl).toHaveBeenCalledWith(
       expect.stringContaining(`/staged/`),
       "application/pdf",
@@ -160,7 +166,7 @@ describe("public application direct uploads", () => {
         fileSizeBytes: 1024,
       }),
     ).rejects.toEqual(expect.objectContaining({ status: 503 }));
-    expect(prisma.stagedUploadFile.create).not.toHaveBeenCalled();
+    expect(prisma.uploadSession.update).not.toHaveBeenCalled();
   });
 
   it("verifies a directly uploaded object before returning its metadata", async () => {
@@ -203,6 +209,15 @@ describe("public application direct uploads", () => {
     );
   });
 
+  it("does not delete bytes when a concurrent verification or submission won", async () => {
+    const file = stagedFile();
+    vi.mocked(requirePublicApplicationDraft).mockResolvedValue({ id: draftId, files: [file] } as never);
+    vi.mocked(verifyStagedUploadFile).mockRejectedValue(new UploadVerificationError("Invalid file."));
+    vi.mocked(prisma.stagedUploadFile.updateMany).mockResolvedValue({ count: 0 });
+    await expect(verifyApplicationDocument({ draftId, draftToken, storagePath: file.storagePath })).rejects.toMatchObject({ status: 409 });
+    expect(deleteFile).not.toHaveBeenCalled();
+  });
+
   it("removes the object and staged row after verification fails", async () => {
     const file = stagedFile();
     vi.mocked(requirePublicApplicationDraft).mockResolvedValue({
@@ -210,7 +225,7 @@ describe("public application direct uploads", () => {
       files: [file],
     } as never);
     vi.mocked(verifyStagedUploadFile).mockRejectedValue(
-      new UploadVerificationError("The malware scanner could not verify the file."),
+      new UploadVerificationError("The uploaded file failed the malware safety check."),
     );
 
     await expect(
@@ -222,7 +237,7 @@ describe("public application direct uploads", () => {
     ).rejects.toEqual(expect.objectContaining({ status: 409 }));
     expect(deleteFile).toHaveBeenCalledWith(file.storagePath);
     expect(prisma.stagedUploadFile.deleteMany).toHaveBeenCalledWith({
-      where: { id: file.id, documentId: null },
+      where: { id: file.id, documentId: null, status: "REJECTED" },
     });
   });
 });

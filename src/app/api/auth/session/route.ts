@@ -1,3 +1,5 @@
+import { ServiceUnavailable, unavailableResponse } from "@/lib/http/availability";
+import { verifyIdentity } from "@/lib/firebase/verification";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -63,9 +65,7 @@ async function findAuthoritativeUser(decodedToken: VerifiedFirebaseToken) {
   }
 
   if (decodedToken.role !== user.role) {
-    console.warn("Session creation rejected due to a role mismatch.", {
-      userId: user.id,
-    });
+    console.warn(JSON.stringify({ event: "auth.role_mismatch" }));
     await revokeFirebaseRefreshTokens(decodedToken.uid);
 
     return {
@@ -160,8 +160,9 @@ async function createSession(request: Request) {
   let decodedToken;
 
   try {
-    decodedToken = await verifyFirebaseToken(body.idToken);
-  } catch {
+    decodedToken = await verifyIdentity(() => verifyFirebaseToken(body.idToken));
+  } catch (error) {
+    if (error instanceof ServiceUnavailable) return unavailableResponse("auth");
     return NextResponse.json(
       { error: "Invalid or expired Firebase token." },
       { status: 401 },
@@ -175,7 +176,7 @@ async function createSession(request: Request) {
       return authoritativeUser.error;
     }
 
-    const sessionCookie = await createSessionCookieFromIdToken(body.idToken);
+    const sessionCookie = await verifyIdentity(() => createSessionCookieFromIdToken(body.idToken));
     const prefs = await getAccountPreferences(authoritativeUser.user.id, authoritativeUser.user.role)
       .catch(() => DEFAULT_ACCOUNT_PREFERENCES);
     const response = NextResponse.json({
@@ -196,7 +197,6 @@ async function createSession(request: Request) {
       method: "POST",
       metadata: {
         hasIdToken: true,
-        firebaseUid: decodedToken.uid,
       },
     });
   }
@@ -234,8 +234,17 @@ async function refreshSession(request: Request) {
     return response;
   }
 
+  let decodedToken;
   try {
-    const decodedToken = await verifyFirebaseSessionCookie(sessionCookie);
+    decodedToken = await verifyIdentity(() => verifyFirebaseSessionCookie(sessionCookie));
+  } catch (error) {
+    if (error instanceof ServiceUnavailable) return unavailableResponse("auth");
+    const response = NextResponse.json({ error: "Invalid or expired session." }, { status: 401 });
+    clearSessionCookies(response);
+    return response;
+  }
+
+  try {
     const authoritativeUser = await findAuthoritativeUser(decodedToken);
 
     if ("error" in authoritativeUser && authoritativeUser.error) {
@@ -256,12 +265,7 @@ async function refreshSession(request: Request) {
     if (prefs) refreshAccountAppearance(request, response, prefs);
     return response;
   } catch {
-    const response = NextResponse.json(
-      { error: "Invalid or expired session." },
-      { status: 401 },
-    );
-    clearSessionCookies(response);
-    return response;
+    return unavailableResponse("database");
   }
 }
 

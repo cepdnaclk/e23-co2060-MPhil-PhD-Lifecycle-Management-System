@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import useSWR from "swr";
+import useSWR, { SWRConfig } from "swr";
 import { RefreshCw } from "lucide-react";
 
 import { DashboardSkeletonGrid } from "@/components/dashboard/dashboard-skeletons";
@@ -13,10 +13,12 @@ import type { DashboardRole, DashboardSummary } from "@/types/dashboard";
 async function fetchDashboardSummary(url: string): Promise<DashboardSummary> {
   const response = await fetch(url, {
     credentials: "include",
+    cache: "no-store",
+    signal: AbortSignal.timeout(12_000),
   });
 
   if (!response.ok) {
-    throw new Error("Failed to load dashboard summary.");
+    throw Object.assign(new Error("Failed to load dashboard summary."), { status: response.status });
   }
 
   const payload = (await response.json()) as {
@@ -26,7 +28,15 @@ async function fetchDashboardSummary(url: string): Promise<DashboardSummary> {
   return payload.summary;
 }
 
-export function DashboardSummaryClient({
+export function DashboardSummaryClient(props: Parameters<typeof DashboardSummaryContent>[0]) {
+  return (
+    <SWRConfig key={props.role} value={{ provider: () => new Map() }}>
+      <DashboardSummaryContent {...props} />
+    </SWRConfig>
+  );
+}
+
+function DashboardSummaryContent({
   role,
   initialSummary,
   displayName,
@@ -47,7 +57,8 @@ export function DashboardSummaryClient({
       fallbackData: initialSummary,
       refreshInterval: 30000,
       revalidateOnFocus: true,
-      keepPreviousData: true,
+      errorRetryCount: 2,
+      shouldRetryOnError: (failure) => !failure.status || failure.status >= 500,
     },
   );
 
