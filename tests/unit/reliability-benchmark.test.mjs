@@ -30,10 +30,14 @@ describe("isolated directory benchmark", () => {
     // More users than the handshake batch. A hidden HTTP concurrency cap would time out.
     const users = 70;
     const pending = [];
+    const paths = new Set();
     await listen((req, res) => {
+      paths.add(req.url);
       pending.push(res);
       if (pending.length === users) {
-        for (const response of pending.splice(0)) response.end(req.url);
+        for (const response of pending.splice(0)) {
+          response.writeHead(200, { "Content-Type": "text/plain" }).end("ready");
+        }
       }
     });
     const ports = new Set();
@@ -43,12 +47,13 @@ describe("isolated directory benchmark", () => {
       const writes = [];
       const endBy = performance.now() + 4000;
       await Promise.all(Array.from({ length: users }, () =>
-        cohort.lookup("/api/public/supervisors", endBy, port => {
+        cohort.lookup("ready", endBy, port => {
           ports.add(port);
           writes.push(port);
         })));
       expect(new Set(writes).size).toBe(users);
       expect(ports.size).toBe(users);
+      expect(paths).toEqual(new Set(["/api/public/supervisors"]));
     }
   });
 
