@@ -4,6 +4,7 @@
   "private": true,
   "packageManager": "npm@11.12.1",
   "scripts": {
+    "predev": "prisma generate",
     "dev": "next dev --webpack",
     "build": "npm run validate:env && prisma generate && next build --webpack",
     "start": "next start",

@@ -221,7 +221,7 @@ For a new hosted installation follow the [IT checklist](docs/operations/HANDOVER
 
 ### Development Server
 
-Start the local development server:
+Run the following command to generate Prisma Client automatically and start the local development server. This works even when npm blocks dependency installation scripts.
 
 ```bash
 npm run dev
