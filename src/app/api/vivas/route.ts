@@ -16,7 +16,7 @@ export const POST = withAuth(
         return NextResponse.json({ error: error.message }, { status: error.status });
       }
 
-      console.error("Failed to schedule viva:", error);
+      console.error(JSON.stringify({ event: "viva.schedule_failed" }));
       return NextResponse.json(
         { error: "Unable to schedule viva." },
         { status: 500 },

@@ -1,3 +1,4 @@
+import { claimUpload, verifiedMetadata } from "@/lib/uploads/claim";
 import {
   DocumentVerificationStatus,
   DocumentType,
@@ -10,7 +11,7 @@ import {
   UploadPurpose,
   UploadSessionStatus,
   UserRole,
-  type Prisma,
+  Prisma,
 } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 
@@ -22,7 +23,6 @@ import { prisma } from "@/lib/prisma/client";
 import { withSerializableRetry } from "@/lib/prisma/transactions";
 import {
   createStagedUploadSession,
-  reopenUploadSessionAfterFinalizeFailure,
   UploadSessionError,
   verifyUploadSessionForFinalize,
 } from "@/lib/uploads/sessions";
@@ -41,11 +41,11 @@ export {
 };
 
 export class EthicsApprovalError extends Error {
-  status: 400 | 403 | 404 | 409 | 410 | 413 | 500;
+  status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503;
 
   constructor(
     message: string,
-    status: 400 | 403 | 404 | 409 | 410 | 413 | 500 = 400,
+    status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503 = 400,
   ) {
     super(message);
     this.name = "EthicsApprovalError";
@@ -373,10 +373,6 @@ export async function submitEthicsApproval(
 
   const blockedReason = getEthicsSubmissionBlockedReason(student);
   if (blockedReason) {
-    await reopenUploadSessionAfterFinalizeFailure(
-      verification.session.id,
-      blockedReason,
-    );
     throw new EthicsApprovalError(blockedReason, 409);
   }
 
@@ -389,6 +385,7 @@ export async function submitEthicsApproval(
   const documentIds = verifiedSession.files.map(() => randomUUID());
   try {
     await withSerializableRetry(async (tx) => {
+      await claimUpload(tx, verifiedSession.id, new EthicsApprovalError("Upload expired or already used. Refresh before retrying.", 409));
       const now = new Date();
       if (existingRecord) {
         await tx.ethicsApproval.update({
@@ -456,8 +453,8 @@ export async function submitEthicsApproval(
       }
       for (const [index, file] of verifiedSession.files.entries()) {
         await tx.stagedUploadFile.update({
-          where: { id: file.id },
-          data: { documentId: documentIds[index] },
+          where: { id: file.id, AND: { documentId: null }, uploadSessionId: verifiedSession.id },
+          data: { ...verifiedMetadata(file), documentId: documentIds[index] },
         });
       }
       await tx.uploadSession.update({
@@ -520,10 +517,9 @@ export async function submitEthicsApproval(
       );
     });
   } catch (error) {
-    await reopenUploadSessionAfterFinalizeFailure(
-      verifiedSession.id,
-      error instanceof Error ? error.message : "Ethics finalization failed.",
-    );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new EthicsApprovalError("A conflicting record already exists. Refresh before retrying.", 409);
+    }
     throw error;
   }
 

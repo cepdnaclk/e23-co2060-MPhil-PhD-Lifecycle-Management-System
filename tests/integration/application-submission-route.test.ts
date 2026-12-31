@@ -8,9 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/email", () => ({
   notifyEthicsApprovalSubmittedToAdministrator: vi.fn().mockResolvedValue({ success: true }),
   notifyProposalEvaluationSubmittedToAdministrator: vi.fn().mockResolvedValue({ success: true }),
-  notifyApplicationSubmittedToAdministrator: vi.fn().mockResolvedValue({
-    success: true,
-  }),
+  buildApplicationSubmittedTemplate: vi.fn().mockReturnValue({ subject: "New application", text: "Notice", html: "<p>Notice</p>" }),
   notifyWelcomeAccountCreated: vi.fn().mockResolvedValue({
     success: true,
   }),
@@ -68,7 +66,7 @@ vi.mock("@/lib/prisma/client", () => ({
 
 import { POST } from "@/app/api/applications/route";
 import { updateApplicationStatus } from "@/lib/applications/submission";
-import { notifyApplicationSubmittedToAdministrator } from "@/lib/email";
+import { buildApplicationSubmittedTemplate } from "@/lib/email";
 import { generateFirebasePasswordSetupLink } from "@/lib/firebase/admin";
 import { prisma } from "@/lib/prisma/client";
 import { requirePublicApplicationDraft } from "@/lib/uploads/capabilities";
@@ -104,13 +102,16 @@ describe("application submission integration", () => {
     vi.mocked(prisma.supervisor.findUnique).mockResolvedValue({
       id: "supervisor-1",
       userId: "supervisor-user-1",
-      user: { isActive: true },
+      user: { isActive: true, role: "SUPERVISOR" },
     } as never);
     vi.mocked(prisma.stagedUploadFile.update).mockResolvedValue({} as never);
     let applicationCreate = vi.fn();
+    const enqueue = vi.fn().mockResolvedValue({ id: "outbox-1" });
     vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
       applicationCreate = vi.fn().mockResolvedValue({ id: "application-100" });
       return callback({
+        supervisor: prisma.supervisor,
+        user: prisma.user,
         application: {
           findFirst: vi.fn().mockResolvedValue(null),
           create: applicationCreate,
@@ -125,7 +126,7 @@ describe("application submission integration", () => {
           create: vi.fn().mockResolvedValue({ id: "audit-1" }),
         },
         outboxMessage: {
-          create: vi.fn().mockResolvedValue({ id: "outbox-1" }),
+          create: enqueue,
         },
       } as never);
     });
@@ -192,9 +193,10 @@ describe("application submission integration", () => {
         }),
       }),
     );
-    expect(notifyApplicationSubmittedToAdministrator).toHaveBeenCalledWith(
+    expect(enqueue).toHaveBeenCalledWith({ data: expect.objectContaining({ recipientId: "admin-1", eventKey: "application:application-100:submitted:notify:admin-1" }) });
+    expect(buildApplicationSubmittedTemplate).toHaveBeenCalledWith(
       expect.objectContaining({
-        recipientUserId: "admin-1",
+        administratorName: "Admissions Admin",
         applicantEmail: "applicant@example.com",
       }),
     );

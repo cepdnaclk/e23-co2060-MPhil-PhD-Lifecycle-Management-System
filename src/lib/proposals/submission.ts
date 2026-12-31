@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+import { claimUpload, verifiedMetadata } from "@/lib/uploads/claim";
 import { randomUUID } from "node:crypto";
 
 import {
@@ -17,7 +19,6 @@ import { prisma } from "@/lib/prisma/client";
 import { withSerializableRetry } from "@/lib/prisma/transactions";
 import {
   createStagedUploadSession,
-  reopenUploadSessionAfterFinalizeFailure,
   UploadSessionError,
   verifyUploadSessionForFinalize,
 } from "@/lib/uploads/sessions";
@@ -61,11 +62,11 @@ type ProposalRecord = {
 };
 
 export class ProposalSubmissionError extends Error {
-  status: 400 | 403 | 404 | 409 | 410 | 413 | 500;
+  status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503;
 
   constructor(
     message: string,
-    status: 400 | 403 | 404 | 409 | 410 | 413 | 500 = 400,
+    status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503 = 400,
   ) {
     super(message);
     this.name = "ProposalSubmissionError";
@@ -293,7 +294,6 @@ export async function submitResearchProposal(
   }
 
   const student = await requireStudentProposalContext(auth, true);
-  getExpectedNextVersion(student.application.researchProposal);
   const nextStatus = resolveInitialProposalStatus(student);
   let verification;
   try {
@@ -311,7 +311,7 @@ export async function submitResearchProposal(
 
   if (verification.state === "FINALIZED") {
     const existing = await prisma.researchProposal.findUnique({
-      where: { id: verification.finalizedEntityId },
+      where: { id: verification.finalizedEntityId, studentId: student.id, isArchived: false },
       select: {
         id: true,
         title: true,
@@ -345,11 +345,13 @@ export async function submitResearchProposal(
     return mapProposalRecord(existing);
   }
 
+  getExpectedNextVersion(student.application.researchProposal);
   const verifiedSession = verification.session;
   let proposalId: string;
 
   try {
     proposalId = await withSerializableRetry(async (tx) => {
+      await claimUpload(tx, verifiedSession.id, new ProposalSubmissionError("Upload expired or already used. Refresh before retrying.", 409));
       let proposal = await tx.researchProposal.findUnique({
         where: { applicationId: student.application.id },
         select: { id: true, status: true },
@@ -437,8 +439,8 @@ export async function submitResearchProposal(
 
       for (const [index, file] of verifiedSession.files.entries()) {
         await tx.stagedUploadFile.update({
-          where: { id: file.id },
-          data: { documentId: documentIds[index] },
+          where: { id: file.id, AND: { documentId: null }, uploadSessionId: verifiedSession.id },
+          data: { ...verifiedMetadata(file), documentId: documentIds[index] },
         });
       }
 
@@ -455,10 +457,9 @@ export async function submitResearchProposal(
       return proposal.id;
     });
   } catch (error) {
-    await reopenUploadSessionAfterFinalizeFailure(
-      verifiedSession.id,
-      error instanceof Error ? error.message : "Proposal finalization failed.",
-    );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new ProposalSubmissionError("A conflicting record already exists. Refresh before retrying.", 409);
+    }
     throw error;
   }
 
@@ -545,18 +546,10 @@ export async function updateResearchProposalStatus(
     );
   }
 
-  if (parsed.data.status === ProposalStatus.APPROVED) {
-    if (auth.role !== UserRole.ADMINISTRATOR) {
-      throw new ProposalSubmissionError(
-        "Only an Administrator can transition a proposal to APPROVED.",
-        403,
-      );
-    }
-  }
-
   const proposal = await prisma.researchProposal.findUnique({
     where: {
       id: proposalId,
+      isArchived: false,
     },
     select: {
       id: true,
@@ -613,9 +606,14 @@ export async function updateResearchProposalStatus(
     );
   }
 
+  if (proposal.status === parsed.data.status) return mapProposalRecord(proposal);
+
   const updatedProposal = await prisma.researchProposal.update({
     where: {
       id: proposal.id,
+      status: proposal.status,
+      currentVersion: proposal.currentVersion,
+      isArchived: false,
     },
     data: {
       status: parsed.data.status,
@@ -647,6 +645,11 @@ export async function updateResearchProposalStatus(
         },
       },
     },
+  }).catch((error: unknown) => {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      throw new ProposalSubmissionError("The proposal changed. Reload before reviewing it.", 409);
+    }
+    throw error;
   });
 
   if (proposal.student.user.email) {

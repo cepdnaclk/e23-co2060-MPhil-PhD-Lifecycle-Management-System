@@ -1,6 +1,10 @@
 import { ThesisStatus, VivaOutcome } from "@prisma/client";
 
-import { notify } from "@/lib/notifications";
+import { randomUUID } from "node:crypto";
+import { appendLifecycleEventAndEnqueue, LIFECYCLE_EVENT } from "@/lib/audit/lifecycle";
+import { buildVivaScheduledTemplate } from "@/lib/email";
+import { processOutboxMessage } from "@/lib/outbox/service";
+import { withSerializableRetry } from "@/lib/prisma/transactions";
 import { prisma } from "@/lib/prisma/client";
 import { getCurrentThesisDownloadUrl, ThesisVersionError } from "@/lib/theses/versions";
 import {
@@ -193,71 +197,75 @@ export async function scheduleViva(
 
   const { thesisId, venue, scheduledDate } = parsed.data;
 
-  const thesis = await prisma.thesis.findUnique({
-    where: { id: thesisId },
-    include: {
-      student: {
-        include: { user: true },
-      },
-      examinerAssignments: {
-        where: { status: "ACCEPTED", endedAt: null, examiner: { user: { isActive: true, role: "EXAMINER" } } },
-        include: {
-          examiner: {
-            include: { user: true },
+  let observed: number | null | undefined;
+  const { viva, messages } = await withSerializableRetry(async (tx) => {
+    const thesis = await tx.thesis.findUnique({
+      where: { id: thesisId, isArchived: false },
+      include: {
+        student: {
+          include: { user: true },
+        },
+        examinerAssignments: {
+          where: { status: "ACCEPTED", endedAt: null, examiner: { user: { isActive: true, role: "EXAMINER" } } },
+          include: {
+            examiner: {
+              include: { user: true },
+            },
           },
         },
       },
-    },
-  });
-
-  if (!thesis) {
-    throw new VivaWorkflowError("Thesis not found.", 404);
-  }
-
-  if (thesis.status !== ThesisStatus.UNDER_EXAMINATION) {
-    throw new VivaWorkflowError(
-      "A viva can only be scheduled if the thesis is UNDER_EXAMINATION.",
-      400,
-    );
-  }
-
-  const viva = await prisma.viva.upsert({
-    where: { thesisId },
-    create: {
-      thesisId,
-      venue,
-      scheduledDate,
-    },
-    update: {
-      venue,
-      scheduledDate,
-    },
-  });
-
-  // Notify Student
-  await notify({
-    event: "VIVA_SCHEDULED",
-    recipientUserId: thesis.student.userId,
-    to: thesis.student.user.email,
-    recipientName: thesis.student.user.displayName,
-    thesisTitle: thesis.title,
-    venue,
-    scheduledDate,
-  });
-
-  // Notify Examiners
-  for (const assignment of thesis.examinerAssignments) {
-    await notify({
-      event: "VIVA_SCHEDULED",
-      recipientUserId: assignment.examiner.userId,
-      to: assignment.examiner.user.email,
-      recipientName: assignment.examiner.user.displayName,
-      thesisTitle: thesis.title,
-      venue,
-      scheduledDate,
     });
-  }
 
+    if (!thesis) {
+      throw new VivaWorkflowError("Thesis not found.", 404);
+    }
+
+    if (thesis.status !== ThesisStatus.UNDER_EXAMINATION) {
+      throw new VivaWorkflowError(
+        "A viva can only be scheduled if the thesis is UNDER_EXAMINATION.",
+        400,
+      );
+    }
+
+    const prior = await tx.viva.findUnique({ where: { thesisId } });
+    if (prior?.outcome || prior?.hodOutcome) throw new VivaWorkflowError("This viva already has an outcome.", 409);
+    if (prior && prior.venue === venue && prior.scheduledDate.getTime() === scheduledDate.getTime()) {
+      return { viva: prior, messages: [] };
+    }
+    const version = prior?.updatedAt.getTime() ?? null;
+    if (observed !== undefined && version !== observed) {
+      throw new VivaWorkflowError("The schedule changed. Refresh before rescheduling.", 409);
+    }
+    observed = version;
+    const viva = await tx.viva.upsert({
+      where: { thesisId },
+      create: {
+        thesisId,
+        venue,
+        scheduledDate,
+      },
+      update: {
+        venue,
+        scheduledDate,
+      },
+    });
+    const eventKey = "viva:" + viva.id + ":schedule:" + randomUUID();
+    const recipients = [thesis.student, ...thesis.examinerAssignments.map(a => a.examiner)];
+    const { outboxMessages } = await appendLifecycleEventAndEnqueue(tx, {
+      eventKey, eventType: LIFECYCLE_EVENT.VIVA_SCHEDULED, aggregateId: viva.id, aggregateType: "Viva",
+      actorUserId: auth.userId, actorRole: auth.role,
+      previousState: prior?.scheduledDate.toISOString(), newState: scheduledDate.toISOString(),
+    }, recipients.map(({ userId, user }) => ({
+      eventKey: eventKey + ":notify:" + userId, recipientId: userId, notificationEvent: "VIVA_SCHEDULED",
+      title: "Viva scheduled: " + thesis.title,
+      message: "A viva has been scheduled at " + venue + " on " + scheduledDate.toLocaleString() + ".",
+      payload: { email: { to: user.email, ...buildVivaScheduledTemplate({
+        recipientName: user.displayName, thesisTitle: thesis.title, venue, scheduledDate,
+      }) } },
+    })));
+    return { viva, messages: outboxMessages };
+  });
+  await Promise.allSettled(messages.map(({ id }) => processOutboxMessage({ id, workerId: "viva:" + randomUUID() })));
   return viva;
 }
 

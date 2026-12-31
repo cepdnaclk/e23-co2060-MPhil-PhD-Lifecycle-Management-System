@@ -95,7 +95,7 @@ describeWithDatabase("direct messaging with PostgreSQL", () => {
   beforeAll(async () => {
     vi.mocked(verifyFirebaseSessionCookie).mockImplementation(async (token) => {
       const user = fixtures.find((item) => item.firebaseUid === token);
-      if (!user) throw new Error("Expired or invalid synthetic session");
+      if (!user) throw Object.assign(new Error("Expired or invalid synthetic session"), { code: "auth/id-token-expired" });
       return { uid: user.firebaseUid, role: user.role } as VerifiedFirebaseToken;
     });
     for (const role of APP_USER_ROLES) roles.set(role, await fixture(role, role));

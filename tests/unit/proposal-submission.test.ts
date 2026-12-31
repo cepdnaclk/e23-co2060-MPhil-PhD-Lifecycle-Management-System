@@ -1,4 +1,4 @@
-import { ProposalStatus } from "@prisma/client";
+import { Prisma, ProposalStatus } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/email", () => ({
@@ -62,6 +62,21 @@ describe("proposal submission contracts", () => {
       abstract: "A complete proposal submission.",
     });
     expect(result.success).toBe(false);
+  });
+
+  it("rejects a status write if another request changed the proposal or version", async () => {
+    vi.mocked(prisma.researchProposal.findUnique).mockResolvedValue({
+      id: "proposal-1", currentVersion: 3, status: ProposalStatus.UNDER_REVIEW,
+    } as never);
+    vi.mocked(prisma.researchProposal.update).mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("changed", { code: "P2025", clientVersion: "5.22.0" }),
+    );
+    await expect(updateResearchProposalStatus("proposal-1", { status: ProposalStatus.APPROVED }, {
+      uid: "admin", userId: "admin", firebaseUid: "admin", role: "ADMINISTRATOR",
+    })).rejects.toMatchObject({ status: 409 });
+    expect(prisma.researchProposal.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "proposal-1", currentVersion: 3, status: ProposalStatus.UNDER_REVIEW, isArchived: false },
+    }));
   });
 
   it("allows only an administrator to approve a proposal", async () => {

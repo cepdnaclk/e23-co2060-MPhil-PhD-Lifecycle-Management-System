@@ -125,6 +125,7 @@ describe("thesis staged submission route", () => {
       },
     });
     vi.mocked(prisma.user.findMany).mockResolvedValue([]);
+    const consumeReadiness = vi.fn().mockResolvedValue({});
     vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
       const tx = {
         thesis: {
@@ -141,7 +142,7 @@ describe("thesis staged submission route", () => {
           create: vi.fn().mockResolvedValue({}),
         },
         thesisReadinessCertification: {
-          update: vi.fn().mockResolvedValue({}),
+          update: consumeReadiness,
         },
         document: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
         stagedUploadFile: { update: vi.fn().mockResolvedValue({}) },
@@ -174,6 +175,19 @@ describe("thesis staged submission route", () => {
     });
 
     expect(response.status).toBe(201);
+    expect(consumeReadiness).toHaveBeenCalledWith({
+      where: { studentId: "student-1", decision: ReadinessDecision.HOD_APPROVED, AND: { thesisId: null } },
+      data: { thesisId: "thesis-1" },
+    });
+    vi.mocked(prisma.student.findUnique).mockResolvedValueOnce({
+      ...eligibleStudent(), theses: [{ id: "thesis-1", status: ThesisStatus.SUBMITTED, documents: [] }],
+    } as never);
+    vi.mocked(verifyUploadSessionForFinalize).mockResolvedValueOnce({
+      state: "FINALIZED", finalizedEntityId: "thesis-1", result: { versionNumber: 1 },
+    });
+    const replay = await POST(request() as never, { params: Promise.resolve({}) });
+    expect(replay.status).toBe(201);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     await expect(response.json()).resolves.toMatchObject({
       thesis: {
         id: "thesis-1",

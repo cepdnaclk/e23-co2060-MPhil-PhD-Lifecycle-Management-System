@@ -22,6 +22,7 @@ vi.mock("@/lib/storage", async () => {
 
 vi.mock("@/lib/prisma/client", () => ({
   prisma: {
+    $transaction: vi.fn(),
     administrator: {
       findUnique: vi.fn(),
     },
@@ -43,6 +44,7 @@ import { prisma } from "@/lib/prisma/client";
 describe("examiner assignment rules", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(prisma.$transaction).mockImplementation(async callback => callback(prisma as never));
 
     vi.mocked(prisma.administrator.findUnique).mockResolvedValue({
       id: "admin-1",

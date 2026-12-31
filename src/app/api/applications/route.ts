@@ -11,7 +11,7 @@ import { createServerErrorResponse } from "@/lib/http/errors";
 import { withTrafficMetrics } from "@/lib/monitoring/with-traffic-metrics";
 
 async function submitApplication(request: Request) {
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
 
   try {
     const application = await createApplicationSubmission(body);

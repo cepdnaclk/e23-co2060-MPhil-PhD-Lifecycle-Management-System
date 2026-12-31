@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 
 import {
-  MalwareScanStatus,
   UploadFileStatus,
   UploadPurpose,
   UploadSessionStatus,
@@ -44,7 +43,7 @@ const PURPOSE_ROOT: Record<UploadPurpose, string> = {
 export class UploadSessionError extends Error {
   constructor(
     message: string,
-    public readonly status: 400 | 403 | 404 | 409 | 410 | 413 | 500 = 400,
+    public readonly status: 400 | 403 | 404 | 409 | 410 | 413 | 500 | 503 = 400,
   ) {
     super(message);
     this.name = "UploadSessionError";
@@ -139,6 +138,14 @@ export async function createStagedUploadSession(
       );
     }
 
+    if (existing.files.length !== parsed.data.files.length || existing.files.some((file, index) => {
+      const requested = parsed.data.files[index];
+      return file.fileName !== requested.fileName || file.expectedMimeType !== requested.mimeType ||
+        file.expectedSizeBytes !== requested.sizeBytes || file.expectedSha256 !== (requested.sha256 ?? null) ||
+        !file.storagePath.startsWith(PURPOSE_ROOT[existing.purpose] + "/" + ownerScopeId + "/staged/");
+    })) {
+      throw new UploadSessionError("The upload key belongs to a different file selection.", 409);
+    }
     if (existing.status === UploadSessionStatus.FINALIZED) {
       return {
         uploadSessionId: existing.id,
@@ -246,97 +253,24 @@ export async function verifyUploadSessionForFinalize(
   }
 
   if (session.expiresAt <= new Date()) {
-    await prisma.uploadSession.updateMany({
-      where: { id: session.id, status: UploadSessionStatus.OPEN },
-      data: { status: UploadSessionStatus.EXPIRED },
-    });
     throw new UploadSessionError("Upload session has expired.", 410);
   }
-
-  const claimed = await prisma.uploadSession.updateMany({
-    where: { id: session.id, status: UploadSessionStatus.OPEN },
-    data: { status: UploadSessionStatus.FINALIZING, failureReason: null },
-  });
-  if (claimed.count !== 1) {
-    throw new UploadSessionError(
-      "Upload session is already being finalized or cannot be retried.",
-      409,
-    );
+  if (session.status !== UploadSessionStatus.OPEN || !session.files.length) {
+    throw new UploadSessionError("Upload session is unavailable.", 409);
   }
 
+  // Download and scan outside the transaction. An interruption leaves the same session retryable.
+  const files: VerifiedUploadFile[] = [];
   try {
-    const verifiedFiles: VerifiedUploadFile[] = [];
-    for (const file of session.files) {
-      try {
-        const verified = await verifyStagedUploadFile(file);
-        verifiedFiles.push(verified);
-        await prisma.stagedUploadFile.update({
-          where: { id: file.id },
-          data: {
-            actualMimeType: verified.mimeType,
-            actualSizeBytes: verified.sizeBytes,
-            actualSha256: verified.checksumSha256,
-            status: UploadFileStatus.VERIFIED,
-            malwareScanStatus: verified.malwareScanStatus,
-            verifiedAt: new Date(),
-            rejectionReason: null,
-          },
-        });
-      } catch (error) {
-        const reason =
-          error instanceof Error ? error.message : "File verification failed.";
-        await prisma.stagedUploadFile.update({
-          where: { id: file.id },
-          data: {
-            status: UploadFileStatus.REJECTED,
-            malwareScanStatus:
-              error instanceof UploadVerificationError &&
-              /malware safety check/i.test(error.message)
-                ? MalwareScanStatus.INFECTED
-                : MalwareScanStatus.ERROR,
-            rejectionReason: reason,
-          },
-        });
-        throw error;
-      }
-    }
-
-    return {
-      state: "VERIFIED",
-      session: {
-        id: session.id,
-        files: verifiedFiles,
-        manifestHash: buildEvidenceManifestHash(verifiedFiles),
-      },
-    };
+    for (const file of session.files) files.push(await verifyStagedUploadFile(file));
   } catch (error) {
-    const reason =
-      error instanceof Error ? error.message : "Upload verification failed.";
-    await prisma.uploadSession.update({
-      where: { id: session.id },
-      data: {
-        status: UploadSessionStatus.FAILED,
-        failureReason: reason,
-      },
-    });
-    throw new UploadSessionError(reason, 409);
+    if (error instanceof UploadVerificationError && !error.unavailable) {
+      throw new UploadSessionError(error.message, 409);
+    }
+    console.warn(JSON.stringify({ event: "upload.verification_unavailable" }));
+    throw new UploadSessionError("File verification is unavailable. Retry this upload session.", 503);
   }
-}
-
-export async function reopenUploadSessionAfterFinalizeFailure(
-  uploadSessionId: string,
-  reason: string,
-) {
-  await prisma.uploadSession.updateMany({
-    where: {
-      id: uploadSessionId,
-      status: UploadSessionStatus.FINALIZING,
-    },
-    data: {
-      status: UploadSessionStatus.OPEN,
-      failureReason: reason.slice(0, 1000),
-    },
-  });
+  return { state: "VERIFIED", session: { id: session.id, files, manifestHash: buildEvidenceManifestHash(files) } };
 }
 
 export async function abortUploadSession(
@@ -348,6 +282,7 @@ export async function abortUploadSession(
       id: uploadSessionId,
       ownerUserId: auth.userId,
       status: { in: [UploadSessionStatus.OPEN, UploadSessionStatus.FAILED] },
+      files: { none: { documentId: { not: null } } },
     },
     include: { files: { select: { storagePath: true } } },
   });
@@ -363,6 +298,7 @@ export async function abortUploadSession(
       id: uploadSessionId,
       ownerUserId: auth.userId,
       status: { in: [UploadSessionStatus.OPEN, UploadSessionStatus.FAILED] },
+      files: { none: { documentId: { not: null } } },
     },
     data: {
       status: UploadSessionStatus.ABORTED,
@@ -383,45 +319,53 @@ export async function abortUploadSession(
 }
 
 export async function cleanupExpiredUploadSessions(now = new Date()) {
+  const eligible = {
+    status: { in: [UploadSessionStatus.OPEN, UploadSessionStatus.FAILED] },
+    expiresAt: { lte: now },
+    files: { none: { documentId: { not: null } } },
+  };
   const sessions = await prisma.uploadSession.findMany({
-    where: {
-      status: {
-        in: [UploadSessionStatus.OPEN, UploadSessionStatus.FAILED],
-      },
-      expiresAt: { lte: now },
-    },
-    include: { files: { select: { storagePath: true } } },
+    where: eligible,
+    select: { id: true },
+    orderBy: [{ expiresAt: "asc" }, { id: "asc" }],
+    take: 100,
   });
-
-  let deletedObjectCount = 0;
-  for (const session of sessions) {
-    for (const file of session.files) {
-      try {
-        await deleteFile(file.storagePath);
-        deletedObjectCount += 1;
-      } catch {
-        // Keep expiring the database session; a later storage reconciliation can
-        // retry an object that the provider did not remove.
-      }
-    }
+  let expiredSessionCount = 0;
+  for (const { id } of sessions) {
+    const expired = await prisma.uploadSession.updateMany({
+      where: { ...eligible, id },
+      data: { status: UploadSessionStatus.EXPIRED, capabilityTokenHash: null, result: Prisma.DbNull },
+    });
+    expiredSessionCount += expired.count;
   }
 
-  const expired = await prisma.uploadSession.updateMany({
+  // Terminal sessions cannot finalize. Retain failed deletions for the next maintenance run.
+  const pending = await prisma.stagedUploadFile.findMany({
     where: {
-      id: { in: sessions.map((session) => session.id) },
-      status: {
-        in: [UploadSessionStatus.OPEN, UploadSessionStatus.FAILED],
-      },
+      documentId: null,
+      OR: [
+        { uploadSession: { status: { in: [UploadSessionStatus.EXPIRED, UploadSessionStatus.ABORTED] } } },
+        { status: UploadFileStatus.REJECTED, uploadSession: { purpose: UploadPurpose.APPLICATION } },
+      ],
     },
-    data: {
-      status: UploadSessionStatus.EXPIRED,
-      capabilityTokenHash: null,
-      result: Prisma.DbNull,
-    },
+    orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+    take: 100,
+    select: { id: true, storagePath: true },
   });
-
-  return {
-    expiredSessionCount: expired.count,
-    deletedObjectCount,
-  };
+  let deletedObjectCount = 0;
+  for (const file of pending) {
+    try {
+      await deleteFile(file.storagePath);
+      await prisma.stagedUploadFile.deleteMany({ where: { id: file.id, documentId: null } });
+      deletedObjectCount += 1;
+    } catch {
+      await prisma.stagedUploadFile.updateMany({
+        where: { id: file.id, documentId: null },
+        data: { rejectionReason: "Storage cleanup pending." },
+      });
+    }
+  }
+  const failedObjectCount = pending.length - deletedObjectCount;
+  if (failedObjectCount) console.warn(JSON.stringify({ event: "upload.cleanup_failed", failedObjectCount }));
+  return { expiredSessionCount, deletedObjectCount, failedObjectCount };
 }

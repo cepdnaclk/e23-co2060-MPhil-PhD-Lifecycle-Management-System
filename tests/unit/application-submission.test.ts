@@ -251,7 +251,7 @@ describe("application submission utilities", () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it("executes HOD-approved admission with one registration and milestones", async () => {
+  it.each([false, true])("preserves the admitted identity and registration when lost acknowledgement is %s", async (lostAck) => {
     vi.mocked(prisma.administrator.findUnique).mockResolvedValue({
       id: "admin-profile-1",
       userId: "admin-user-1",
@@ -268,10 +268,6 @@ describe("application submission utilities", () => {
         studentId: null,
         proposedSupervisorId: "sup-profile-1",
         proposedSupervisorUserId: "sup-user-1",
-      } as never)
-      .mockResolvedValueOnce({
-        id: "application-admit-2",
-        status: ApplicationStatus.ADMITTED,
       } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue(null as never);
     vi.mocked(createFirebaseAuthUser).mockResolvedValue({
@@ -372,6 +368,7 @@ describe("application submission utilities", () => {
         }),
       );
 
+      if (lostAck) throw new Error("lost commit acknowledgement");
       return result;
     });
     vi.mocked(prisma.application.findUniqueOrThrow).mockResolvedValue({
@@ -380,7 +377,7 @@ describe("application submission utilities", () => {
       studentId: "student-2",
     } as never);
 
-    const result = await executeApprovedAdmission(
+    const admission = executeApprovedAdmission(
       "application-admit-2",
       {
         uid: "firebase-admin",
@@ -390,6 +387,12 @@ describe("application submission utilities", () => {
       },
     );
 
+    if (lostAck) {
+      await expect(admission).rejects.toMatchObject({ status: 503 });
+      expect(deleteFirebaseAuthUser).not.toHaveBeenCalled();
+      return;
+    }
+    const result = await admission;
     expect(result).toMatchObject({
       id: "application-admit-2",
       status: ApplicationStatus.ADMITTED,

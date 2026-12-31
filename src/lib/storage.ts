@@ -60,7 +60,15 @@ export function getSupabaseClient(): SupabaseClient {
     );
   }
 
-  cachedSupabaseClient = createClient(supabaseUrl, supabaseKey);
+  cachedSupabaseClient = createClient(supabaseUrl, supabaseKey, {
+    global: {
+      fetch(input, init) {
+        const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+        const deadline = AbortSignal.timeout(60_000);
+        return fetch(input, { ...init, cache: "no-store", signal: signal ? AbortSignal.any([signal, deadline]) : deadline });
+      },
+    },
+  });
   return cachedSupabaseClient;
 }
 
@@ -294,7 +302,7 @@ export async function generateUploadSignedUrl(
     .createSignedUploadUrl(normalizedPath, { upsert: false });
 
   if (error || !data?.signedUrl) {
-    throw new StorageAccessError(`Failed to generate upload URL: ${error?.message || 'Unknown error'}`, 400);
+    throw new StorageAccessError("Unable to create an upload link.", 400);
   }
 
   return data.signedUrl;
@@ -310,7 +318,7 @@ export async function downloadStorageObject(path: string): Promise<Buffer> {
 
   if (error || !data) {
     throw new StorageAccessError(
-      `Uploaded object could not be read: ${error?.message || "Unknown error"}`,
+      "The uploaded object could not be read.",
       400,
     );
   }
@@ -330,7 +338,7 @@ export async function generateDownloadSignedUrl(path: string): Promise<string> {
     .createSignedUrl(normalizedPath, expiresInSeconds);
 
   if (error || !data?.signedUrl) {
-    throw new StorageAccessError(`Failed to generate download URL: ${error?.message || 'Unknown error'}`, 400);
+    throw new StorageAccessError("Unable to create a download link.", 400);
   }
 
   return data.signedUrl;
@@ -346,6 +354,6 @@ export async function deleteFile(path: string): Promise<void> {
     .remove([normalizedPath]);
 
   if (error) {
-    throw new StorageAccessError(`Failed to delete file: ${error.message}`, 400);
+    throw new StorageAccessError("Unable to delete this file.", 400);
   }
 }

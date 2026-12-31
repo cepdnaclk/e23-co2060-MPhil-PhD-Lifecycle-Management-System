@@ -1,3 +1,5 @@
+import { verifyIdentity } from "@/lib/firebase/verification";
+import { ServiceUnavailable } from "@/lib/http/availability";
 import type { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/prisma/client";
@@ -105,9 +107,7 @@ async function resolveAuthenticatedUser(
   }
 
   if (decodedToken.role !== user.role) {
-    console.warn("Authentication role mismatch.", {
-      userId: user.id,
-    });
+    console.warn(JSON.stringify({ event: "auth.role_mismatch" }));
     throw new AuthError(
       "Your session role is out of date. Please sign in again.",
       403,
@@ -132,14 +132,15 @@ export async function getCurrentUser(
 
   try {
     const decodedToken = bearerToken
-      ? await verifyFirebaseToken(bearerToken)
+      ? await verifyIdentity(() => verifyFirebaseToken(bearerToken))
       : sessionCookie
         ? (assertSessionActivityCookieIsFresh(request.headers),
-          await verifyFirebaseSessionCookie(sessionCookie))
+          await verifyIdentity(() => verifyFirebaseSessionCookie(sessionCookie)))
         : null;
 
     return resolveAuthenticatedUser(decodedToken);
-  } catch {
+  } catch (error) {
+    if (error instanceof ServiceUnavailable) throw error;
     return null;
   }
 }
@@ -159,10 +160,11 @@ export async function authenticateBearerRequest(
 
   try {
     decodedToken = bearerToken
-      ? await verifyFirebaseToken(bearerToken)
+      ? await verifyIdentity(() => verifyFirebaseToken(bearerToken))
       : (assertSessionActivityCookieIsFresh(request.headers),
-        await verifyFirebaseSessionCookie(sessionCookie as string));
-  } catch {
+        await verifyIdentity(() => verifyFirebaseSessionCookie(sessionCookie as string)));
+  } catch (error) {
+    if (error instanceof ServiceUnavailable) throw error;
     throw new AuthError("Invalid or expired token.", 401);
   }
 

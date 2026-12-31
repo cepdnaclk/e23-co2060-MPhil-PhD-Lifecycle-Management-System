@@ -36,6 +36,7 @@ export const LIFECYCLE_EVENT = {
   THESIS_SUBMITTED: "thesis.submitted",
   THESIS_EXAMINER_ASSIGNED: "thesis.examiner_assigned",
   THESIS_REPORT_SUBMITTED: "thesis.report_submitted",
+  VIVA_SCHEDULED: "viva.scheduled",
   VIVA_RECOMMENDATION_SUBMITTED: "viva.recommendation_submitted",
   HOD_VIVA_OUTCOME_RECORDED: "viva.hod_outcome_recorded",
   CORRECTIONS_ORDERED: "corrections.ordered",

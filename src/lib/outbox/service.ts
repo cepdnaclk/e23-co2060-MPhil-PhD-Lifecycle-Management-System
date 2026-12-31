@@ -98,7 +98,8 @@ function parseDeliveryPayload(payload: Prisma.JsonValue): EmailDeliveryPayload {
 }
 
 function retryDelay(attempt: number) {
-  return Math.min(2 ** Math.max(attempt - 1, 0) * 60_000, MAX_BACKOFF_MILLISECONDS);
+  const cap = Math.min(2 ** Math.max(attempt - 1, 0) * 60_000, MAX_BACKOFF_MILLISECONDS);
+  return Math.round(cap * (0.5 + Math.random() * 0.5));
 }
 
 async function deliverClaimedMessage(message: OutboxMessage) {
@@ -146,8 +147,7 @@ async function finishDelivery(
   error?: unknown,
 ) {
   const attempt = message.attempts + 1;
-  const errorMessage =
-    error instanceof Error ? error.message.slice(0, 2_000) : "Unknown delivery error.";
+  const errorMessage = "Delivery failed. Check the provider and payload before retrying.";
   const deadLettered = Boolean(error) && attempt >= message.maxAttempts;
   const now = new Date();
 
@@ -208,7 +208,7 @@ async function claimMessage(id: string, workerId: string) {
     return null;
   }
 
-  return prisma.outboxMessage.findUnique({ where: { id } });
+  return prisma.outboxMessage.findUnique({ where: { id, lockedBy: workerId, status: OutboxStatus.PROCESSING } });
 }
 
 export type ProcessOutboxResult = {
@@ -240,8 +240,6 @@ export async function processOutboxMessage(input: {
 
   try {
     await deliverClaimedMessage(message);
-    await finishDelivery(message);
-    return { claimed: true, status: "DELIVERED" };
   } catch (error) {
     await finishDelivery(message, error);
     return {
@@ -252,6 +250,9 @@ export async function processOutboxMessage(input: {
           : "FAILED",
     };
   }
+  // A lost commit acknowledgement is not a failed send. Leave the lease for recovery.
+  await finishDelivery(message);
+  return { claimed: true, status: "DELIVERED" };
 }
 
 export async function processOutboxBatch(input: {
@@ -325,7 +326,8 @@ export async function retryOutboxMessage(id: string) {
     },
     data: {
       status: OutboxStatus.PENDING,
-      attempts: 0,
+      // Preserve the monotonically increasing (outboxId, attempt) history.
+      maxAttempts: { increment: 1 },
       availableAt: new Date(),
       lockedAt: null,
       lockedBy: null,

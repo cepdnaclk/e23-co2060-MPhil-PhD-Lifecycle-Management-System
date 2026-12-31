@@ -74,30 +74,17 @@ export async function assertPublicDraftCreationRateLimit(request: Request) {
   const keyHash = createHmac("sha256", secret).update(source).digest("hex");
   const now = new Date();
   const cutoff = new Date(now.getTime() - PUBLIC_DRAFT_CREATION_WINDOW_MS);
-  const existing = await prisma.publicRequestRateLimit.findUnique({
-    where: { keyHash },
-  });
-
-  if (!existing || existing.windowStart < cutoff) {
-    await prisma.publicRequestRateLimit.upsert({
-      where: { keyHash },
-      create: { keyHash, windowStart: now, requestCount: 1 },
-      update: { windowStart: now, requestCount: 1 },
-    });
-    return;
-  }
-
-  const incremented = await prisma.publicRequestRateLimit.updateMany({
-    where: {
-      keyHash,
-      windowStart: { gte: cutoff },
-      requestCount: { lt: PUBLIC_DRAFT_CREATION_LIMIT },
-    },
-    data: {
-      requestCount: { increment: 1 },
-    },
-  });
-  if (incremented.count !== 1) {
+  // A single row lock covers both the start of a window and concurrent increments.
+  const consumed = await prisma.$executeRaw`
+    INSERT INTO public_request_rate_limits AS previous ("keyHash", "windowStart", "requestCount", "updatedAt")
+    VALUES (${keyHash}, ${now}, 1, ${now})
+    ON CONFLICT ("keyHash") DO UPDATE SET
+      "requestCount" = CASE WHEN previous."windowStart" < ${cutoff} THEN 1 ELSE previous."requestCount" + 1 END,
+      "windowStart" = CASE WHEN previous."windowStart" < ${cutoff} THEN ${now} ELSE previous."windowStart" END,
+      "updatedAt" = ${now}
+    WHERE previous."windowStart" < ${cutoff} OR previous."requestCount" < ${PUBLIC_DRAFT_CREATION_LIMIT}
+  `;
+  if (consumed !== 1) {
     throw new PublicDraftCapabilityError(
       "Too many public application drafts were created. Try again later.",
       429,
@@ -109,10 +96,10 @@ export async function requirePublicApplicationDraft(
   draftId: string,
   draftToken: string,
   options: { allowFinalized?: boolean; consumeRequest?: boolean } = {},
-) {
+): Promise<Prisma.UploadSessionGetPayload<{ include: { files: true } }>> {
   const session = await prisma.uploadSession.findUnique({
     where: { id: draftId },
-    include: { files: { orderBy: { ordinal: "asc" } } },
+    include: { files: { where: { status: { not: "REJECTED" } }, orderBy: { ordinal: "asc" } } },
   });
 
   if (!session || session.purpose !== UploadPurpose.APPLICATION) {
@@ -170,6 +157,8 @@ export async function requirePublicApplicationDraft(
       },
     });
     if (consumed.count !== 1) {
+      const latest = await requirePublicApplicationDraft(draftId, draftToken, { ...options, consumeRequest: false });
+      if (latest.status === UploadSessionStatus.FINALIZED) return latest;
       throw new PublicDraftCapabilityError(
         "Application draft request limit exceeded.",
         429,
@@ -231,11 +220,12 @@ export async function savePublicApplicationDraft(input: unknown) {
     savedAt,
   };
 
-  await prisma.uploadSession.update({
-    where: { id: session.id },
+  const saved = await prisma.uploadSession.updateMany({
+    where: { id: session.id, status: UploadSessionStatus.OPEN, expiresAt: { gt: new Date() } },
     data: { result: { draft } },
   });
 
+  if (!saved.count) throw new PublicDraftCapabilityError("This draft is no longer editable.", 409);
   return { savedAt, expiresAt: session.expiresAt };
 }
 
@@ -251,22 +241,27 @@ export async function loadPublicApplicationDraft(input: unknown) {
   const session = await requirePublicApplicationDraft(
     parsed.data.draftId,
     parsed.data.draftToken,
-    { consumeRequest: false },
+    { consumeRequest: false, allowFinalized: true },
   );
 
+  if (session.status === UploadSessionStatus.FINALIZED) {
+    // A revision uses the same public capability type but has a different receipt.
+    const receipt = session.result;
+    if (!receipt || typeof receipt !== "object" || Array.isArray(receipt) ||
+        !session.finalizedEntityId || receipt.applicationId !== session.finalizedEntityId) {
+      throw new PublicDraftCapabilityError("This draft has already been used.", 410);
+    }
+    return { submitted: { id: session.finalizedEntityId, submittedAt: session.finalizedAt } };
+  }
   return {
     draft: readStoredApplicationDraft(session.result),
     documents: session.files
-      .filter(
-        (file) =>
-          file.actualMimeType &&
-          typeof file.actualSizeBytes === "number",
-      )
       .map((file) => ({
+        ...(file.status === "PENDING" ? { pending: true } : {}),
         fileName: file.fileName,
         storagePath: file.storagePath,
-        mimeType: file.actualMimeType as string,
-        sizeBytes: file.actualSizeBytes as number,
+        mimeType: file.actualMimeType ?? file.expectedMimeType,
+        sizeBytes: file.actualSizeBytes ?? file.expectedSizeBytes,
       })),
     expiresAt: session.expiresAt,
   };

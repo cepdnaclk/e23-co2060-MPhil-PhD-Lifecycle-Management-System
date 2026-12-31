@@ -204,7 +204,7 @@ describe("transactional outbox", () => {
         }),
         data: expect.objectContaining({
           status: OutboxStatus.PENDING,
-          attempts: 0,
+          maxAttempts: { increment: 1 },
         }),
       }),
     );

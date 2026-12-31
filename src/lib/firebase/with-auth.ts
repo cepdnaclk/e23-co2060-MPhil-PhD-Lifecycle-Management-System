@@ -1,3 +1,4 @@
+import { ServiceUnavailable, unavailableResponse } from "@/lib/http/availability";
 import { NextResponse, type NextRequest } from "next/server";
 
 import {
@@ -53,17 +54,17 @@ export function withAuth<TParams = Record<string, string>>(
 
       const params = await context?.params;
 
-      return handler(request, {
-        params,
-        auth,
-      });
+      const response = await handler(request, { params, auth });
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
     } catch (error) {
+      if (error instanceof ServiceUnavailable) return unavailableResponse(error.dependency);
       if (error instanceof AuthError) {
         return NextResponse.json(
           {
             error: error.message,
           },
-          { status: error.status },
+          { status: error.status, headers: { "Cache-Control": "private, no-store" } },
         );
       }
 
@@ -72,14 +73,14 @@ export function withAuth<TParams = Record<string, string>>(
           {
             error: error.message,
           },
-          { status: error.status },
+          { status: error.status, headers: { "Cache-Control": "private, no-store" } },
         );
       }
 
       return createServerErrorResponse({
         error,
-        message: "Authentication middleware failure.",
-        route: request.nextUrl.pathname,
+        message: "Unable to complete this request.",
+        route: "/api/protected",
         method: request.method,
       });
     }

@@ -15,27 +15,33 @@ vi.mock("@/lib/firebase/auth", () => ({
 
 vi.mock("@/lib/prisma/client", () => ({
   prisma: {
+    $transaction: vi.fn(),
+    lifecycleAuditEvent: { create: vi.fn() },
+    outboxMessage: { create: vi.fn().mockResolvedValue({ id: "test-id" }) },
     thesis: {
       findUnique: vi.fn(),
     },
     viva: {
+      findUnique: vi.fn().mockResolvedValue(null),
       upsert: vi.fn(),
     },
   },
 }));
 
-vi.mock("@/lib/notifications", () => ({
-  notify: vi.fn().mockResolvedValue(undefined),
+vi.mock("@/lib/outbox/service", async (original) => ({
+  ...await original<typeof import("@/lib/outbox/service")>(),
+  processOutboxMessage: vi.fn().mockResolvedValue({ claimed: true, status: "DELIVERED" }),
 }));
 
 import { POST } from "@/app/api/vivas/route";
 import { authenticateBearerRequest } from "@/lib/firebase/auth";
-import { notify } from "@/lib/notifications";
+import { processOutboxMessage } from "@/lib/outbox/service";
 import { prisma } from "@/lib/prisma/client";
 
 describe("viva scheduling integration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(prisma.$transaction).mockImplementation(async callback => callback(prisma as never));
 
     vi.mocked(authenticateBearerRequest).mockResolvedValue({
       uid: "firebase-admin-1",
@@ -103,20 +109,13 @@ describe("viva scheduling integration", () => {
       }),
     );
 
-    expect(notify).toHaveBeenCalledTimes(2);
-    expect(notify).toHaveBeenCalledWith(
-      expect.objectContaining({
-        event: "VIVA_SCHEDULED",
-        to: "student@example.com",
-        venue: "Main Hall",
-      }),
-    );
-    expect(notify).toHaveBeenCalledWith(
-      expect.objectContaining({
-        event: "VIVA_SCHEDULED",
-        to: "examiner@example.com",
-        venue: "Main Hall",
-      }),
-    );
+    expect(prisma.lifecycleAuditEvent.create).toHaveBeenCalledOnce();
+    expect(processOutboxMessage).toHaveBeenCalledTimes(2);
+    for (const to of ["student@example.com", "examiner@example.com"]) {
+      expect(prisma.outboxMessage.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+        notificationEvent: "VIVA_SCHEDULED", message: expect.stringContaining("Main Hall"),
+        payload: { email: expect.objectContaining({ to }) },
+      }) });
+    }
   });
 });

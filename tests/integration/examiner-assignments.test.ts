@@ -55,6 +55,7 @@ describe("examiner assignment integration", () => {
     vi.clearAllMocks();
     vi.mocked(prisma.$transaction).mockImplementation(async (callback) =>
       callback({
+        administrator: prisma.administrator, examiner: prisma.examiner, thesis: prisma.thesis,
         thesisExaminerAssignment: prisma.thesisExaminerAssignment,
         lifecycleAuditEvent: prisma.lifecycleAuditEvent,
       } as never),

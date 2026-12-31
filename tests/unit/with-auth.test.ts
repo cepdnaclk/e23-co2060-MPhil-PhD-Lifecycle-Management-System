@@ -113,7 +113,7 @@ describe("withAuth", () => {
 
   it("returns 401 for missing or invalid tokens", async () => {
     vi.mocked(getAuth).mockReturnValue({
-      verifyIdToken: vi.fn().mockRejectedValue(new Error("Token expired")),
+      verifyIdToken: vi.fn().mockRejectedValue({ code: "auth/id-token-expired" }),
     } as never);
 
     const handler = vi.fn(async () => NextResponse.json({ ok: true }));

@@ -12,10 +12,9 @@ import userEvent from "@testing-library/user-event";
 const push = vi.fn();
 const fetchMock = vi.fn<typeof fetch>();
 
+const router = { push, replace: vi.fn() };
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push,
-  }),
+  useRouter: () => router,
 }));
 
 import { ApplicationForm } from "@/components/application/application-form";
