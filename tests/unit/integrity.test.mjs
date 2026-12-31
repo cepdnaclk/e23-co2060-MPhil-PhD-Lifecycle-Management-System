@@ -3,6 +3,11 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { scripts } from "../../package.json";
+
+test("generates Prisma Client before dev even when dependency install scripts were blocked", () => {
+  expect(scripts.predev).toBe("prisma generate");
+});
 
 test("reports divergence, dirty files and missing remote work without mutating branches", () => {
   const root = mkdtempSync(join(tmpdir(), "integrity-"));
